@@ -1,17 +1,31 @@
 export type AssignmentStatus = "pending" | "in_progress" | "completed" | "overdue";
 export type AssignmentPriority = "urgent" | "medium" | "normal";
 export type ResourceCategory = "summary" | "slides" | "book" | "past_exam" | "other";
-export type ResourceSourceType = "file" | "link";
+export type ResourceSourceType = "file" | "link" | "gdrive";
 export type LectureType = "lecture" | "section" | "lab" | "online";
+export type UserRole = "admin" | "student";
+export type StudentGroup = "A" | "B";
+export type ScheduleGroup = "all" | "A" | "B";
+
+export interface Profile {
+  id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  student_group: StudentGroup;
+  created_at: string;
+  updated_at?: string;
+}
 
 export interface Course {
   id: string;
-  user_id?: string;
+  user_id?: string | null;
   name: string;
   code: string;
   instructor: string;
   color: string;
   credit_hours: number;
+  drive_folder_url?: string;
   created_at: string;
   updated_at?: string;
 }
@@ -22,7 +36,7 @@ export interface Lecture {
   course_id: string;
   title: string;
   day_of_week: number; // 0 = الأحد ... 6 = السبت
-  start_time: string; // HH:MM or HH:MM:SS
+  start_time: string;
   end_time: string;
   location: string;
   lecture_type: LectureType;
@@ -36,7 +50,7 @@ export interface Assignment {
   course_id: string;
   title: string;
   description: string;
-  due_date: string; // ISO string
+  due_date: string;
   status: AssignmentStatus;
   priority: AssignmentPriority;
   completed_at?: string | null;
@@ -51,12 +65,13 @@ export interface Resource {
   title: string;
   category: ResourceCategory;
   source_type: ResourceSourceType;
+  is_official: boolean;
   file_path?: string | null;
   file_name?: string | null;
   file_size?: number | null;
   mime_type?: string | null;
   external_url?: string | null;
-  local_blob_url?: string | null; // للمعاينة المحلية المؤقتة في وضع التجربة
+  local_blob_url?: string | null;
   created_at: string;
   updated_at?: string;
 }
@@ -104,12 +119,13 @@ export type WeeklySessionType = "نظري" | "عملي" | "تمارين" | "نش
 
 export interface WeeklyScheduleItem {
   id: string;
-  user_id?: string;
+  user_id?: string | null;
   day_of_week: number; // 0 = الأحد ... 6 = السبت
   start_time: string;
   end_time: string;
   subject_name: string;
   session_type: WeeklySessionType;
+  group_name: ScheduleGroup;
   room: string;
   lecturer: string;
   notes: string;
@@ -144,4 +160,3 @@ export interface QuizQuestion {
   correctIndex: number;
   explanation: string;
 }
-

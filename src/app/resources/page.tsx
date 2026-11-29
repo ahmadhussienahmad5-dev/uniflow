@@ -10,21 +10,25 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  FolderGit2,
   FolderOpen,
   Image as ImageIcon,
   Link2,
   Loader2,
   Plus,
   Search,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
+  UserCheck,
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { QuizModal } from "@/components/QuizModal";
 import { loadAiSettings } from "@/lib/ai-config";
+import { parseGoogleDriveUrl } from "@/lib/google-drive";
 import { formatFileSize, RESOURCE_CATEGORY_LABELS } from "@/lib/utils";
 import type { QuizQuestion, Resource, ResourceCategory } from "@/types/uniflow";
 
@@ -32,6 +36,8 @@ export default function ResourcesPage() {
   const {
     courses,
     resources,
+    userId,
+    isAdmin,
     addResourceFile,
     addResourceLink,
     getResourcePreviewUrl,
@@ -42,18 +48,20 @@ export default function ResourcesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCourse, setFilterCourse] = useState("all");
   const [filterCategory, setFilterCategory] = useState("all");
+  const [filterScope, setFilterScope] = useState<"all" | "official" | "personal">("all");
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [sourceTab, setSourceTab] = useState<"file" | "link">("file");
+  const [sourceTab, setSourceTab] = useState<"file" | "gdrive" | "link">("file");
   const [courseId, setCourseId] = useState("");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<ResourceCategory>("summary");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [externalUrl, setExternalUrl] = useState("");
+  const [isOfficialInput, setIsOfficialInput] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  // عارض PDF والصور المدمج
+  // عارض PDF والصور وGoogle Drive المدمج
   const [previewResource, setPreviewResource] = useState<Resource | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
@@ -80,11 +88,33 @@ export default function ResourcesPage() {
     return map;
   }, [courses]);
 
+  const parsedInputDrive = useMemo(
+    () =>
+      sourceTab === "gdrive" && externalUrl.trim()
+        ? parseGoogleDriveUrl(externalUrl)
+        : null,
+    [externalUrl, sourceTab]
+  );
+
+  const parsedPreviewDrive = useMemo(
+    () =>
+      previewResource &&
+      (previewResource.source_type === "gdrive" ||
+        (previewResource.external_url ?? "").includes("drive.google.com") ||
+        (previewResource.external_url ?? "").includes("docs.google.com")) &&
+      previewUrl
+        ? parseGoogleDriveUrl(previewUrl)
+        : null,
+    [previewResource, previewUrl]
+  );
+
   const filteredResources = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return resources.filter((r) => {
       if (filterCourse !== "all" && r.course_id !== filterCourse) return false;
       if (filterCategory !== "all" && r.category !== filterCategory) return false;
+      if (filterScope === "official" && !r.is_official) return false;
+      if (filterScope === "personal" && r.is_official) return false;
       if (q) {
         const course = courseMap.get(r.course_id);
         const matchTitle = r.title.toLowerCase().includes(q);
@@ -94,7 +124,7 @@ export default function ResourcesPage() {
       }
       return true;
     });
-  }, [courseMap, filterCategory, filterCourse, resources, searchQuery]);
+  }, [courseMap, filterCategory, filterCourse, filterScope, resources, searchQuery]);
 
   const openAddModal = () => {
     setCourseId(courses[0]?.id ?? "");
@@ -102,6 +132,7 @@ export default function ResourcesPage() {
     setCategory("summary");
     setSelectedFile(null);
     setExternalUrl("");
+    setIsOfficialInput(isAdmin);
     setUploadError(null);
     setModalOpen(true);
   };
@@ -112,6 +143,7 @@ export default function ResourcesPage() {
     setUploadError(null);
     setUploading(true);
     try {
+      const officialFlag = isAdmin && isOfficialInput;
       if (sourceTab === "file") {
         if (!selectedFile) {
           setUploadError("يرجى اختيار ملف للرفع.");
@@ -122,10 +154,11 @@ export default function ResourcesPage() {
           title: title.trim(),
           category,
           file: selectedFile,
+          is_official: officialFlag,
         });
       } else {
         if (!externalUrl.trim()) {
-          setUploadError("يرجى إدخال الرابط الخارجي.");
+          setUploadError("يرجى إدخال الرابط.");
           return;
         }
         await addResourceLink({
@@ -133,11 +166,13 @@ export default function ResourcesPage() {
           title: title.trim(),
           category,
           external_url: externalUrl.trim(),
+          source_type: sourceTab === "gdrive" ? "gdrive" : "link",
+          is_official: officialFlag,
         });
       }
       setModalOpen(false);
     } catch {
-      setUploadError("تعذر حفظ المرجع. تأكد من حجم الملف وإعدادات التخزين.");
+      setUploadError("تعذر حفظ المرجع. تأكد من الصلاحيات وحجم الملف.");
     } finally {
       setUploading(false);
     }
@@ -150,6 +185,16 @@ export default function ResourcesPage() {
   const isImageResource = (r: Resource) =>
     (r.mime_type ?? "").startsWith("image/") ||
     /\.(png|jpg|jpeg|webp|gif)$/i.test(r.file_name ?? "");
+
+  const isDriveResource = (r: Resource) =>
+    r.source_type === "gdrive" ||
+    (r.external_url ?? "").includes("drive.google.com") ||
+    (r.external_url ?? "").includes("docs.google.com");
+
+  const canDeleteResource = (r: Resource) => {
+    if (isAdmin) return true;
+    return !r.is_official && r.user_id === userId;
+  };
 
   const handleOpenPreview = async (resource: Resource) => {
     setPreviewResource(resource);
@@ -166,8 +211,9 @@ export default function ResourcesPage() {
   const handleDownload = async (resource: Resource) => {
     const url = await getResourcePreviewUrl(resource);
     if (!url) return;
-    if (resource.source_type === "link") {
-      window.open(url, "_blank", "noopener,noreferrer");
+    if (resource.source_type === "link" || resource.source_type === "gdrive") {
+      const parsed = parseGoogleDriveUrl(url);
+      window.open(parsed.downloadUrl || url, "_blank", "noopener,noreferrer");
       return;
     }
     const a = document.createElement("a");
@@ -270,7 +316,7 @@ export default function ResourcesPage() {
             مكتبة المراجع والملفات
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-            ارفع ملفات PDF والسلايدات بأمان أو احفظ روابط Drive ويوتيوب مع عارض مدمج.
+            تصفح المراجع الرسمية للمسؤول، وأضف ملفاتك أو روابط Google Drive الخاصة تحت أي مادة.
           </p>
         </div>
 
@@ -286,7 +332,7 @@ export default function ResourcesPage() {
       </div>
 
       {/* البحث والفلاتر */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="relative">
           <Search className="w-4 h-4 text-zinc-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -323,6 +369,18 @@ export default function ResourcesPage() {
           <option value="past_exam">امتحان سابق</option>
           <option value="other">أخرى</option>
         </select>
+
+        <select
+          value={filterScope}
+          onChange={(e) =>
+            setFilterScope(e.target.value as "all" | "official" | "personal")
+          }
+          className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-xs outline-none focus:border-indigo-500"
+        >
+          <option value="all">الرسمية والشخصية</option>
+          <option value="official">المراجع الرسمية فقط</option>
+          <option value="personal">مراجعي الشخصية فقط</option>
+        </select>
       </div>
 
       {aiError && (
@@ -356,7 +414,7 @@ export default function ResourcesPage() {
           <FolderOpen className="w-10 h-10 text-zinc-400 mx-auto" />
           <p className="text-sm font-semibold">لا توجد مراجع مطابقة</p>
           <p className="text-xs text-zinc-500">
-            ارفع ملفات PDF أو أضف روابط خارجية لربطها بموادك الدراسية.
+            ارفع ملفات PDF أو أضف روابط Google Drive لربطها بموادك الدراسية.
           </p>
         </div>
       ) : (
@@ -365,15 +423,20 @@ export default function ResourcesPage() {
             const course = courseMap.get(res.course_id);
             const isPdf = isPdfResource(res);
             const isImg = isImageResource(res);
+            const isDrive = isDriveResource(res);
 
             return (
               <div
                 key={res.id}
-                className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4 flex flex-col justify-between gap-4"
+                className={`rounded-2xl border bg-white dark:bg-[#18181B] p-4 flex flex-col justify-between gap-4 ${
+                  res.is_official
+                    ? "border-indigo-500/35"
+                    : "border-zinc-200 dark:border-zinc-800"
+                }`}
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span
                         className="text-[11px] font-bold px-2 py-0.5 rounded-md"
                         style={{
@@ -386,10 +449,23 @@ export default function ResourcesPage() {
                       <span className="text-[11px] px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
                         {RESOURCE_CATEGORY_LABELS[res.category]}
                       </span>
+                      {res.is_official ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 border border-indigo-500/30">
+                          <ShieldCheck className="w-3 h-3" />
+                          <span>مرجع رسمي من المسؤول</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                          <UserCheck className="w-3 h-3" />
+                          <span>مرجع شخصي</span>
+                        </span>
+                      )}
                     </div>
 
                     <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center shrink-0">
-                      {res.source_type === "link" ? (
+                      {isDrive ? (
+                        <FolderGit2 className="w-4 h-4 text-emerald-400" />
+                      ) : res.source_type === "link" ? (
                         <Link2 className="w-4 h-4 text-cyan-400" />
                       ) : isImg ? (
                         <ImageIcon className="w-4 h-4 text-emerald-400" />
@@ -402,12 +478,18 @@ export default function ResourcesPage() {
                   <div>
                     <h2 className="text-sm font-bold leading-snug">{res.title}</h2>
                     <p
-                      dir={res.source_type === "link" ? "ltr" : undefined}
+                      dir={
+                        res.source_type === "link" || res.source_type === "gdrive"
+                          ? "ltr"
+                          : undefined
+                      }
                       className={`text-xs text-zinc-500 dark:text-zinc-400 mt-1 truncate ${
-                        res.source_type === "link" ? "text-right" : ""
+                        res.source_type === "link" || res.source_type === "gdrive"
+                          ? "text-right"
+                          : ""
                       }`}
                     >
-                      {res.source_type === "link"
+                      {res.source_type === "link" || res.source_type === "gdrive"
                         ? res.external_url
                         : `${res.file_name ?? "ملف"} • ${formatFileSize(
                             res.file_size
@@ -451,7 +533,7 @@ export default function ResourcesPage() {
 
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      {(isPdf || isImg) && (
+                      {(isPdf || isImg || isDrive) && (
                         <button
                           type="button"
                           onClick={() => void handleOpenPreview(res)}
@@ -467,10 +549,10 @@ export default function ResourcesPage() {
                         onClick={() => void handleDownload(res)}
                         className="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold flex items-center gap-1.5 transition-colors"
                       >
-                        {res.source_type === "link" ? (
+                        {res.source_type === "link" || res.source_type === "gdrive" ? (
                           <>
                             <ExternalLink className="w-3.5 h-3.5" />
-                            <span>فتح الرابط</span>
+                            <span>فتح / تحميل</span>
                           </>
                         ) : (
                           <>
@@ -481,14 +563,16 @@ export default function ResourcesPage() {
                       </button>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => void deleteResource(res)}
-                      className="p-2 rounded-xl text-zinc-400 hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                      aria-label="حذف المرجع"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {canDeleteResource(res) && (
+                      <button
+                        type="button"
+                        onClick={() => void deleteResource(res)}
+                        className="p-2 rounded-xl text-zinc-400 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                        aria-label="حذف المرجع"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -504,7 +588,7 @@ export default function ResourcesPage() {
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-6 shadow-2xl space-y-4"
+            className="w-full max-w-lg rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-6 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -518,29 +602,41 @@ export default function ResourcesPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
               <button
                 type="button"
                 onClick={() => setSourceTab("file")}
-                className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 ${
+                className={`py-2 px-1 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 ${
                   sourceTab === "file"
                     ? "bg-white dark:bg-[#18181B] text-zinc-900 dark:text-white shadow-sm"
                     : "text-zinc-500"
                 }`}
               >
-                <Upload className="w-3.5 h-3.5" />
+                <Upload className="w-3.5 h-3.5 shrink-0" />
                 <span>رفع ملف</span>
               </button>
               <button
                 type="button"
+                onClick={() => setSourceTab("gdrive")}
+                className={`py-2 px-1 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 ${
+                  sourceTab === "gdrive"
+                    ? "bg-white dark:bg-[#18181B] text-zinc-900 dark:text-white shadow-sm"
+                    : "text-zinc-500"
+                }`}
+              >
+                <FolderGit2 className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
+                <span className="truncate">Google Drive (ملف أو مجلد)</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setSourceTab("link")}
-                className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 ${
+                className={`py-2 px-1 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 ${
                   sourceTab === "link"
                     ? "bg-white dark:bg-[#18181B] text-zinc-900 dark:text-white shadow-sm"
                     : "text-zinc-500"
                 }`}
               >
-                <Link2 className="w-3.5 h-3.5" />
+                <Link2 className="w-3.5 h-3.5 shrink-0" />
                 <span>رابط خارجي</span>
               </button>
             </div>
@@ -623,10 +719,10 @@ export default function ResourcesPage() {
                     className="w-full text-xs file:me-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-semibold file:cursor-pointer border border-zinc-200 dark:border-zinc-800 rounded-xl p-1.5 bg-zinc-50 dark:bg-zinc-900"
                   />
                 </div>
-              ) : (
-                <div>
-                  <label className="block text-xs font-semibold mb-1.5">
-                    رابط Google Drive أو YouTube
+              ) : sourceTab === "gdrive" ? (
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold">
+                    رابط ملف أو مجلد Google Drive
                   </label>
                   <input
                     type="url"
@@ -634,10 +730,56 @@ export default function ResourcesPage() {
                     dir="ltr"
                     value={externalUrl}
                     onChange={(e) => setExternalUrl(e.target.value)}
-                    placeholder="https://drive.google.com/..."
+                    placeholder="https://drive.google.com/file/d/... أو .../folders/..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500 text-left"
+                  />
+                  {parsedInputDrive?.id && (
+                    <p className="text-[11px] font-semibold text-emerald-500">
+                      تم استخراج المعرف بنجاح (
+                      {parsedInputDrive.kind === "folder"
+                        ? "مجلد Drive"
+                        : parsedInputDrive.kind === "slides"
+                          ? "Google Slides"
+                          : parsedInputDrive.kind === "docs"
+                            ? "Google Docs"
+                            : "ملف Drive"}
+                      ) للعرض المدمج.
+                    </p>
+                  )}
+                  <p className="text-[11px] text-amber-600 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl p-2.5 leading-relaxed">
+                    ملاحظة: تأكد من جعل مشاركة الرابط في Google Drive على{" "}
+                    <strong>«أي شخص لديه الرابط (عارض)»</strong> حتى يظهر داخل العارض المدمج للجميع.
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5">
+                    رابط خارجي (YouTube / موقع المادة)
+                  </label>
+                  <input
+                    type="url"
+                    required
+                    dir="ltr"
+                    value={externalUrl}
+                    onChange={(e) => setExternalUrl(e.target.value)}
+                    placeholder="https://..."
                     className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500 text-left"
                   />
                 </div>
+              )}
+
+              {isAdmin && (
+                <label className="flex items-center gap-2.5 p-3 rounded-xl border border-indigo-500/30 bg-indigo-500/8 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isOfficialInput}
+                    onChange={(e) => setIsOfficialInput(e.target.checked)}
+                    className="rounded accent-indigo-600"
+                  />
+                  <span className="font-semibold">
+                    نشر كمرجع رسمي لجميع طلاب الدفعة (للقراءة والتحميل فقط)
+                  </span>
+                </label>
               )}
 
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -653,7 +795,7 @@ export default function ResourcesPage() {
                   disabled={uploading}
                   className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
                 >
-                  {uploading ? "جارٍ الرفع..." : "حفظ المرجع"}
+                  {uploading ? "جارٍ الحفظ..." : "حفظ المرجع"}
                 </button>
               </div>
             </form>
@@ -661,7 +803,7 @@ export default function ResourcesPage() {
         </div>
       )}
 
-      {/* عارض PDF والصور المدمج */}
+      {/* عارض PDF والصور وGoogle Drive المدمج */}
       {previewResource && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/80 backdrop-blur-sm"
@@ -677,20 +819,23 @@ export default function ResourcesPage() {
                   {previewResource.title}
                 </h3>
                 <p className="text-[11px] text-zinc-400 truncate">
-                  {previewResource.file_name ?? "معاينة داخلية"}
+                  {previewResource.file_name ??
+                    (isDriveResource(previewResource)
+                      ? "عارض Google Drive المدمج"
+                      : "معاينة داخلية")}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {previewUrl && (
                   <a
-                    href={previewUrl}
+                    href={parsedPreviewDrive?.downloadUrl || parsedPreviewDrive?.openUrl || previewUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     download={previewResource.file_name || undefined}
                     className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold flex items-center gap-1.5"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>تحميل</span>
+                    <span>{parsedPreviewDrive ? "فتح / تحميل" : "تحميل"}</span>
                   </a>
                 )}
                 <button
@@ -716,6 +861,12 @@ export default function ResourcesPage() {
                   src={previewUrl}
                   alt={previewResource.title}
                   className="max-w-full max-h-full object-contain p-4"
+                />
+              ) : parsedPreviewDrive?.embedUrl ? (
+                <iframe
+                  src={parsedPreviewDrive.embedUrl}
+                  title={previewResource.title}
+                  className="w-full h-full border-0 bg-white"
                 />
               ) : (
                 <iframe

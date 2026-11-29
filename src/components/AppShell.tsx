@@ -18,6 +18,7 @@ import {
   PanelRightOpen,
   Search,
   Settings,
+  ShieldCheck,
   Sun,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
@@ -40,6 +41,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     toggleTheme,
     setCommandPaletteOpen,
     userEmail,
+    isAdmin,
+    studentGroup,
     isDemoMode,
     signOut,
   } = useUniFlow();
@@ -136,6 +139,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
 
+          {isAdmin && (
+            <Link
+              href="/admin"
+              title="لوحة المسؤول"
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                collapsed ? "justify-center" : ""
+              } ${
+                pathname.startsWith("/admin")
+                  ? "bg-indigo-600/12 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25"
+                  : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 hover:text-zinc-900 dark:hover:text-zinc-100 border border-transparent"
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              {!collapsed && <span className="truncate">لوحة المسؤول</span>}
+            </Link>
+          )}
+
           <Link
             href="/settings"
             title="الإعدادات والنسخ الاحتياطي"
@@ -156,7 +176,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="p-3 border-t border-zinc-200 dark:border-zinc-800/80 space-y-2">
           {isDemoMode && !collapsed && (
             <div className="px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-300 text-[11px] font-medium">
-              وضع المعاينة المحلي (Demo)
+              معاينة: {isAdmin ? "مسؤول" : "طالب"} • مجموعة {studentGroup}
             </div>
           )}
 
@@ -215,6 +235,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           <div className="flex items-center gap-1.5">
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className={`p-2 rounded-xl border ${
+                  pathname.startsWith("/admin")
+                    ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-500"
+                    : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-indigo-400"
+                }`}
+                aria-label="لوحة المسؤول"
+              >
+                <ShieldCheck className="w-4 h-4" />
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => setCommandPaletteOpen(true)}

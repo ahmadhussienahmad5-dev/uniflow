@@ -19,9 +19,12 @@ import {
   saveAiSettings,
 } from "@/lib/ai-config";
 import {
+  FULL_BATCH_SCHEDULE,
   GROUP_A_DEFAULT_SCHEDULE,
+  GROUP_B_DEFAULT_SCHEDULE,
   scheduleSignature,
 } from "@/lib/group-a-schedule";
+import { SEMESTER_8_COURSES } from "@/lib/semester-courses";
 import { generateId, resolveEffectiveStatus } from "@/lib/utils";
 import type {
   AiProvider,
@@ -31,14 +34,18 @@ import type {
   CourseGrade,
   Lecture,
   Note,
+  Profile,
   Resource,
+  StudentGroup,
   StudySession,
   UniFlowBackup,
+  UserRole,
   WeeklyScheduleItem,
 } from "@/types/uniflow";
 
 const DEMO_STORAGE_KEY = "uniflow_demo_store_v1";
 const THEME_STORAGE_KEY = "uniflow_theme";
+const PRIMARY_ADMIN_EMAIL = "ahmadhussienahmad5@gmail.com";
 
 interface DemoStoreState {
   courses: Course[];
@@ -49,11 +56,17 @@ interface DemoStoreState {
   study_sessions: StudySession[];
   course_grades?: CourseGrade[];
   weekly_schedule?: WeeklyScheduleItem[];
+  demo_profile?: Profile;
+  demo_profiles?: Profile[];
 }
 
 interface UniFlowContextValue {
   userEmail: string | null;
   userId: string | null;
+  userProfile: Profile | null;
+  allProfiles: Profile[];
+  isAdmin: boolean;
+  studentGroup: StudentGroup;
   isDemoMode: boolean;
   isLoading: boolean;
   theme: "dark" | "light";
@@ -73,6 +86,7 @@ interface UniFlowContextValue {
   addCourse: (input: Omit<Course, "id" | "created_at" | "user_id">) => Promise<Course | null>;
   updateCourse: (id: string, updates: Partial<Course>) => Promise<void>;
   deleteCourse: (id: string) => Promise<void>;
+  importSemester8Courses: () => Promise<{ added: number; skipped: number }>;
   addLecture: (input: Omit<Lecture, "id" | "created_at" | "user_id">) => Promise<Lecture | null>;
   updateLecture: (id: string, updates: Partial<Lecture>) => Promise<void>;
   deleteLecture: (id: string) => Promise<void>;
@@ -86,12 +100,15 @@ interface UniFlowContextValue {
     title: string;
     category: Resource["category"];
     file: File;
+    is_official?: boolean;
   }) => Promise<Resource | null>;
   addResourceLink: (params: {
     course_id: string;
     title: string;
     category: Resource["category"];
     external_url: string;
+    source_type?: "link" | "gdrive";
+    is_official?: boolean;
   }) => Promise<Resource | null>;
   getResourcePreviewUrl: (resource: Resource) => Promise<string | null>;
   deleteResource: (resource: Resource) => Promise<void>;
@@ -115,6 +132,12 @@ interface UniFlowContextValue {
   ) => Promise<void>;
   deleteWeeklyScheduleItem: (id: string) => Promise<void>;
   importGroupASchedule: () => Promise<{ added: number; skipped: number }>;
+  importBatchSchedule: (
+    mode: "A" | "B" | "full"
+  ) => Promise<{ added: number; skipped: number }>;
+  updateStudentGroup: (group: StudentGroup) => Promise<void>;
+  updateUserRole: (targetUserId: string, role: UserRole) => Promise<void>;
+  setDemoRole: (role: UserRole) => void;
   saveUserAiSettings: (settings: AiSettings) => Promise<void>;
   clearUserAiSettings: () => Promise<void>;
   seedDemoData: () => Promise<void>;
@@ -148,6 +171,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
 
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [userProfile, setUserProfile] = useState<Profile | null>(null);
+  const [allProfiles, setAllProfiles] = useState<Profile[]>([]);
   const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
@@ -234,14 +259,47 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     try {
       if (!supabaseReady || !supabase) {
         setIsDemoMode(true);
-        setUserId("demo-student");
-        setUserEmail("student@uniflow.demo");
         const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
+        const nowIso = new Date().toISOString();
+        const defaultAdminProfile: Profile = {
+          id: "demo-admin",
+          email: PRIMARY_ADMIN_EMAIL,
+          full_name: "أحمد حسين (مسؤول الدفعة)",
+          role: "admin",
+          student_group: "A",
+          created_at: nowIso,
+        };
+        const defaultDemoProfiles: Profile[] = [
+          defaultAdminProfile,
+          {
+            id: "demo-student-1",
+            email: "sara.ali@student.edu",
+            full_name: "سارة علي",
+            role: "student",
+            student_group: "A",
+            created_at: nowIso,
+          },
+          {
+            id: "demo-student-2",
+            email: "omar.khaled@student.edu",
+            full_name: "عمر خالد",
+            role: "student",
+            student_group: "B",
+            created_at: nowIso,
+          },
+        ];
+
         if (raw) {
           const parsed: DemoStoreState = JSON.parse(raw);
           const { normalized, changedIds } = normalizeAssignmentsOverdue(
             parsed.assignments ?? []
           );
+          const activeProfile = parsed.demo_profile ?? defaultAdminProfile;
+          const profilesList = parsed.demo_profiles ?? defaultDemoProfiles;
+          setUserId(activeProfile.id);
+          setUserEmail(activeProfile.email);
+          setUserProfile(activeProfile);
+          setAllProfiles(profilesList);
           setCourses(parsed.courses ?? []);
           setLectures(parsed.lectures ?? []);
           setAssignments(normalized);
@@ -249,12 +307,26 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           setNotes(parsed.notes ?? []);
           setStudySessions(parsed.study_sessions ?? []);
           setCourseGrades(parsed.course_grades ?? []);
-          setWeeklySchedule(parsed.weekly_schedule ?? []);
-          if (changedIds.length > 0) {
-            saveDemoStore({ ...parsed, assignments: normalized });
+          setWeeklySchedule(
+            (parsed.weekly_schedule ?? []).map((w) => ({
+              ...w,
+              group_name: w.group_name || "all",
+            }))
+          );
+          if (changedIds.length > 0 || !parsed.demo_profile) {
+            saveDemoStore({
+              ...parsed,
+              assignments: normalized,
+              demo_profile: activeProfile,
+              demo_profiles: profilesList,
+            });
           }
         } else {
-          const sample = createSampleDataset("demo-student");
+          const sample = createSampleDataset(defaultAdminProfile.id);
+          setUserId(defaultAdminProfile.id);
+          setUserEmail(defaultAdminProfile.email);
+          setUserProfile(defaultAdminProfile);
+          setAllProfiles(defaultDemoProfiles);
           setCourses(sample.courses);
           setLectures(sample.lectures);
           const { normalized } = normalizeAssignmentsOverdue(sample.assignments);
@@ -264,7 +336,13 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           setStudySessions(sample.study_sessions);
           setCourseGrades(sample.course_grades);
           setWeeklySchedule([]);
-          saveDemoStore({ ...sample, assignments: normalized, weekly_schedule: [] });
+          saveDemoStore({
+            ...sample,
+            assignments: normalized,
+            weekly_schedule: [],
+            demo_profile: defaultAdminProfile,
+            demo_profiles: defaultDemoProfiles,
+          });
         }
         setAiSettings(loadAiSettings());
         return;
@@ -277,12 +355,57 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       if (!user) {
         setUserId(null);
         setUserEmail(null);
+        setUserProfile(null);
+        setAllProfiles([]);
         return;
       }
 
       setIsDemoMode(false);
       setUserId(user.id);
       setUserEmail(user.email ?? null);
+
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      let resolvedProfile = existingProfile as Profile | null;
+      if (!resolvedProfile) {
+        const inferredRole: UserRole =
+          (user.email ?? "").toLowerCase() === PRIMARY_ADMIN_EMAIL
+            ? "admin"
+            : "student";
+        const meta = (user.user_metadata ?? {}) as {
+          full_name?: string;
+          student_group?: string;
+        };
+        const inferredGroup: StudentGroup =
+          meta.student_group === "B" ? "B" : "A";
+        const { data: createdProfile } = await supabase
+          .from("profiles")
+          .upsert(
+            {
+              id: user.id,
+              email: user.email ?? "",
+              full_name: meta.full_name ?? "",
+              role: inferredRole,
+              student_group: inferredGroup,
+            },
+            { onConflict: "id" }
+          )
+          .select()
+          .single();
+        resolvedProfile = (createdProfile as Profile | null) ?? {
+          id: user.id,
+          email: user.email ?? "",
+          full_name: meta.full_name ?? "",
+          role: inferredRole,
+          student_group: inferredGroup,
+          created_at: new Date().toISOString(),
+        };
+      }
+      setUserProfile(resolvedProfile);
 
       const [
         coursesRes,
@@ -294,6 +417,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         gradesRes,
         weeklyRes,
         aiRes,
+        allProfilesRes,
       ] = await Promise.all([
         supabase.from("courses").select("*").order("created_at", { ascending: true }),
         supabase.from("lectures").select("*").order("day_of_week").order("start_time"),
@@ -314,7 +438,15 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           .from("ai_settings")
           .select("provider, model, api_key")
           .maybeSingle(),
+        resolvedProfile.role === "admin"
+          ? supabase
+              .from("profiles")
+              .select("*")
+              .order("created_at", { ascending: false })
+          : Promise.resolve({ data: [] }),
       ]);
+
+      setAllProfiles((allProfilesRes.data as Profile[]) ?? []);
 
       setCourses((coursesRes.data as Course[]) ?? []);
       setLectures((lecturesRes.data as Lecture[]) ?? []);
@@ -334,7 +466,12 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       setNotes((notesRes.data as Note[]) ?? []);
       setStudySessions((sessionsRes.data as StudySession[]) ?? []);
       setCourseGrades((gradesRes.data as CourseGrade[]) ?? []);
-      setWeeklySchedule((weeklyRes.data as WeeklyScheduleItem[]) ?? []);
+      setWeeklySchedule(
+        ((weeklyRes.data as WeeklyScheduleItem[]) ?? []).map((w) => ({
+          ...w,
+          group_name: w.group_name || "all",
+        }))
+      );
 
       if (aiRes.data) {
         const providerRaw = aiRes.data.provider;
@@ -475,6 +612,41 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     },
     [persistDemoPatch, supabase, supabaseReady]
   );
+
+  const importSemester8Courses = useCallback(async () => {
+    const existingNames = new Set(courses.map((c) => c.name.trim()));
+    const toInsert = SEMESTER_8_COURSES.filter(
+      (c) => !existingNames.has(c.name.trim())
+    );
+    const skipped = SEMESTER_8_COURSES.length - toInsert.length;
+
+    if (toInsert.length === 0) {
+      return { added: 0, skipped };
+    }
+
+    if (supabaseReady && supabase && userId) {
+      const payload = toInsert.map((c) => ({ ...c, user_id: userId }));
+      const { data, error } = await supabase.from("courses").insert(payload).select();
+      if (error) throw error;
+      const inserted = (data as Course[]) ?? [];
+      setCourses((prev) => [...prev, ...inserted]);
+      return { added: inserted.length, skipped };
+    }
+
+    const nowIso = new Date().toISOString();
+    const createdList: Course[] = toInsert.map((c) => ({
+      ...c,
+      id: generateId(),
+      user_id: userId ?? "demo-admin",
+      created_at: nowIso,
+    }));
+    setCourses((prev) => {
+      const next = [...prev, ...createdList];
+      persistDemoPatch({ courses: next });
+      return next;
+    });
+    return { added: createdList.length, skipped };
+  }, [courses, persistDemoPatch, supabase, supabaseReady, userId]);
 
   // --- CRUD: المحاضرات ---
   const addLecture = useCallback(
@@ -632,6 +804,9 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     [persistDemoPatch, supabase, supabaseReady]
   );
 
+  const isAdmin = userProfile?.role === "admin";
+  const studentGroup: StudentGroup = userProfile?.student_group ?? "A";
+
   // --- CRUD: المراجع والملفات ---
   const addResourceFile = useCallback(
     async (params: {
@@ -639,8 +814,10 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       title: string;
       category: Resource["category"];
       file: File;
+      is_official?: boolean;
     }) => {
       const { course_id, title, category, file } = params;
+      const officialFlag = isAdmin && Boolean(params.is_official);
       if (supabaseReady && supabase && userId) {
         const safeExt = file.name.split(".").pop() ?? "bin";
         const filePath = `${userId}/${generateId()}.${safeExt}`;
@@ -661,6 +838,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
             title,
             category,
             source_type: "file",
+            is_official: officialFlag,
             file_path: filePath,
             file_name: file.name,
             file_size: file.size,
@@ -682,6 +860,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         title,
         category,
         source_type: "file",
+        is_official: officialFlag,
         file_name: file.name,
         file_size: file.size,
         mime_type: file.type || "application/octet-stream",
@@ -695,7 +874,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       });
       return created;
     },
-    [persistDemoPatch, supabase, supabaseReady, userId]
+    [isAdmin, persistDemoPatch, supabase, supabaseReady, userId]
   );
 
   const addResourceLink = useCallback(
@@ -704,7 +883,11 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       title: string;
       category: Resource["category"];
       external_url: string;
+      source_type?: "link" | "gdrive";
+      is_official?: boolean;
     }) => {
+      const sourceType = params.source_type ?? "link";
+      const officialFlag = isAdmin && Boolean(params.is_official);
       if (supabaseReady && supabase && userId) {
         const { data, error } = await supabase
           .from("resources")
@@ -713,7 +896,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
             course_id: params.course_id,
             title: params.title,
             category: params.category,
-            source_type: "link",
+            source_type: sourceType,
+            is_official: officialFlag,
             external_url: params.external_url,
           })
           .select()
@@ -729,7 +913,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         course_id: params.course_id,
         title: params.title,
         category: params.category,
-        source_type: "link",
+        source_type: sourceType,
+        is_official: officialFlag,
         external_url: params.external_url,
         created_at: new Date().toISOString(),
       };
@@ -740,12 +925,12 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       });
       return created;
     },
-    [persistDemoPatch, supabase, supabaseReady, userId]
+    [isAdmin, persistDemoPatch, supabase, supabaseReady, userId]
   );
 
   const getResourcePreviewUrl = useCallback(
     async (resource: Resource) => {
-      if (resource.source_type === "link") {
+      if (resource.source_type === "link" || resource.source_type === "gdrive") {
         return resource.external_url ?? null;
       }
       if (resource.local_blob_url) {
@@ -1045,44 +1230,130 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     [persistDemoPatch, supabase, supabaseReady]
   );
 
-  const importGroupASchedule = useCallback(async () => {
-    const existingSignatures = new Set(weeklySchedule.map(scheduleSignature));
-    const toInsert = GROUP_A_DEFAULT_SCHEDULE.filter(
-      (item) => !existingSignatures.has(scheduleSignature(item))
-    );
-    const skipped = GROUP_A_DEFAULT_SCHEDULE.length - toInsert.length;
+  const importBatchSchedule = useCallback(
+    async (mode: "A" | "B" | "full") => {
+      const source =
+        mode === "A"
+          ? GROUP_A_DEFAULT_SCHEDULE
+          : mode === "B"
+            ? GROUP_B_DEFAULT_SCHEDULE
+            : FULL_BATCH_SCHEDULE;
 
-    if (toInsert.length === 0) {
-      return { added: 0, skipped };
-    }
+      const existingSignatures = new Set(weeklySchedule.map(scheduleSignature));
+      const toInsert = source.filter(
+        (item) => !existingSignatures.has(scheduleSignature(item))
+      );
+      const skipped = source.length - toInsert.length;
 
-    if (supabaseReady && supabase && userId) {
-      const payload = toInsert.map((item) => ({ ...item, user_id: userId }));
-      const { data, error } = await supabase
-        .from("weekly_schedule")
-        .insert(payload)
-        .select();
-      if (error) throw error;
-      const inserted = (data as WeeklyScheduleItem[]) ?? [];
-      setWeeklySchedule((prev) => [...prev, ...inserted]);
-      return { added: inserted.length, skipped };
-    }
+      if (toInsert.length === 0) {
+        return { added: 0, skipped };
+      }
 
-    const nowIso = new Date().toISOString();
-    const createdList: WeeklyScheduleItem[] = toInsert.map((item) => ({
-      ...item,
-      id: generateId(),
-      user_id: userId ?? "demo-student",
-      created_at: nowIso,
-      updated_at: nowIso,
-    }));
-    setWeeklySchedule((prev) => {
-      const next = [...prev, ...createdList];
-      persistDemoPatch({ weekly_schedule: next });
-      return next;
-    });
-    return { added: createdList.length, skipped };
-  }, [persistDemoPatch, supabase, supabaseReady, userId, weeklySchedule]);
+      if (supabaseReady && supabase && userId) {
+        const payload = toInsert.map((item) => ({ ...item, user_id: userId }));
+        const { data, error } = await supabase
+          .from("weekly_schedule")
+          .insert(payload)
+          .select();
+        if (error) throw error;
+        const inserted = (data as WeeklyScheduleItem[]) ?? [];
+        setWeeklySchedule((prev) => [...prev, ...inserted]);
+        return { added: inserted.length, skipped };
+      }
+
+      const nowIso = new Date().toISOString();
+      const createdList: WeeklyScheduleItem[] = toInsert.map((item) => ({
+        ...item,
+        id: generateId(),
+        user_id: userId ?? "demo-admin",
+        created_at: nowIso,
+        updated_at: nowIso,
+      }));
+      setWeeklySchedule((prev) => {
+        const next = [...prev, ...createdList];
+        persistDemoPatch({ weekly_schedule: next });
+        return next;
+      });
+      return { added: createdList.length, skipped };
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId, weeklySchedule]
+  );
+
+  const importGroupASchedule = useCallback(
+    () => importBatchSchedule("A"),
+    [importBatchSchedule]
+  );
+
+  const updateStudentGroup = useCallback(
+    async (group: StudentGroup) => {
+      if (supabaseReady && supabase && userId) {
+        const { data, error } = await supabase
+          .from("profiles")
+          .update({ student_group: group })
+          .eq("id", userId)
+          .select()
+          .single();
+        if (error) throw error;
+        setUserProfile(data as Profile);
+        return;
+      }
+      setUserProfile((prev) => {
+        if (!prev) return prev;
+        const updated = { ...prev, student_group: group };
+        persistDemoPatch({ demo_profile: updated });
+        return updated;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
+  const updateUserRole = useCallback(
+    async (targetUserId: string, role: UserRole) => {
+      if (!isAdmin) return;
+      if (supabaseReady && supabase) {
+        const { data, error } = await supabase
+          .from("profiles")
+          .update({ role })
+          .eq("id", targetUserId)
+          .select()
+          .single();
+        if (error) throw error;
+        const updated = data as Profile;
+        setAllProfiles((prev) =>
+          prev.map((p) => (p.id === targetUserId ? updated : p))
+        );
+        return;
+      }
+      setAllProfiles((prev) => {
+        const next = prev.map((p) =>
+          p.id === targetUserId ? { ...p, role } : p
+        );
+        persistDemoPatch({ demo_profiles: next });
+        return next;
+      });
+    },
+    [isAdmin, persistDemoPatch, supabase, supabaseReady]
+  );
+
+  const setDemoRole = useCallback(
+    (role: UserRole) => {
+      if (supabaseReady) return;
+      setUserProfile((prev) => {
+        if (!prev) return prev;
+        const updated: Profile = {
+          ...prev,
+          role,
+          email: role === "admin" ? PRIMARY_ADMIN_EMAIL : "student@uniflow.demo",
+          full_name:
+            role === "admin" ? "أحمد حسين (مسؤول الدفعة)" : "طالب تجريبي",
+        };
+        setUserEmail(updated.email);
+        persistDemoPatch({ demo_profile: updated });
+        return updated;
+      });
+    },
+    [persistDemoPatch, supabaseReady]
+  );
 
   // --- بيانات تجريبية ---
   const seedDemoData = useCallback(async () => {
@@ -1184,6 +1455,10 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
   const value: UniFlowContextValue = {
     userEmail,
     userId,
+    userProfile,
+    allProfiles,
+    isAdmin,
+    studentGroup,
     isDemoMode,
     isLoading,
     theme,
@@ -1203,6 +1478,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     addCourse,
     updateCourse,
     deleteCourse,
+    importSemester8Courses,
     addLecture,
     updateLecture,
     deleteLecture,
@@ -1222,6 +1498,10 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     updateWeeklyScheduleItem,
     deleteWeeklyScheduleItem,
     importGroupASchedule,
+    importBatchSchedule,
+    updateStudentGroup,
+    updateUserRole,
+    setDemoRole,
     saveUserAiSettings,
     clearUserAiSettings,
     seedDemoData,

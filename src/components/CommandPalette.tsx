@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   Search,
   Settings,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
@@ -44,6 +45,7 @@ export function CommandPalette() {
     notes,
     resources,
     weeklySchedule,
+    isAdmin,
   } = useUniFlow();
 
   const [query, setQuery] = useState("");
@@ -129,6 +131,18 @@ export function CommandPalette() {
         href: "/grades",
         icon: <Award className="w-4 h-4 text-emerald-400" />,
       },
+      ...(isAdmin
+        ? [
+            {
+              id: "nav-admin",
+              group: "انتقال سريع",
+              title: "لوحة المسؤول (Admin Panel)",
+              subtitle: "إدارة الطلاب والمجموعات والمواد",
+              href: "/admin",
+              icon: <ShieldCheck className="w-4 h-4 text-indigo-400" />,
+            },
+          ]
+        : []),
       {
         id: "nav-settings",
         group: "انتقال سريع",
@@ -215,7 +229,7 @@ export function CommandPalette() {
         item.subtitle.toLowerCase().includes(q) ||
         item.group.toLowerCase().includes(q)
     );
-  }, [assignments, courseMap, courses, lectures, notes, query, resources, weeklySchedule]);
+  }, [assignments, courseMap, courses, isAdmin, lectures, notes, query, resources, weeklySchedule]);
 
   const handleSelect = (href: string) => {
     closePalette();

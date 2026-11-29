@@ -35,6 +35,10 @@ export default function SettingsPage() {
   const {
     userEmail,
     isDemoMode,
+    isAdmin,
+    studentGroup,
+    updateStudentGroup,
+    setDemoRole,
     theme,
     toggleTheme,
     courses,
@@ -154,12 +158,85 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs space-y-1">
-            <span className="text-zinc-500">البريد المسجل:</span>
+          <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-zinc-500">البريد المسجل:</span>
+              <span
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  isAdmin
+                    ? "bg-indigo-500/15 text-indigo-500"
+                    : "bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
+                }`}
+              >
+                {isAdmin ? "مسؤول (Admin)" : "طالب"}
+              </span>
+            </div>
             <p className="font-bold" dir="ltr">
               {userEmail ?? "student@uniflow.demo"}
             </p>
           </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+              المجموعة الدراسية
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => void updateStudentGroup("A")}
+                className={`py-2 rounded-xl border text-xs font-bold transition-colors ${
+                  studentGroup === "A"
+                    ? "border-indigo-500 bg-indigo-500/15 text-indigo-500"
+                    : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
+                }`}
+              >
+                مجموعة A
+              </button>
+              <button
+                type="button"
+                onClick={() => void updateStudentGroup("B")}
+                className={`py-2 rounded-xl border text-xs font-bold transition-colors ${
+                  studentGroup === "B"
+                    ? "border-indigo-500 bg-indigo-500/15 text-indigo-500"
+                    : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
+                }`}
+              >
+                مجموعة B
+              </button>
+            </div>
+          </div>
+
+          {isDemoMode && (
+            <div className="space-y-1.5">
+              <span className="block text-[11px] text-zinc-500">
+                معاينة الصلاحية (وضع التجربة المحلي):
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDemoRole("admin")}
+                  className={`py-1.5 rounded-xl border text-[11px] font-bold ${
+                    isAdmin
+                      ? "border-amber-500/50 bg-amber-500/15 text-amber-500"
+                      : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
+                  }`}
+                >
+                  معاينة كمسؤول
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDemoRole("student")}
+                  className={`py-1.5 rounded-xl border text-[11px] font-bold ${
+                    !isAdmin
+                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-500"
+                      : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
+                  }`}
+                >
+                  معاينة كطالب
+                </button>
+              </div>
+            </div>
+          )}
 
           <button
             type="button"

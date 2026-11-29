@@ -4,16 +4,21 @@ import React, { useMemo, useState } from "react";
 import {
   BookOpen,
   CalendarClock,
+  CheckCircle2,
   CheckSquare,
   Edit3,
+  ExternalLink,
   FileText,
+  FolderGit2,
   FolderOpen,
   Plus,
+  Sparkles,
   Trash2,
   User,
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import { parseGoogleDriveUrl } from "@/lib/google-drive";
 import { COURSE_COLORS } from "@/lib/utils";
 import type { Course } from "@/types/uniflow";
 
@@ -24,9 +29,11 @@ export default function CoursesPage() {
     lectures,
     notes,
     resources,
+    isAdmin,
     addCourse,
     updateCourse,
     deleteCourse,
+    importSemester8Courses,
   } = useUniFlow();
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -36,7 +43,14 @@ export default function CoursesPage() {
   const [instructor, setInstructor] = useState("");
   const [color, setColor] = useState(COURSE_COLORS[0]);
   const [creditHours, setCreditHours] = useState(3);
+  const [driveFolderUrl, setDriveFolderUrl] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const [seedingCourses, setSeedingCourses] = useState(false);
+  const [seedMessage, setSeedMessage] = useState<string | null>(null);
+
+  // عارض مجلد Google Drive المدمج
+  const [driveModalCourse, setDriveModalCourse] = useState<Course | null>(null);
 
   const openCreateModal = () => {
     setEditingCourse(null);
@@ -45,6 +59,7 @@ export default function CoursesPage() {
     setInstructor("");
     setColor(COURSE_COLORS[courses.length % COURSE_COLORS.length]);
     setCreditHours(3);
+    setDriveFolderUrl("");
     setModalOpen(true);
   };
 
@@ -55,34 +70,52 @@ export default function CoursesPage() {
     setInstructor(course.instructor);
     setColor(course.color);
     setCreditHours(course.credit_hours);
+    setDriveFolderUrl(course.drive_folder_url ?? "");
     setModalOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !code.trim()) return;
+    if (!isAdmin || !name.trim() || !code.trim()) return;
     setSaving(true);
     try {
+      const payload = {
+        name: name.trim(),
+        code: code.trim().toUpperCase(),
+        instructor: instructor.trim(),
+        color,
+        credit_hours: Number(creditHours) || 3,
+        drive_folder_url: driveFolderUrl.trim(),
+      };
       if (editingCourse) {
-        await updateCourse(editingCourse.id, {
-          name: name.trim(),
-          code: code.trim().toUpperCase(),
-          instructor: instructor.trim(),
-          color,
-          credit_hours: Number(creditHours) || 3,
-        });
+        await updateCourse(editingCourse.id, payload);
       } else {
-        await addCourse({
-          name: name.trim(),
-          code: code.trim().toUpperCase(),
-          instructor: instructor.trim(),
-          color,
-          credit_hours: Number(creditHours) || 3,
-        });
+        await addCourse(payload);
       }
       setModalOpen(false);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleImportSemester8 = async () => {
+    if (!isAdmin) return;
+    setSeedingCourses(true);
+    setSeedMessage(null);
+    try {
+      const { added, skipped } = await importSemester8Courses();
+      if (added > 0) {
+        setSeedMessage(
+          `تم تحميل ${added} مادة من مواد الفصل الدراسي بنجاح${
+            skipped > 0 ? ` (تم تخطي ${skipped} مادة موجودة مسبقاً)` : ""
+          }.`
+        );
+      } else {
+        setSeedMessage("جميع مواد الفصل الـ 8 مسجلة بالفعل دون تكرار.");
+      }
+      window.setTimeout(() => setSeedMessage(null), 5000);
+    } finally {
+      setSeedingCourses(false);
     }
   };
 
@@ -114,38 +147,77 @@ export default function CoursesPage() {
     return map;
   }, [assignments, courses, lectures, notes, resources]);
 
+  const parsedDriveModal = useMemo(
+    () =>
+      driveModalCourse?.drive_folder_url
+        ? parseGoogleDriveUrl(driveModalCourse.drive_folder_url)
+        : null,
+    [driveModalCourse]
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight">المواد الدراسية</h1>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-            أضف مواد الفصل الدراسي وتابع نسبة إنجاز التكاليف لكل مادة تلقائياً.
+            {isAdmin
+              ? "إدارة مواد الدفعة وربط مجلدات Google Drive لكل مادة."
+              : "تصفح مواد الفصل الدراسي ومجلدات المراجع المرتبطة بها."}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          <span>إضافة مادة جديدة</span>
-        </button>
+        {isAdmin && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              disabled={seedingCourses}
+              onClick={() => void handleImportSemester8()}
+              className="px-3.5 py-2.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:opacity-50 text-indigo-600 dark:text-indigo-300 text-xs font-bold flex items-center gap-1.5 transition-colors"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>
+                {seedingCourses
+                  ? "جارٍ التحميل..."
+                  : "تحميل مواد الفصل الـ 8 تلقائياً"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>إضافة مادة جديدة</span>
+            </button>
+          </div>
+        )}
       </div>
+
+      {seedMessage && (
+        <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-600 dark:text-emerald-300 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{seedMessage}</span>
+        </div>
+      )}
 
       {courses.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-800 p-12 text-center space-y-3">
           <BookOpen className="w-10 h-10 text-zinc-400 mx-auto" />
           <p className="text-sm font-semibold">لا توجد مواد مسجلة بعد</p>
           <p className="text-xs text-zinc-500">
-            ابدأ بإضافة موادك الدراسية أو أضف بيانات تجريبية من الإعدادات.
+            {isAdmin
+              ? "اضغط على «تحميل مواد الفصل الـ 8 تلقائياً» أو أضف مادة جديدة."
+              : "سيقوم مسؤول الدفعة بإضافة المواد الدراسية قريباً."}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {courses.map((course) => {
             const st = courseStats.get(course.id);
+            const hasDriveFolder = Boolean(course.drive_folder_url?.trim());
+
             return (
               <div
                 key={course.id}
@@ -179,40 +251,53 @@ export default function CoursesPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(course)}
-                        className="p-1.5 rounded-lg text-zinc-400 hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                        title="تعديل"
-                        aria-label={`تعديل ${course.name}`}
-                      >
-                        <Edit3 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void deleteCourse(course.id)}
-                        className="p-1.5 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-500/10"
-                        title="حذف"
-                        aria-label={`حذف ${course.name}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
+                    {isAdmin && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(course)}
+                          className="p-1.5 rounded-lg text-zinc-400 hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                          title="تعديل"
+                          aria-label={`تعديل ${course.name}`}
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void deleteCourse(course.id)}
+                          className="p-1.5 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-500/10"
+                          title="حذف"
+                          aria-label={`حذف ${course.name}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {course.instructor && (
                     <p className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5" />
-                      <span>{course.instructor}</span>
+                      <User className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{course.instructor}</span>
                     </p>
+                  )}
+
+                  {hasDriveFolder && (
+                    <button
+                      type="button"
+                      onClick={() => setDriveModalCourse(course)}
+                      className="w-full py-2 px-3 rounded-xl border border-cyan-500/35 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-300 text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <FolderGit2 className="w-4 h-4" />
+                      <span>فتح مجلد Google Drive المدمج</span>
+                    </button>
                   )}
 
                   {/* شريط نسبة إنجاز التكاليف */}
                   <div className="pt-1 space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-zinc-500 dark:text-zinc-400">
-                        إنجاز التكاليف ({st?.completedAssignments ?? 0}/
+                        إنجاز تكاليفي ({st?.completedAssignments ?? 0}/
                         {st?.totalAssignments ?? 0})
                       </span>
                       <span className="font-bold" style={{ color: course.color }}>
@@ -252,8 +337,8 @@ export default function CoursesPage() {
         </div>
       )}
 
-      {/* نافذة إضافة / تعديل مادة */}
-      {modalOpen && (
+      {/* نافذة إضافة / تعديل مادة (للمسؤول فقط) */}
+      {modalOpen && isAdmin && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
           onClick={() => setModalOpen(false)}
@@ -275,7 +360,7 @@ export default function CoursesPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold mb-1.5">
                   اسم المادة
@@ -285,7 +370,7 @@ export default function CoursesPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="مثال: هياكل البيانات والخوارزميات"
+                  placeholder="مثال: تصميم الويب"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
                 />
               </div>
@@ -301,7 +386,7 @@ export default function CoursesPage() {
                     dir="ltr"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    placeholder="CS204"
+                    placeholder="WEB101"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500 text-left uppercase"
                   />
                 </div>
@@ -328,9 +413,26 @@ export default function CoursesPage() {
                   type="text"
                   value={instructor}
                   onChange={(e) => setInstructor(e.target.value)}
-                  placeholder="د. أحمد المنصور"
+                  placeholder="أ. محمد الحكيم"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">
+                  رابط مجلد Google Drive للمادة (اختياري)
+                </label>
+                <input
+                  type="url"
+                  dir="ltr"
+                  value={driveFolderUrl}
+                  onChange={(e) => setDriveFolderUrl(e.target.value)}
+                  placeholder="https://drive.google.com/drive/folders/..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500 text-left"
+                />
+                <p className="text-[11px] text-zinc-500 mt-1">
+                  اجعل مشاركة المجلد «أي شخص لديه الرابط (عارض)» لعرضه داخل التطبيق.
+                </p>
               </div>
 
               <div>
@@ -373,6 +475,73 @@ export default function CoursesPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* عارض مجلد Google Drive المدمج */}
+      {driveModalCourse && parsedDriveModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/80 backdrop-blur-sm"
+          onClick={() => setDriveModalCourse(null)}
+        >
+          <div
+            className="w-full max-w-5xl h-[86vh] rounded-2xl border border-zinc-800 bg-[#18181B] text-white flex flex-col overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold truncate">
+                  مجلد Drive: {driveModalCourse.name} ({driveModalCourse.code})
+                </h3>
+                <p className="text-[11px] text-zinc-400 truncate">
+                  استعراض ملفات المادة مباشرة من Google Drive
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={parsedDriveModal.openUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>فتح في Google Drive</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setDriveModalCourse(null)}
+                  className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 bg-zinc-950 flex items-center justify-center overflow-auto">
+              {parsedDriveModal.embedUrl ? (
+                <iframe
+                  src={parsedDriveModal.embedUrl}
+                  title={`مجلد ${driveModalCourse.name}`}
+                  className="w-full h-full border-0 bg-white"
+                />
+              ) : (
+                <div className="p-6 text-center space-y-3">
+                  <p className="text-xs text-zinc-400">
+                    تعذر استخراج معرف مجلد Drive للعرض المدمج. يمكنك فتحه مباشرة.
+                  </p>
+                  <a
+                    href={parsedDriveModal.openUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>فتح في Google Drive</span>
+                  </a>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

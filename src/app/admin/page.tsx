@@ -1,0 +1,407 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  BookOpen,
+  CalendarDays,
+  CheckCircle2,
+  FolderGit2,
+  FolderOpen,
+  Lock,
+  Plus,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
+  Users,
+} from "lucide-react";
+import { useUniFlow } from "@/context/UniFlowContext";
+import { COURSE_COLORS } from "@/lib/utils";
+
+const PRIMARY_ADMIN_EMAIL = "ahmadhussienahmad5@gmail.com";
+
+export default function AdminPanelPage() {
+  const {
+    isAdmin,
+    allProfiles,
+    courses,
+    resources,
+    weeklySchedule,
+    updateUserRole,
+    addCourse,
+    updateCourse,
+    importSemester8Courses,
+  } = useUniFlow();
+
+  const [driveCourseId, setDriveCourseId] = useState("");
+  const [driveUrl, setDriveUrl] = useState("");
+  const [quickCourseName, setQuickCourseName] = useState("");
+  const [quickCourseCode, setQuickCourseCode] = useState("");
+  const [quickCourseInstructor, setQuickCourseInstructor] = useState("");
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const effectiveDriveCourseId =
+    driveCourseId && courses.some((c) => c.id === driveCourseId)
+      ? driveCourseId
+      : (courses[0]?.id ?? "");
+
+  const stats = useMemo(() => {
+    const totalUsers = allProfiles.length;
+    const studentsOnly = allProfiles.filter((p) => p.role === "student").length;
+    const groupA = allProfiles.filter((p) => p.student_group === "A").length;
+    const groupB = allProfiles.filter((p) => p.student_group === "B").length;
+    const adminsCount = allProfiles.filter((p) => p.role === "admin").length;
+    const officialResources = resources.filter((r) => r.is_official).length;
+
+    return {
+      totalUsers,
+      studentsOnly,
+      groupA,
+      groupB,
+      adminsCount,
+      officialResources,
+    };
+  }, [allProfiles, resources]);
+
+  const showNotice = (msg: string) => {
+    setFeedback(msg);
+    window.setTimeout(() => setFeedback(null), 4000);
+  };
+
+  const handleAssignDriveFolder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!effectiveDriveCourseId || !driveUrl.trim()) return;
+    await updateCourse(effectiveDriveCourseId, {
+      drive_folder_url: driveUrl.trim(),
+    });
+    setDriveUrl("");
+    showNotice("تم ربط مجلد Google Drive بالمادة بنجاح.");
+  };
+
+  const handleQuickAddCourse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickCourseName.trim() || !quickCourseCode.trim()) return;
+    await addCourse({
+      name: quickCourseName.trim(),
+      code: quickCourseCode.trim().toUpperCase(),
+      instructor: quickCourseInstructor.trim(),
+      color: COURSE_COLORS[courses.length % COURSE_COLORS.length],
+      credit_hours: 3,
+      drive_folder_url: "",
+    });
+    setQuickCourseName("");
+    setQuickCourseCode("");
+    setQuickCourseInstructor("");
+    showNotice("تمت إضافة المادة الجديدة بنجاح.");
+  };
+
+  const handleToggleRole = async (profileId: string, currentRole: "admin" | "student") => {
+    setBusyId(profileId);
+    try {
+      const nextRole = currentRole === "admin" ? "student" : "admin";
+      await updateUserRole(profileId, nextRole);
+      showNotice(
+        nextRole === "admin"
+          ? "تمت ترقية الطالب إلى مسؤول مساعد."
+          : "تمت إعادة الصلاحية إلى طالب."
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (!isAdmin) {
+    return (
+      <div className="max-w-lg mx-auto my-12 rounded-2xl border border-red-500/35 bg-white dark:bg-[#18181B] p-8 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-red-500/15 text-red-500 flex items-center justify-center mx-auto">
+          <Lock className="w-6 h-6" />
+        </div>
+        <h1 className="text-lg font-extrabold">صفحة مخصصة لمسؤول الدفعة فقط</h1>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          ليس لديك صلاحية الوصول إلى لوحة المسؤول. يمكنك إدارة موادك وتكاليفك ومراجعك الشخصية من القائمة الرئيسية.
+        </p>
+        <Link
+          href="/"
+          className="inline-flex px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+        >
+          العودة إلى لوحة التحكم
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight flex items-center gap-2">
+            <ShieldCheck className="w-6 h-6 text-indigo-500" />
+            <span>لوحة المسؤول (Admin Panel)</span>
+          </h1>
+          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
+            إدارة طلاب الدفعة (مجموعة A و B)، صلاحيات المساعدين، المواد، ومجلدات Google Drive.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <Link
+            href="/courses"
+            className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-xs font-bold flex items-center gap-1.5"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
+            <span>المواد</span>
+          </Link>
+          <Link
+            href="/schedule"
+            className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-xs font-bold flex items-center gap-1.5"
+          >
+            <CalendarDays className="w-3.5 h-3.5 text-emerald-400" />
+            <span>الجدول ({weeklySchedule.length})</span>
+          </Link>
+          <Link
+            href="/resources"
+            className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-xs font-bold flex items-center gap-1.5"
+          >
+            <FolderOpen className="w-3.5 h-3.5 text-cyan-400" />
+            <span>المراجع</span>
+          </Link>
+        </div>
+      </div>
+
+      {feedback && (
+        <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-600 dark:text-emerald-300 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{feedback}</span>
+        </div>
+      )}
+
+      {/* إحصائيات سريعة للدفعة */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4">
+          <span className="text-xs text-zinc-500">المستخدمون المسجلون</span>
+          <p className="text-2xl font-extrabold mt-1">{stats.totalUsers}</p>
+          <p className="text-[11px] text-zinc-500">
+            {stats.studentsOnly} طالب • {stats.adminsCount} مسؤول
+          </p>
+        </div>
+        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4">
+          <span className="text-xs text-zinc-500">توزيع المجموعات</span>
+          <p className="text-2xl font-extrabold mt-1">
+            {stats.groupA} / {stats.groupB}
+          </p>
+          <p className="text-[11px] text-zinc-500">مجموعة A / مجموعة B</p>
+        </div>
+        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4">
+          <span className="text-xs text-zinc-500">مواد الدفعة</span>
+          <p className="text-2xl font-extrabold mt-1">{courses.length}</p>
+          <p className="text-[11px] text-zinc-500">مواد الفصل المشتركة</p>
+        </div>
+        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4">
+          <span className="text-xs text-zinc-500">المراجع الرسمية</span>
+          <p className="text-2xl font-extrabold mt-1">{stats.officialResources}</p>
+          <p className="text-[11px] text-zinc-500">متاحة لجميع الطلاب</p>
+        </div>
+      </div>
+
+      {/* إجراءات سريعة: إضافة مادة + ربط مجلد Google Drive */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <form
+          onSubmit={handleQuickAddCourse}
+          className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-3.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold flex items-center gap-2">
+              <Plus className="w-4 h-4 text-indigo-400" />
+              <span>إضافة مادة سريعة للدفعة</span>
+            </h2>
+            <button
+              type="button"
+              onClick={async () => {
+                const { added } = await importSemester8Courses();
+                showNotice(
+                  added > 0
+                    ? `تم إدراج ${added} مادة من الفصل بنجاح.`
+                    : "المواد الـ 8 مسجلة بالفعل."
+                );
+              }}
+              className="text-[11px] font-bold text-indigo-500 hover:text-indigo-400 flex items-center gap-1"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>تحميل المواد الـ 8</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input
+              type="text"
+              required
+              value={quickCourseName}
+              onChange={(e) => setQuickCourseName(e.target.value)}
+              placeholder="اسم المادة"
+              className="sm:col-span-2 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
+            />
+            <input
+              type="text"
+              required
+              dir="ltr"
+              value={quickCourseCode}
+              onChange={(e) => setQuickCourseCode(e.target.value)}
+              placeholder="CS205"
+              className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500 text-left uppercase"
+            />
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <input
+              type="text"
+              value={quickCourseInstructor}
+              onChange={(e) => setQuickCourseInstructor(e.target.value)}
+              placeholder="اسم الدكتور / المحاضر"
+              className="flex-1 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0"
+            >
+              إضافة
+            </button>
+          </div>
+        </form>
+
+        <form
+          onSubmit={handleAssignDriveFolder}
+          className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-3.5"
+        >
+          <h2 className="text-sm font-bold flex items-center gap-2">
+            <FolderGit2 className="w-4 h-4 text-emerald-400" />
+            <span>ربط مجلد Google Drive بمادة</span>
+          </h2>
+
+          <select
+            value={effectiveDriveCourseId}
+            onChange={(e) => setDriveCourseId(e.target.value)}
+            className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+          >
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.code} - {c.name}
+              </option>
+            ))}
+          </select>
+
+          <div className="flex items-center gap-2.5">
+            <input
+              type="url"
+              required
+              dir="ltr"
+              value={driveUrl}
+              onChange={(e) => setDriveUrl(e.target.value)}
+              placeholder="https://drive.google.com/drive/folders/..."
+              className="flex-1 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500 text-left"
+            />
+            <button
+              type="submit"
+              disabled={!effectiveDriveCourseId}
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold shrink-0"
+            >
+              ربط المجلد
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* قائمة الطلاب المسجلين */}
+      <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden">
+        <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Users className="w-4 h-4 text-indigo-400" />
+            <h2 className="text-sm font-bold">قائمة الطلاب والمسؤولين المسجلين</h2>
+          </div>
+          <span className="text-xs text-zinc-500">{allProfiles.length} حساب</span>
+        </div>
+
+        {allProfiles.length === 0 ? (
+          <div className="p-8 text-center text-xs text-zinc-500">
+            لا توجد حسابات مسجلة في جدول profiles بعد.
+          </div>
+        ) : (
+          <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
+            {allProfiles.map((p) => {
+              const isPrimaryAdmin =
+                p.email.toLowerCase() === PRIMARY_ADMIN_EMAIL;
+              return (
+                <div
+                  key={p.id}
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-bold">
+                        {p.full_name || "بدون اسم"}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          p.role === "admin"
+                            ? "bg-indigo-500/15 text-indigo-500 border border-indigo-500/30"
+                            : "bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
+                        }`}
+                      >
+                        {p.role === "admin" ? "مسؤول" : "طالب"}
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">
+                        مجموعة {p.student_group}
+                      </span>
+                    </div>
+                    <p
+                      className="text-xs text-zinc-500 dark:text-zinc-400 truncate"
+                      dir="ltr"
+                    >
+                      {p.email}
+                    </p>
+                    <p className="text-[11px] text-zinc-500">
+                      تاريخ التسجيل:{" "}
+                      {new Intl.DateTimeFormat("ar-SA", {
+                        dateStyle: "medium",
+                      }).format(new Date(p.created_at))}
+                    </p>
+                  </div>
+
+                  {!isPrimaryAdmin ? (
+                    <button
+                      type="button"
+                      disabled={busyId === p.id}
+                      onClick={() => void handleToggleRole(p.id, p.role)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 self-start sm:self-center transition-colors ${
+                        p.role === "admin"
+                          ? "border border-amber-500/35 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20"
+                          : "border border-indigo-500/35 bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500/20"
+                      }`}
+                    >
+                      {p.role === "admin" ? (
+                        <>
+                          <ShieldAlert className="w-3.5 h-3.5" />
+                          <span>إزالة الإشراف</span>
+                        </>
+                      ) : (
+                        <>
+                          <UserCheck className="w-3.5 h-3.5" />
+                          <span>ترقية لمسؤول مساعد</span>
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <span className="text-[11px] font-bold text-indigo-400 shrink-0">
+                      المسؤول الرئيسي
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

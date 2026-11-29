@@ -1,9 +1,8 @@
 -- =============================================================================
--- UniFlow Database Schema, RLS Policies & Storage Configuration
--- جاهز للتنفيذ مباشرة وإعادة التشغيل بأمان داخل Supabase SQL Editor
+-- UniFlow Database Schema, Roles (Admin / Student), Groups (A / B), RLS & Storage
+-- جاهز للتنفيذ وإعادة التشغيل بأمان داخل Supabase SQL Editor
 -- =============================================================================
 
--- تفعيل الإضافات المطلوبة
 create extension if not exists "pgcrypto";
 
 -- دالة تحديث حقل updated_at تلقائياً
@@ -18,19 +17,165 @@ end;
 $$;
 
 -- =============================================================================
--- 1. جدول المواد الدراسية (courses)
+-- 1. جدول الملفات الشخصية والصلاحيات (profiles)
+-- =============================================================================
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text not null default '',
+  full_name text not null default '',
+  role text not null default 'student' check (role in ('admin', 'student')),
+  student_group text not null default 'A' check (student_group in ('A', 'B')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_profiles_role on public.profiles(role);
+create index if not exists idx_profiles_group on public.profiles(student_group);
+
+drop trigger if exists set_profiles_updated_at on public.profiles;
+create trigger set_profiles_updated_at
+  before update on public.profiles
+  for each row execute function public.handle_updated_at();
+
+-- دالة مساعدة للتحقق من كون المستخدم مسؤولاً بدون تكرار في RLS
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
+
+-- منع الطالب من ترقية صلاحيته بنفسه عند تحديث ملفه الشخصي
+create or replace function public.protect_profile_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.role is distinct from old.role and not public.is_admin() then
+    new.role := old.role;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_protect_profile_role on public.profiles;
+create trigger trg_protect_profile_role
+  before update on public.profiles
+  for each row execute function public.protect_profile_role();
+
+-- Trigger تلقائي لإدراج المستخدم الجديد في profiles وتعيين المسؤول الرئيسي
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  assigned_role text;
+  assigned_group text;
+begin
+  assigned_role := case
+    when lower(coalesce(new.email, '')) = 'ahmadhussienahmad5@gmail.com' then 'admin'
+    else 'student'
+  end;
+
+  assigned_group := case
+    when coalesce(new.raw_user_meta_data->>'student_group', 'A') in ('A', 'B')
+      then new.raw_user_meta_data->>'student_group'
+    else 'A'
+  end;
+
+  insert into public.profiles (id, email, full_name, role, student_group)
+  values (
+    new.id,
+    coalesce(new.email, ''),
+    coalesce(new.raw_user_meta_data->>'full_name', ''),
+    assigned_role,
+    assigned_group
+  )
+  on conflict (id) do update set
+    email = excluded.email,
+    role = case
+      when lower(excluded.email) = 'ahmadhussienahmad5@gmail.com' then 'admin'
+      else public.profiles.role
+    end;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- مزامنة المستخدمين المسجلين حالياً إلى profiles وتعيين المسؤول الرئيسي
+insert into public.profiles (id, email, full_name, role, student_group)
+select
+  u.id,
+  coalesce(u.email, ''),
+  coalesce(u.raw_user_meta_data->>'full_name', ''),
+  case
+    when lower(coalesce(u.email, '')) = 'ahmadhussienahmad5@gmail.com' then 'admin'
+    else 'student'
+  end,
+  case
+    when coalesce(u.raw_user_meta_data->>'student_group', 'A') in ('A', 'B')
+      then u.raw_user_meta_data->>'student_group'
+    else 'A'
+  end
+from auth.users u
+on conflict (id) do update set
+  email = excluded.email,
+  role = case
+    when lower(excluded.email) = 'ahmadhussienahmad5@gmail.com' then 'admin'
+    else public.profiles.role
+  end;
+
+alter table public.profiles enable row level security;
+
+drop policy if exists "profiles_select_own_or_admin" on public.profiles;
+create policy "profiles_select_own_or_admin" on public.profiles
+  for select to authenticated
+  using (auth.uid() = id or public.is_admin());
+
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own" on public.profiles
+  for insert to authenticated
+  with check (auth.uid() = id);
+
+drop policy if exists "profiles_update_own_or_admin" on public.profiles;
+create policy "profiles_update_own_or_admin" on public.profiles
+  for update to authenticated
+  using (auth.uid() = id or public.is_admin())
+  with check (auth.uid() = id or public.is_admin());
+
+-- =============================================================================
+-- 2. جدول المواد الدراسية (courses) - قراءة للجميع، إدارة للمسؤول فقط
 -- =============================================================================
 create table if not exists public.courses (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  user_id uuid default auth.uid() references auth.users(id) on delete set null,
   name text not null,
   code text not null,
   instructor text not null default '',
   color text not null default '#6366f1',
   credit_hours integer not null default 3 check (credit_hours >= 0 and credit_hours <= 12),
+  drive_folder_url text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.courses alter column user_id drop not null;
+alter table public.courses add column if not exists drive_folder_url text not null default '';
 
 create index if not exists idx_courses_user_id on public.courses(user_id);
 
@@ -42,24 +187,50 @@ create trigger set_courses_updated_at
 alter table public.courses enable row level security;
 
 drop policy if exists "courses_select_own" on public.courses;
-create policy "courses_select_own" on public.courses
-  for select using (auth.uid() = user_id);
-
 drop policy if exists "courses_insert_own" on public.courses;
-create policy "courses_insert_own" on public.courses
-  for insert with check (auth.uid() = user_id);
-
 drop policy if exists "courses_update_own" on public.courses;
-create policy "courses_update_own" on public.courses
-  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
 drop policy if exists "courses_delete_own" on public.courses;
-create policy "courses_delete_own" on public.courses
-  for delete using (auth.uid() = user_id);
+drop policy if exists "courses_select_authenticated" on public.courses;
+drop policy if exists "courses_insert_admin" on public.courses;
+drop policy if exists "courses_update_admin" on public.courses;
+drop policy if exists "courses_delete_admin" on public.courses;
+
+create policy "courses_select_authenticated" on public.courses
+  for select to authenticated using (true);
+
+create policy "courses_insert_admin" on public.courses
+  for insert to authenticated with check (public.is_admin());
+
+create policy "courses_update_admin" on public.courses
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create policy "courses_delete_admin" on public.courses
+  for delete to authenticated using (public.is_admin());
+
+-- إدراج المواد الثماني تلقائياً بدون تكرار
+insert into public.courses (user_id, name, code, instructor, color, credit_hours)
+select v.admin_id, v.name, v.code, v.instructor, v.color, v.credit_hours
+from (
+  select
+    (select id from auth.users where lower(email) = 'ahmadhussienahmad5@gmail.com' limit 1) as admin_id,
+    t.name, t.code, t.instructor, t.color, t.credit_hours
+  from (values
+    ('تصميم الويب', 'WEB101', 'أ. محمد الحكيم', '#6366F1', 3),
+    ('التصميم المنطقي الرقمي', 'DLD102', 'د. وليد شاهر (العملي: أ. آثار العبسي)', '#8B5CF6', 3),
+    ('برمجة الحاسوب (2)', 'CS102', 'أ. محمد السوطي (العملي: أ. مروان)', '#10B981', 3),
+    ('الإحصاء والاحتمالات', 'STAT201', 'د. عبدالعزيز سابع (التمارين: أ. آلاء مريط)', '#F59E0B', 3),
+    ('الرياضيات (2)', 'MATH102', 'د. رفعت الأثوري', '#06B6D4', 3),
+    ('أساسيات تقنية المعلومات', 'IT101', 'أ.م.د. عبداللطيف غلاب', '#3B82F6', 3),
+    ('مهارات اللغة العربية (2)', 'ARB102', 'أ. محمود الفضلي', '#EC4899', 2),
+    ('مهارات اللغة الإنجليزية (2)', 'ENG102', 'أ. عاصم المرحاحي', '#EF4444', 2)
+  ) as t(name, code, instructor, color, credit_hours)
+) v
+where not exists (
+  select 1 from public.courses c where c.name = v.name
+);
 
 -- =============================================================================
--- 2. جدول المحاضرات الأسبوعية (lectures)
--- day_of_week: 0 = الأحد ... 6 = السبت
+-- 3. جدول المحاضرات الفرعية (lectures) - خاص بالمستخدم أو مرتبط بالملاحظات
 -- =============================================================================
 create table if not exists public.lectures (
   id uuid primary key default gen_random_uuid(),
@@ -102,7 +273,7 @@ create policy "lectures_delete_own" on public.lectures
   for delete using (auth.uid() = user_id);
 
 -- =============================================================================
--- 3. جدول التكاليف والمهام (assignments)
+-- 4. جدول التكاليف والمهام (assignments) - خاص بكل طالب
 -- =============================================================================
 create table if not exists public.assignments (
   id uuid primary key default gen_random_uuid(),
@@ -145,7 +316,7 @@ create policy "assignments_delete_own" on public.assignments
   for delete using (auth.uid() = user_id);
 
 -- =============================================================================
--- 4. جدول المراجع والملفات (resources)
+-- 5. جدول المراجع والملفات (resources) - رسمي للجميع أو شخصي للطالب
 -- =============================================================================
 create table if not exists public.resources (
   id uuid primary key default gen_random_uuid(),
@@ -153,7 +324,8 @@ create table if not exists public.resources (
   course_id uuid not null references public.courses(id) on delete cascade,
   title text not null,
   category text not null default 'summary' check (category in ('summary', 'slides', 'book', 'past_exam', 'other')),
-  source_type text not null default 'file' check (source_type in ('file', 'link')),
+  source_type text not null default 'file' check (source_type in ('file', 'link', 'gdrive')),
+  is_official boolean not null default false,
   file_path text,
   file_name text,
   file_size bigint,
@@ -163,8 +335,14 @@ create table if not exists public.resources (
   updated_at timestamptz not null default now()
 );
 
+alter table public.resources add column if not exists is_official boolean not null default false;
+alter table public.resources drop constraint if exists resources_source_type_check;
+alter table public.resources add constraint resources_source_type_check
+  check (source_type in ('file', 'link', 'gdrive'));
+
 create index if not exists idx_resources_user_id on public.resources(user_id);
 create index if not exists idx_resources_course_id on public.resources(course_id);
+create index if not exists idx_resources_official on public.resources(is_official);
 
 drop trigger if exists set_resources_updated_at on public.resources;
 create trigger set_resources_updated_at
@@ -174,23 +352,36 @@ create trigger set_resources_updated_at
 alter table public.resources enable row level security;
 
 drop policy if exists "resources_select_own" on public.resources;
-create policy "resources_select_own" on public.resources
-  for select using (auth.uid() = user_id);
-
 drop policy if exists "resources_insert_own" on public.resources;
-create policy "resources_insert_own" on public.resources
-  for insert with check (auth.uid() = user_id);
-
 drop policy if exists "resources_update_own" on public.resources;
-create policy "resources_update_own" on public.resources
-  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
 drop policy if exists "resources_delete_own" on public.resources;
-create policy "resources_delete_own" on public.resources
-  for delete using (auth.uid() = user_id);
+drop policy if exists "resources_select_official_or_own" on public.resources;
+drop policy if exists "resources_insert_personal_or_admin" on public.resources;
+drop policy if exists "resources_update_personal_or_admin" on public.resources;
+drop policy if exists "resources_delete_personal_or_admin" on public.resources;
+
+create policy "resources_select_official_or_own" on public.resources
+  for select to authenticated
+  using (is_official = true or auth.uid() = user_id);
+
+create policy "resources_insert_personal_or_admin" on public.resources
+  for insert to authenticated
+  with check (
+    auth.uid() = user_id
+    and (is_official = false or public.is_admin())
+  );
+
+create policy "resources_update_personal_or_admin" on public.resources
+  for update to authenticated
+  using ((is_official = false and auth.uid() = user_id) or public.is_admin())
+  with check ((is_official = false and auth.uid() = user_id) or public.is_admin());
+
+create policy "resources_delete_personal_or_admin" on public.resources
+  for delete to authenticated
+  using ((is_official = false and auth.uid() = user_id) or public.is_admin());
 
 -- =============================================================================
--- 5. جدول الملاحظات الذكية (notes)
+-- 6. جدول الملاحظات الذكية (notes) - خاص بكل طالب
 -- =============================================================================
 create table if not exists public.notes (
   id uuid primary key default gen_random_uuid(),
@@ -230,7 +421,7 @@ create policy "notes_delete_own" on public.notes
   for delete using (auth.uid() = user_id);
 
 -- =============================================================================
--- 6. جدول جلسات المذاكرة والبومودورو (study_sessions)
+-- 7. جدول جلسات المذاكرة والبومودورو (study_sessions) - خاص بكل طالب
 -- =============================================================================
 create table if not exists public.study_sessions (
   id uuid primary key default gen_random_uuid(),
@@ -265,7 +456,7 @@ create policy "study_sessions_delete_own" on public.study_sessions
   for delete using (auth.uid() = user_id);
 
 -- =============================================================================
--- 7. جدول الدرجات وتوزيع التقييمات (course_grades)
+-- 8. جدول الدرجات وتوزيع التقييمات (course_grades) - خاص بكل طالب
 -- =============================================================================
 create table if not exists public.course_grades (
   id uuid primary key default gen_random_uuid(),
@@ -311,7 +502,7 @@ create policy "course_grades_delete_own" on public.course_grades
   for delete using (auth.uid() = user_id);
 
 -- =============================================================================
--- 8. جدول إعدادات الذكاء الاصطناعي للمستخدم (ai_settings)
+-- 9. جدول إعدادات الذكاء الاصطناعي للمستخدم (ai_settings) - خاص بكل طالب
 -- =============================================================================
 create table if not exists public.ai_settings (
   id uuid primary key default gen_random_uuid(),
@@ -349,17 +540,18 @@ create policy "ai_settings_delete_own" on public.ai_settings
   for delete using (auth.uid() = user_id);
 
 -- =============================================================================
--- 9. جدول الجدول الأسبوعي (weekly_schedule)
--- day_of_week: 0 = الأحد ... 6 = السبت
+-- 10. جدول الجدول الأسبوعي للدفعة (weekly_schedule) - قراءة للجميع، إدارة للمسؤول
+-- group_name: 'all' (مشترك) | 'A' | 'B'
 -- =============================================================================
 create table if not exists public.weekly_schedule (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  user_id uuid default auth.uid() references auth.users(id) on delete set null,
   day_of_week integer not null check (day_of_week >= 0 and day_of_week <= 6),
   start_time time not null,
   end_time time not null,
   subject_name text not null,
   session_type text not null default 'نظري' check (session_type in ('نظري', 'عملي', 'تمارين', 'نشاط')),
+  group_name text not null default 'all' check (group_name in ('all', 'A', 'B')),
   room text not null default '',
   lecturer text not null default '',
   notes text not null default '',
@@ -367,7 +559,13 @@ create table if not exists public.weekly_schedule (
   updated_at timestamptz not null default now()
 );
 
-create index if not exists idx_weekly_schedule_user_day on public.weekly_schedule(user_id, day_of_week, start_time);
+alter table public.weekly_schedule alter column user_id drop not null;
+alter table public.weekly_schedule add column if not exists group_name text not null default 'all';
+alter table public.weekly_schedule drop constraint if exists weekly_schedule_group_name_check;
+alter table public.weekly_schedule add constraint weekly_schedule_group_name_check
+  check (group_name in ('all', 'A', 'B'));
+
+create index if not exists idx_weekly_schedule_day_group on public.weekly_schedule(day_of_week, group_name, start_time);
 
 drop trigger if exists set_weekly_schedule_updated_at on public.weekly_schedule;
 create trigger set_weekly_schedule_updated_at
@@ -377,23 +575,28 @@ create trigger set_weekly_schedule_updated_at
 alter table public.weekly_schedule enable row level security;
 
 drop policy if exists "weekly_schedule_select_own" on public.weekly_schedule;
-create policy "weekly_schedule_select_own" on public.weekly_schedule
-  for select using (auth.uid() = user_id);
-
 drop policy if exists "weekly_schedule_insert_own" on public.weekly_schedule;
-create policy "weekly_schedule_insert_own" on public.weekly_schedule
-  for insert with check (auth.uid() = user_id);
-
 drop policy if exists "weekly_schedule_update_own" on public.weekly_schedule;
-create policy "weekly_schedule_update_own" on public.weekly_schedule
-  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
 drop policy if exists "weekly_schedule_delete_own" on public.weekly_schedule;
-create policy "weekly_schedule_delete_own" on public.weekly_schedule
-  for delete using (auth.uid() = user_id);
+drop policy if exists "weekly_schedule_select_authenticated" on public.weekly_schedule;
+drop policy if exists "weekly_schedule_insert_admin" on public.weekly_schedule;
+drop policy if exists "weekly_schedule_update_admin" on public.weekly_schedule;
+drop policy if exists "weekly_schedule_delete_admin" on public.weekly_schedule;
+
+create policy "weekly_schedule_select_authenticated" on public.weekly_schedule
+  for select to authenticated using (true);
+
+create policy "weekly_schedule_insert_admin" on public.weekly_schedule
+  for insert to authenticated with check (public.is_admin());
+
+create policy "weekly_schedule_update_admin" on public.weekly_schedule
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create policy "weekly_schedule_delete_admin" on public.weekly_schedule
+  for delete to authenticated using (public.is_admin());
 
 -- =============================================================================
--- 10. إعداد Supabase Storage Bucket (resources) وسياسات الحماية
+-- 11. إعداد Supabase Storage Bucket (resources) وسياسات الحماية
 -- =============================================================================
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
@@ -418,14 +621,21 @@ on conflict (id) do update set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
--- سياسات التخزين: كل مستخدم يصل فقط إلى مجلده الخاص (<user_id>/...)
+-- القراءة: ملفات المستخدم الخاصة أو الملفات الرسمية المنشورة من المسؤول
 drop policy if exists "resources_bucket_select_own" on storage.objects;
-create policy "resources_bucket_select_own"
+drop policy if exists "resources_bucket_select_own_or_official" on storage.objects;
+create policy "resources_bucket_select_own_or_official"
   on storage.objects for select
   to authenticated
   using (
     bucket_id = 'resources'
-    and (storage.foldername(name))[1] = auth.uid()::text
+    and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or exists (
+        select 1 from public.resources r
+        where r.file_path = name and r.is_official = true
+      )
+    )
   );
 
 drop policy if exists "resources_bucket_insert_own" on storage.objects;
@@ -443,11 +653,17 @@ create policy "resources_bucket_update_own"
   to authenticated
   using (
     bucket_id = 'resources'
-    and (storage.foldername(name))[1] = auth.uid()::text
+    and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or public.is_admin()
+    )
   )
   with check (
     bucket_id = 'resources'
-    and (storage.foldername(name))[1] = auth.uid()::text
+    and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or public.is_admin()
+    )
   );
 
 drop policy if exists "resources_bucket_delete_own" on storage.objects;
@@ -456,5 +672,8 @@ create policy "resources_bucket_delete_own"
   to authenticated
   using (
     bucket_id = 'resources'
-    and (storage.foldername(name))[1] = auth.uid()::text
+    and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or public.is_admin()
+    )
   );

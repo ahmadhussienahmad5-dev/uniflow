@@ -6,41 +6,54 @@ import {
   CheckCircle2,
   Clock,
   Edit3,
+  Layers,
   MapPin,
   Plus,
   Sparkles,
   StickyNote,
   Trash2,
   User,
+  Users,
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import {
+  GROUP_LABELS,
   SESSION_TYPE_STYLES,
   UNIVERSITY_WEEK_DAYS,
 } from "@/lib/group-a-schedule";
 import { formatTime12Ar, getDayLabel, timeToMinutes } from "@/lib/utils";
-import type { WeeklyScheduleItem, WeeklySessionType } from "@/types/uniflow";
+import type {
+  ScheduleGroup,
+  WeeklyScheduleItem,
+  WeeklySessionType,
+} from "@/types/uniflow";
 
 const SESSION_TYPES: WeeklySessionType[] = ["نظري", "عملي", "تمارين", "نشاط"];
 
 export default function WeeklySchedulePage() {
   const {
     weeklySchedule,
+    isAdmin,
+    studentGroup,
+    updateStudentGroup,
     addWeeklyScheduleItem,
     updateWeeklyScheduleItem,
     deleteWeeklyScheduleItem,
-    importGroupASchedule,
+    importBatchSchedule,
   } = useUniFlow();
 
   const todayDay = useMemo(() => new Date().getDay(), []);
   const [selectedMobileDay, setSelectedMobileDay] = useState<number>(todayDay);
   const [showAllMobileDays, setShowAllMobileDays] = useState(false);
+  const [adminShowBothGroups, setAdminShowBothGroups] = useState(false);
 
-  const [importing, setImporting] = useState(false);
+  const [importingMode, setImportingMode] = useState<"A" | "B" | "full" | null>(
+    null
+  );
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
 
-  // نافذة الإضافة / التعديل
+  // نافذة الإضافة / التعديل (للمسؤول فقط)
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<WeeklyScheduleItem | null>(null);
   const [dayOfWeek, setDayOfWeek] = useState<number>(6);
@@ -48,20 +61,31 @@ export default function WeeklySchedulePage() {
   const [endTime, setEndTime] = useState("10:00");
   const [subjectName, setSubjectName] = useState("");
   const [sessionType, setSessionType] = useState<WeeklySessionType>("نظري");
+  const [groupName, setGroupName] = useState<ScheduleGroup>("all");
   const [room, setRoom] = useState("");
   const [lecturer, setLecturer] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const filteredSchedule = useMemo(() => {
+    if (isAdmin && adminShowBothGroups) {
+      return weeklySchedule;
+    }
+    return weeklySchedule.filter((item) => {
+      const grp = item.group_name || "all";
+      return grp === "all" || grp === studentGroup;
+    });
+  }, [adminShowBothGroups, isAdmin, studentGroup, weeklySchedule]);
+
   const scheduleByDay = useMemo(() => {
     return UNIVERSITY_WEEK_DAYS.map((day) => ({
       ...day,
       isToday: day.value === todayDay,
-      items: weeklySchedule
+      items: filteredSchedule
         .filter((item) => item.day_of_week === day.value)
         .sort((a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time)),
     }));
-  }, [todayDay, weeklySchedule]);
+  }, [filteredSchedule, todayDay]);
 
   const todayItems = useMemo(
     () => scheduleByDay.find((d) => d.value === todayDay)?.items ?? [],
@@ -78,7 +102,9 @@ export default function WeeklySchedulePage() {
 
   const visibleMobileDays = useMemo(() => {
     if (showAllMobileDays) {
-      return scheduleByDay.filter((d) => d.value !== 5 || d.items.length > 0 || d.isToday);
+      return scheduleByDay.filter(
+        (d) => d.value !== 5 || d.items.length > 0 || d.isToday
+      );
     }
     return scheduleByDay.filter((d) => d.value === selectedMobileDay);
   }, [scheduleByDay, selectedMobileDay, showAllMobileDays]);
@@ -90,6 +116,7 @@ export default function WeeklySchedulePage() {
     setEndTime("10:00");
     setSubjectName("");
     setSessionType("نظري");
+    setGroupName("all");
     setRoom("");
     setLecturer("");
     setNotes("");
@@ -103,6 +130,7 @@ export default function WeeklySchedulePage() {
     setEndTime(item.end_time.slice(0, 5));
     setSubjectName(item.subject_name);
     setSessionType(item.session_type);
+    setGroupName(item.group_name ?? "all");
     setRoom(item.room);
     setLecturer(item.lecturer);
     setNotes(item.notes);
@@ -111,7 +139,7 @@ export default function WeeklySchedulePage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subjectName.trim()) return;
+    if (!isAdmin || !subjectName.trim()) return;
     setSaving(true);
     try {
       const payload = {
@@ -120,6 +148,7 @@ export default function WeeklySchedulePage() {
         end_time: endTime,
         subject_name: subjectName.trim(),
         session_type: sessionType,
+        group_name: groupName,
         room: room.trim(),
         lecturer: lecturer.trim(),
         notes: notes.trim(),
@@ -135,63 +164,151 @@ export default function WeeklySchedulePage() {
     }
   };
 
-  const handleImportGroupA = async () => {
-    setImporting(true);
+  const handleImportSchedule = async (mode: "A" | "B" | "full") => {
+    if (!isAdmin) return;
+    setImportingMode(mode);
     setImportFeedback(null);
     try {
-      const { added, skipped } = await importGroupASchedule();
+      const { added, skipped } = await importBatchSchedule(mode);
+      const label =
+        mode === "A"
+          ? "جدول مجموعة A"
+          : mode === "B"
+            ? "جدول مجموعة B"
+            : "جدول الدفعة كاملاً (A + B)";
       if (added > 0) {
         setImportFeedback(
-          `تم تحميل ${added} حصة من جدول مجموعة A الافتراضي بنجاح${
+          `تم تحميل ${added} حصة من ${label} بنجاح${
             skipped > 0 ? ` (تم تخطي ${skipped} حصة موجودة مسبقاً)` : ""
           }.`
         );
       } else {
         setImportFeedback(
-          "جميع حصص جدول مجموعة A الافتراضي موجودة بالفعل في جدولك (بدون تكرار)."
+          `جميع حصص ${label} موجودة بالفعل في قاعدة البيانات (بدون تكرار).`
         );
       }
       window.setTimeout(() => setImportFeedback(null), 5000);
     } finally {
-      setImporting(false);
+      setImportingMode(null);
     }
   };
 
   return (
     <div className="space-y-6">
-      {/* الترويسة والأزرار */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">
-            الجدول الأسبوعي
-          </h1>
-          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-            إدارة جدول المحاضرات والسكاشن الأسبوعي مع إمكانية التعديل السريع في أي وقت.
-          </p>
+      {/* الترويسة ومحول المجموعة */}
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight">
+              الجدول الأسبوعي
+            </h1>
+            <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
+              يعرض المحاضرات المشتركة وحصص مجموعتك تلقائياً حسب اختيارك.
+            </p>
+          </div>
+
+          {/* محول اختيار المجموعة A / B لجميع المستخدمين */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1 p-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B]">
+              <span className="px-2 text-[11px] font-semibold text-zinc-500 flex items-center gap-1">
+                <Users className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">مجموعتك:</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminShowBothGroups(false);
+                  void updateStudentGroup("A");
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                  !adminShowBothGroups && studentGroup === "A"
+                    ? "bg-indigo-600 text-white"
+                    : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                }`}
+              >
+                مجموعة A
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminShowBothGroups(false);
+                  void updateStudentGroup("B");
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                  !adminShowBothGroups && studentGroup === "B"
+                    ? "bg-indigo-600 text-white"
+                    : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                }`}
+              >
+                مجموعة B
+              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setAdminShowBothGroups((v) => !v)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 ${
+                    adminShowBothGroups
+                      ? "bg-amber-500 text-white"
+                      : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>A + B</span>
+                </button>
+              )}
+            </div>
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => openCreateModal(todayDay)}
+                className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                <span>إضافة حصة</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            disabled={importing}
-            onClick={() => void handleImportGroupA()}
-            className="px-3.5 py-2.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:opacity-50 text-indigo-600 dark:text-indigo-300 text-xs font-bold flex items-center gap-1.5 transition-colors"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>
-              {importing ? "جارٍ التحميل..." : "تحميل جدول مجموعة A الافتراضي"}
+        {/* أزرار المسؤول السريعة لتحميل الجداول */}
+        {isAdmin && (
+          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-xs font-bold text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-indigo-400" />
+              <span>أدوات المسؤول — تحميل الجداول الافتراضية (بدون تكرار):</span>
             </span>
-          </button>
 
-          <button
-            type="button"
-            onClick={() => openCreateModal(todayDay)}
-            className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span>إضافة حصة</span>
-          </button>
-        </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                disabled={importingMode !== null}
+                onClick={() => void handleImportSchedule("A")}
+                className="px-3 py-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:opacity-50 text-indigo-600 dark:text-indigo-300 text-xs font-bold transition-colors"
+              >
+                {importingMode === "A" ? "جارٍ التحميل..." : "تحميل جدول مجموعة A"}
+              </button>
+              <button
+                type="button"
+                disabled={importingMode !== null}
+                onClick={() => void handleImportSchedule("B")}
+                className="px-3 py-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 disabled:opacity-50 text-emerald-600 dark:text-emerald-300 text-xs font-bold transition-colors"
+              >
+                {importingMode === "B" ? "جارٍ التحميل..." : "تحميل جدول مجموعة B"}
+              </button>
+              <button
+                type="button"
+                disabled={importingMode !== null}
+                onClick={() => void handleImportSchedule("full")}
+                className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold transition-colors"
+              >
+                {importingMode === "full"
+                  ? "جارٍ التحميل..."
+                  : "تحميل جدول الدفعة كاملاً (A + B)"}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {importFeedback && (
@@ -209,7 +326,8 @@ export default function WeeklySchedulePage() {
           </div>
           <div>
             <h2 className="text-sm font-bold">
-              محاضرات اليوم ({getDayLabel(todayDay)})
+              محاضرات اليوم ({getDayLabel(todayDay)}) •{" "}
+              {adminShowBothGroups ? "جميع المجموعات" : `مجموعة ${studentGroup}`}
             </h2>
             <p className="text-xs text-zinc-600 dark:text-zinc-300">
               {todayItems.length > 0
@@ -222,7 +340,7 @@ export default function WeeklySchedulePage() {
         </div>
 
         <span className="text-xs font-bold text-indigo-500 dark:text-indigo-300">
-          إجمالي حصص الأسبوع: {weeklySchedule.length}
+          الحصص المعروضة: {filteredSchedule.length}
         </span>
       </div>
 
@@ -283,11 +401,7 @@ export default function WeeklySchedulePage() {
           {visibleMobileDays.map((day) => (
             <div
               key={day.value}
-              className={`rounded-2xl border p-4 space-y-3 ${
-                day.isToday
-                  ? "border-indigo-500/45 bg-white dark:bg-[#18181B]"
-                  : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B]"
-              }`}
+              className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4 space-y-3"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -298,14 +412,16 @@ export default function WeeklySchedulePage() {
                     </span>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => openCreateModal(day.value)}
-                  className="text-xs font-semibold text-indigo-500 flex items-center gap-1"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>إضافة</span>
-                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => openCreateModal(day.value)}
+                    className="text-xs font-semibold text-indigo-500 flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>إضافة</span>
+                  </button>
+                )}
               </div>
 
               {day.items.length === 0 ? (
@@ -326,29 +442,36 @@ export default function WeeklySchedulePage() {
                         }}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${style.badge}`}
-                          >
-                            {item.session_type}
-                          </span>
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(item)}
-                              className="p-1.5 rounded-lg text-zinc-400 hover:text-indigo-400"
-                              aria-label={`تعديل ${item.subject_name}`}
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${style.badge}`}
                             >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void deleteWeeklyScheduleItem(item.id)}
-                              className="p-1.5 rounded-lg text-zinc-400 hover:text-red-500"
-                              aria-label={`حذف ${item.subject_name}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                              {item.session_type}
+                            </span>
+                            <span className="text-[10px] px-2 py-0.5 rounded-md bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                              {GROUP_LABELS[item.group_name ?? "all"]}
+                            </span>
                           </div>
+                          {isAdmin && (
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(item)}
+                                className="p-1.5 rounded-lg text-zinc-400 hover:text-indigo-400"
+                                aria-label={`تعديل ${item.subject_name}`}
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void deleteWeeklyScheduleItem(item.id)}
+                                className="p-1.5 rounded-lg text-zinc-400 hover:text-red-500"
+                                aria-label={`حذف ${item.subject_name}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
                         </div>
 
                         <h4 className="text-sm font-bold">{item.subject_name}</h4>
@@ -419,14 +542,16 @@ export default function WeeklySchedulePage() {
                         </span>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => openCreateModal(day.value)}
-                      className="p-1.5 rounded-lg text-zinc-400 hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                      title={`إضافة حصة ليوم ${day.label}`}
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => openCreateModal(day.value)}
+                        className="p-1.5 rounded-lg text-zinc-400 hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        title={`إضافة حصة ليوم ${day.label}`}
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </td>
 
@@ -449,33 +574,40 @@ export default function WeeklySchedulePage() {
                             }}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${style.badge}`}
-                              >
-                                {item.session_type}
-                              </span>
-                              <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => openEditModal(item)}
-                                  className="p-1 rounded text-zinc-400 hover:text-indigo-400"
-                                  title="تعديل"
-                                  aria-label={`تعديل ${item.subject_name}`}
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${style.badge}`}
                                 >
-                                  <Edit3 className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    void deleteWeeklyScheduleItem(item.id)
-                                  }
-                                  className="p-1 rounded text-zinc-400 hover:text-red-500"
-                                  title="حذف"
-                                  aria-label={`حذف ${item.subject_name}`}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                                  {item.session_type}
+                                </span>
+                                <span className="text-[10px] px-2 py-0.5 rounded-md bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                                  {GROUP_LABELS[item.group_name ?? "all"]}
+                                </span>
                               </div>
+                              {isAdmin && (
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditModal(item)}
+                                    className="p-1 rounded text-zinc-400 hover:text-indigo-400"
+                                    title="تعديل"
+                                    aria-label={`تعديل ${item.subject_name}`}
+                                  >
+                                    <Edit3 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void deleteWeeklyScheduleItem(item.id)
+                                    }
+                                    className="p-1 rounded text-zinc-400 hover:text-red-500"
+                                    title="حذف"
+                                    aria-label={`حذف ${item.subject_name}`}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              )}
                             </div>
 
                             <h4 className="text-sm font-bold leading-snug">
@@ -521,8 +653,8 @@ export default function WeeklySchedulePage() {
         </table>
       </div>
 
-      {/* نافذة إضافة / تعديل حصة */}
-      {modalOpen && (
+      {/* نافذة إضافة / تعديل حصة (للمسؤول فقط) */}
+      {modalOpen && isAdmin && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
           onClick={() => setModalOpen(false)}
@@ -559,13 +691,13 @@ export default function WeeklySchedulePage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-2.5">
                 <div>
                   <label className="block text-xs font-semibold mb-1.5">اليوم</label>
                   <select
                     value={dayOfWeek}
                     onChange={(e) => setDayOfWeek(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                    className="w-full px-2.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
                   >
                     {UNIVERSITY_WEEK_DAYS.map((d) => (
                       <option key={d.value} value={d.value}>
@@ -577,20 +709,37 @@ export default function WeeklySchedulePage() {
 
                 <div>
                   <label className="block text-xs font-semibold mb-1.5">
-                    نوع الحصة
+                    النوع
                   </label>
                   <select
                     value={sessionType}
                     onChange={(e) =>
                       setSessionType(e.target.value as WeeklySessionType)
                     }
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                    className="w-full px-2.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
                   >
                     {SESSION_TYPES.map((t) => (
                       <option key={t} value={t}>
                         {t}
                       </option>
                     ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5">
+                    المجموعة
+                  </label>
+                  <select
+                    value={groupName}
+                    onChange={(e) =>
+                      setGroupName(e.target.value as ScheduleGroup)
+                    }
+                    className="w-full px-2.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+                  >
+                    <option value="all">مشترك للجميع</option>
+                    <option value="A">مجموعة A</option>
+                    <option value="B">مجموعة B</option>
                   </select>
                 </div>
               </div>

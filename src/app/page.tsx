@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { PomodoroTimer } from "@/components/PomodoroTimer";
-import { SESSION_TYPE_STYLES } from "@/lib/group-a-schedule";
+import { GROUP_LABELS, SESSION_TYPE_STYLES } from "@/lib/group-a-schedule";
 import {
   findNextLecture,
   formatTime12Ar,
@@ -36,6 +36,7 @@ export default function DashboardPage() {
     assignments,
     studySessions,
     weeklySchedule,
+    studentGroup,
     updateAssignment,
     isLoading,
   } = useUniFlow();
@@ -62,7 +63,12 @@ export default function DashboardPage() {
     const day = now.getDay();
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
     return weeklySchedule
-      .filter((item) => item.day_of_week === day)
+      .filter((item) => {
+        const grp = item.group_name || "all";
+        return (
+          item.day_of_week === day && (grp === "all" || grp === studentGroup)
+        );
+      })
       .sort((a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time))
       .map((item) => {
         const startM = timeToMinutes(item.start_time);
@@ -75,7 +81,7 @@ export default function DashboardPage() {
               : "ended";
         return { item, state };
       });
-  }, [now, weeklySchedule]);
+  }, [now, studentGroup, weeklySchedule]);
 
   // رادار التكاليف العاجلة (خلال 48 ساعة أو متأخرة وغير مكتملة)
   const urgentRadarAssignments = useMemo(() => {
@@ -363,10 +369,10 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <h2 className="text-sm font-bold">
-                    محاضرات اليوم ({getDayLabel(now.getDay())})
+                    محاضرات اليوم ({getDayLabel(now.getDay())}) • مجموعة {studentGroup}
                   </h2>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    الحصص المجدولة لليوم من الجدول الأسبوعي
+                    المحاضرات المشتركة وحصص مجموعتك لليوم
                   </p>
                 </div>
               </div>
@@ -411,6 +417,9 @@ export default function DashboardPage() {
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${style.badge}`}
                           >
                             {item.session_type}
+                          </span>
+                          <span className="text-[10px] px-2 py-0.5 rounded-md bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                            {GROUP_LABELS[item.group_name ?? "all"]}
                           </span>
                           {state === "ongoing" && (
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">

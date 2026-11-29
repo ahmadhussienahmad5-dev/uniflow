@@ -24,6 +24,8 @@ export default function LoginPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [studentGroup, setStudentGroup] = useState<"A" | "B">("A");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
@@ -59,6 +61,12 @@ export default function LoginPage() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
+          options: {
+            data: {
+              full_name: fullName.trim(),
+              student_group: studentGroup,
+            },
+          },
         });
         if (error) {
           setErrorMsg(error.message || "تعذر إنشاء الحساب.");
@@ -179,6 +187,54 @@ export default function LoginPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === "signup" && (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1.5">
+                    الاسم الكامل
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="مثال: أحمد محمد علي"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-sm outline-none focus:border-indigo-500 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1.5">
+                    المجموعة الدراسية
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setStudentGroup("A")}
+                      className={`py-2 rounded-xl border text-xs font-bold transition-colors ${
+                        studentGroup === "A"
+                          ? "border-indigo-500 bg-indigo-500/15 text-indigo-500"
+                          : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
+                      }`}
+                    >
+                      مجموعة A
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStudentGroup("B")}
+                      className={`py-2 rounded-xl border text-xs font-bold transition-colors ${
+                        studentGroup === "B"
+                          ? "border-indigo-500 bg-indigo-500/15 text-indigo-500"
+                          : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
+                      }`}
+                    >
+                      مجموعة B
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+
             <div>
               <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1.5">
                 البريد الإلكتروني الجامعي أو الشخصي
