@@ -1,0 +1,239 @@
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+import type {
+  Assignment,
+  AssignmentPriority,
+  AssignmentStatus,
+  Lecture,
+  LectureType,
+  ResourceCategory,
+} from "@/types/uniflow";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+export const ARABIC_DAYS: { value: number; label: string; short: string }[] = [
+  { value: 0, label: "الأحد", short: "أحد" },
+  { value: 1, label: "الإثنين", short: "إثنين" },
+  { value: 2, label: "الثلاثاء", short: "ثلاثاء" },
+  { value: 3, label: "الأربعاء", short: "أربعاء" },
+  { value: 4, label: "الخميس", short: "خميس" },
+  { value: 5, label: "الجمعة", short: "جمعة" },
+  { value: 6, label: "السبت", short: "سبت" },
+];
+
+export const COURSE_COLORS = [
+  "#6366F1", // Indigo
+  "#8B5CF6", // Violet
+  "#EC4899", // Pink
+  "#EF4444", // Red
+  "#F59E0B", // Amber
+  "#10B981", // Emerald
+  "#06B6D4", // Cyan
+  "#3B82F6", // Blue
+];
+
+export const STATUS_LABELS: Record<AssignmentStatus, string> = {
+  pending: "قيد الانتظار",
+  in_progress: "جاري العمل",
+  completed: "تم التسليم",
+  overdue: "متأخر",
+};
+
+export const PRIORITY_LABELS: Record<AssignmentPriority, string> = {
+  urgent: "عاجل",
+  medium: "متوسط",
+  normal: "عادي",
+};
+
+export const RESOURCE_CATEGORY_LABELS: Record<ResourceCategory, string> = {
+  summary: "ملخص",
+  slides: "سلايدات",
+  book: "كتاب",
+  past_exam: "امتحان سابق",
+  other: "أخرى",
+};
+
+export const LECTURE_TYPE_LABELS: Record<LectureType, string> = {
+  lecture: "محاضرة",
+  section: "سكشن",
+  lab: "معمل",
+  online: "أونلاين",
+};
+
+export function getDayLabel(day: number): string {
+  return ARABIC_DAYS.find((d) => d.value === day)?.label ?? "غير محدد";
+}
+
+export function formatTime12Ar(timeStr: string): string {
+  if (!timeStr) return "";
+  const [hRaw, mRaw] = timeStr.split(":");
+  const h = Number(hRaw);
+  const m = Number(mRaw ?? 0);
+  if (Number.isNaN(h)) return timeStr;
+  const period = h >= 12 ? "م" : "ص";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, "0")} ${period}`;
+}
+
+export function timeToMinutes(timeStr: string): number {
+  const [h, m] = timeStr.split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+export function formatDateAr(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("ar-SA", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+export function formatFileSize(bytes?: number | null): string {
+  if (!bytes || bytes <= 0) return "—";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/**
+ * تحديد ما إذا كان التكليف متأخراً تلقائياً
+ */
+export function resolveEffectiveStatus(assignment: Assignment, now = new Date()): AssignmentStatus {
+  if (assignment.status === "completed") return "completed";
+  const due = new Date(assignment.due_date);
+  if (due.getTime() < now.getTime()) return "overdue";
+  return assignment.status;
+}
+
+/**
+ * حساب الوقت المتبقي للتكليف
+ */
+export function getRemainingTimeText(dueDateIso: string, now = new Date()): {
+  isOverdue: boolean;
+  isWithin48Hours: boolean;
+  text: string;
+  diffMs: number;
+} {
+  const due = new Date(dueDateIso).getTime();
+  const diffMs = due - now.getTime();
+  if (diffMs <= 0) {
+    const passedHours = Math.floor(Math.abs(diffMs) / (1000 * 60 * 60));
+    const passedDays = Math.floor(passedHours / 24);
+    return {
+      isOverdue: true,
+      isWithin48Hours: false,
+      diffMs,
+      text: passedDays > 0 ? `متأخر منذ ${passedDays} يوم` : `متأخر منذ ${Math.max(1, passedHours)} ساعة`,
+    };
+  }
+  const totalMinutes = Math.floor(diffMs / (1000 * 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  const days = Math.floor(hours / 24);
+  const remHours = hours % 24;
+
+  const isWithin48Hours = diffMs <= 48 * 60 * 60 * 1000;
+
+  let text = "";
+  if (days > 0) {
+    text = `متبقي ${days} يوم و${remHours} ساعة`;
+  } else if (hours > 0) {
+    text = `متبقي ${hours} ساعة و${minutes} دقيقة`;
+  } else {
+    text = `متبقي ${Math.max(1, minutes)} دقيقة`;
+  }
+
+  return {
+    isOverdue: false,
+    isWithin48Hours,
+    diffMs,
+    text,
+  };
+}
+
+export interface NextLectureResult {
+  lecture: Lecture;
+  status: "ongoing" | "upcoming_today" | "upcoming_week";
+  minutesUntilStart: number;
+  minutesRemaining: number;
+}
+
+/**
+ * حساب المحاضرة الحالية أو القادمة بناءً على اليوم والوقت الحالي
+ */
+export function findNextLecture(lectures: Lecture[], now = new Date()): NextLectureResult | null {
+  if (!lectures.length) return null;
+
+  const currentDay = now.getDay(); // 0 = Sunday ... 6 = Saturday
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+  // 1. هل توجد محاضرة جارية الآن؟
+  const todayLectures = lectures
+    .filter((l) => l.day_of_week === currentDay)
+    .sort((a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time));
+
+  for (const lec of todayLectures) {
+    const start = timeToMinutes(lec.start_time);
+    const end = timeToMinutes(lec.end_time);
+    if (currentMinutes >= start && currentMinutes < end) {
+      return {
+        lecture: lec,
+        status: "ongoing",
+        minutesUntilStart: 0,
+        minutesRemaining: end - currentMinutes,
+      };
+    }
+  }
+
+  // 2. هل توجد محاضرة قادمة اليوم؟
+  for (const lec of todayLectures) {
+    const start = timeToMinutes(lec.start_time);
+    if (start > currentMinutes) {
+      return {
+        lecture: lec,
+        status: "upcoming_today",
+        minutesUntilStart: start - currentMinutes,
+        minutesRemaining: 0,
+      };
+    }
+  }
+
+  // 3. أقرب محاضرة خلال الأيام القادمة
+  for (let offset = 1; offset <= 7; offset++) {
+    const targetDay = (currentDay + offset) % 7;
+    const dayLectures = lectures
+      .filter((l) => l.day_of_week === targetDay)
+      .sort((a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time));
+    if (dayLectures.length > 0) {
+      const lec = dayLectures[0];
+      const start = timeToMinutes(lec.start_time);
+      const minutesUntilStart = offset * 24 * 60 - currentMinutes + start;
+      return {
+        lecture: lec,
+        status: "upcoming_week",
+        minutesUntilStart,
+        minutesRemaining: 0,
+      };
+    }
+  }
+
+  return null;
+}
+
+export function generateId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}

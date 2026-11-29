@@ -1,0 +1,286 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Award,
+  BookOpen,
+  CalendarClock,
+  CheckSquare,
+  FolderOpen,
+  GraduationCap,
+  LayoutDashboard,
+  LogOut,
+  Moon,
+  PanelRightClose,
+  PanelRightOpen,
+  Search,
+  Settings,
+  Sun,
+} from "lucide-react";
+import { useUniFlow } from "@/context/UniFlowContext";
+import { CommandPalette } from "./CommandPalette";
+
+const NAV_ITEMS = [
+  { href: "/", label: "الرئيسية", fullLabel: "لوحة التحكم", icon: LayoutDashboard },
+  { href: "/courses", label: "المواد", fullLabel: "المواد الدراسية", icon: BookOpen },
+  { href: "/assignments", label: "التكاليف", fullLabel: "التكاليف والمهام", icon: CheckSquare },
+  { href: "/lectures", label: "المحاضرات", fullLabel: "المحاضرات والملاحظات", icon: CalendarClock },
+  { href: "/resources", label: "المراجع", fullLabel: "مكتبة المراجع", icon: FolderOpen },
+  { href: "/grades", label: "الدرجات", fullLabel: "الدرجات والمعدل", icon: Award },
+];
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const {
+    theme,
+    toggleTheme,
+    setCommandPaletteOpen,
+    userEmail,
+    isDemoMode,
+    signOut,
+  } = useUniFlow();
+  const [collapsed, setCollapsed] = useState(false);
+
+  if (pathname === "/login" || pathname.startsWith("/auth")) {
+    return <>{children}</>;
+  }
+
+  return (
+    <div className="min-h-screen flex bg-[#f8fafc] dark:bg-[#09090B] text-zinc-900 dark:text-zinc-100">
+      {/* الشريط الجانبي لسطح المكتب (Desktop Sidebar) */}
+      <aside
+        className={`hidden md:flex flex-col shrink-0 sticky top-0 h-screen border-e border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-[#111114] transition-all duration-200 ${
+          collapsed ? "w-20" : "w-64"
+        }`}
+      >
+        {/* الشعار وزر الطي */}
+        <div className="h-16 px-4 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800/80">
+          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
+              <GraduationCap className="w-5 h-5" />
+            </div>
+            {!collapsed && (
+              <div className="min-w-0">
+                <span className="font-extrabold text-lg tracking-tight block leading-none">
+                  UniFlow
+                </span>
+                <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                  إدارة الحياة الجامعية
+                </span>
+              </div>
+            )}
+          </Link>
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            title={collapsed ? "توسيع القائمة" : "طي القائمة"}
+            aria-label={collapsed ? "توسيع القائمة" : "طي القائمة"}
+          >
+            {collapsed ? (
+              <PanelRightOpen className="w-4 h-4" />
+            ) : (
+              <PanelRightClose className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+
+        {/* زر البحث الشامل Ctrl+K */}
+        <div className="p-3">
+          <button
+            type="button"
+            onClick={() => setCommandPaletteOpen(true)}
+            className={`w-full flex items-center ${
+              collapsed ? "justify-center px-0" : "justify-between px-3"
+            } py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-500 dark:text-zinc-400 hover:border-indigo-500/50 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors text-xs`}
+            title="بحث شامل (Ctrl+K)"
+          >
+            <span className="flex items-center gap-2">
+              <Search className="w-4 h-4 shrink-0" />
+              {!collapsed && <span>بحث شامل...</span>}
+            </span>
+            {!collapsed && (
+              <kbd className="px-1.5 py-0.5 text-[10px] rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-mono">
+                Ctrl+K
+              </kbd>
+            )}
+          </button>
+        </div>
+
+        {/* روابط التنقل */}
+        <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active =
+              item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                title={item.fullLabel}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                  collapsed ? "justify-center" : ""
+                } ${
+                  active
+                    ? "bg-indigo-600/12 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25"
+                    : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 hover:text-zinc-900 dark:hover:text-zinc-100 border border-transparent"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                {!collapsed && <span className="truncate">{item.fullLabel}</span>}
+              </Link>
+            );
+          })}
+
+          <Link
+            href="/settings"
+            title="الإعدادات والنسخ الاحتياطي"
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              collapsed ? "justify-center" : ""
+            } ${
+              pathname.startsWith("/settings")
+                ? "bg-indigo-600/12 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25"
+                : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 hover:text-zinc-900 dark:hover:text-zinc-100 border border-transparent"
+            }`}
+          >
+            <Settings className="w-4 h-4 shrink-0" />
+            {!collapsed && <span className="truncate">الإعدادات</span>}
+          </Link>
+        </nav>
+
+        {/* تذييل الشريط الجانبي */}
+        <div className="p-3 border-t border-zinc-200 dark:border-zinc-800/80 space-y-2">
+          {isDemoMode && !collapsed && (
+            <div className="px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-300 text-[11px] font-medium">
+              وضع المعاينة المحلي (Demo)
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className={`w-full flex items-center ${
+              collapsed ? "justify-center" : "justify-between"
+            } px-3 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors`}
+            title="تبديل المظهر"
+          >
+            <span className="flex items-center gap-2.5">
+              {theme === "dark" ? (
+                <Sun className="w-4 h-4 text-amber-400 shrink-0" />
+              ) : (
+                <Moon className="w-4 h-4 text-indigo-500 shrink-0" />
+              )}
+              {!collapsed && (
+                <span>{theme === "dark" ? "الوضع الفاتح" : "الوضع الداكن"}</span>
+              )}
+            </span>
+          </button>
+
+          <div
+            className={`flex items-center ${
+              collapsed ? "justify-center" : "justify-between"
+            } px-2 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800`}
+          >
+            {!collapsed && (
+              <span className="text-xs text-zinc-600 dark:text-zinc-300 truncate max-w-[145px]">
+                {userEmail ?? "حساب الطالب"}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="p-1.5 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+              title="تسجيل الخروج"
+              aria-label="تسجيل الخروج"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* المحتوى الرئيسي + شريط الجوال */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* شريط علوي للهواتف */}
+        <header className="md:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800/80 bg-white/90 dark:bg-[#09090B]/90 backdrop-blur-md">
+          <Link href="/" className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+              <GraduationCap className="w-4 h-4" />
+            </div>
+            <span className="font-extrabold text-base">UniFlow</span>
+          </Link>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCommandPaletteOpen(true)}
+              className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300"
+              aria-label="بحث"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300"
+              aria-label="تبديل المظهر"
+            >
+              {theme === "dark" ? (
+                <Sun className="w-4 h-4 text-amber-400" />
+              ) : (
+                <Moon className="w-4 h-4 text-indigo-500" />
+              )}
+            </button>
+            <Link
+              href="/settings"
+              className={`p-2 rounded-xl border ${
+                pathname.startsWith("/settings")
+                  ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-500"
+                  : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300"
+              }`}
+              aria-label="الإعدادات"
+            >
+              <Settings className="w-4 h-4" />
+            </Link>
+          </div>
+        </header>
+
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-8">
+          {children}
+        </main>
+      </div>
+
+      {/* شريط تنقل سفلي ثابت على الهواتف */}
+      <nav
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 h-16 border-t border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-[#111114]/95 backdrop-blur-md px-1 flex items-center justify-between"
+        aria-label="التنقل السفلي"
+      >
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active =
+            item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-0.5 py-1 rounded-xl transition-colors ${
+                active
+                  ? "text-indigo-600 dark:text-indigo-400"
+                  : "text-zinc-500 dark:text-zinc-400"
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="text-[10px] font-semibold truncate max-w-full">
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <CommandPalette />
+    </div>
+  );
+}

@@ -1,26 +1,159 @@
 @import "tailwindcss";
+@import "katex/dist/katex.min.css";
+@import "highlight.js/styles/github-dark.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-app: #f8fafc;
+  --bg-card: #ffffff;
+  --border-subtle: #e4e4e7;
+  --text-primary: #09090b;
+  --text-muted: #52525b;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+.dark {
+  --bg-app: #09090b;
+  --bg-card: #18181b;
+  --border-subtle: #27272a;
+  --text-primary: #fafafa;
+  --text-muted: #a1a1aa;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-cairo), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+/* شريط تمرير أنيق متوافق مع Notion/Linear */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(113, 113, 122, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(113, 113, 122, 0.55);
+}
+
+/* تنسيق Markdown داخل الملاحظات الذكية */
+.uniflow-prose {
+  line-height: 1.85;
+  font-size: 0.95rem;
+}
+
+.uniflow-prose h1 {
+  font-size: 1.45rem;
+  font-weight: 700;
+  margin-top: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.uniflow-prose h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-top: 1.1rem;
+  margin-bottom: 0.6rem;
+}
+
+.uniflow-prose h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-top: 0.9rem;
+  margin-bottom: 0.45rem;
+}
+
+.uniflow-prose p {
+  margin-bottom: 0.85rem;
+}
+
+.uniflow-prose ul,
+.uniflow-prose ol {
+  padding-inline-start: 1.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.uniflow-prose ul {
+  list-style-type: disc;
+}
+
+.uniflow-prose ol {
+  list-style-type: decimal;
+}
+
+.uniflow-prose blockquote {
+  border-inline-start: 3px solid #6366f1;
+  padding-inline-start: 0.85rem;
+  padding-block: 0.25rem;
+  margin-block: 0.75rem;
+  color: var(--text-muted);
+  background: rgba(99, 102, 241, 0.06);
+  border-radius: 0.375rem;
+}
+
+.uniflow-prose pre {
+  direction: ltr;
+  text-align: left;
+  background: #0d1117;
+  color: #e6edf3;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  overflow-x: auto;
+  margin-block: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.85rem;
+}
+
+.uniflow-prose code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.uniflow-prose :not(pre) > code {
+  background: rgba(99, 102, 241, 0.14);
+  color: #818cf8;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.35rem;
+  font-size: 0.85em;
+}
+
+.uniflow-prose .katex-display {
+  direction: ltr;
+  overflow-x: auto;
+  padding-block: 0.5rem;
+}
+
+.uniflow-prose .katex {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.uniflow-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 0.85rem;
+  font-size: 0.875rem;
+}
+
+.uniflow-prose th,
+.uniflow-prose td {
+  border: 1px solid var(--border-subtle);
+  padding: 0.5rem 0.75rem;
+}
+
+.uniflow-prose th {
+  background: rgba(99, 102, 241, 0.08);
+  font-weight: 600;
 }

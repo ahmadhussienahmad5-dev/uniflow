@@ -1,0 +1,1084 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { DEMO_PREVIEW_COOKIE, isSupabaseConfigured } from "@/lib/supabase/config";
+import { createSampleDataset } from "@/lib/seed-data";
+import {
+  clearAiSettings,
+  getDefaultAiSettings,
+  loadAiSettings,
+  saveAiSettings,
+} from "@/lib/ai-config";
+import { generateId, resolveEffectiveStatus } from "@/lib/utils";
+import type {
+  AiProvider,
+  AiSettings,
+  Assignment,
+  Course,
+  CourseGrade,
+  Lecture,
+  Note,
+  Resource,
+  StudySession,
+  UniFlowBackup,
+} from "@/types/uniflow";
+
+const DEMO_STORAGE_KEY = "uniflow_demo_store_v1";
+const THEME_STORAGE_KEY = "uniflow_theme";
+
+interface DemoStoreState {
+  courses: Course[];
+  lectures: Lecture[];
+  assignments: Assignment[];
+  resources: Resource[];
+  notes: Note[];
+  study_sessions: StudySession[];
+  course_grades?: CourseGrade[];
+}
+
+interface UniFlowContextValue {
+  userEmail: string | null;
+  userId: string | null;
+  isDemoMode: boolean;
+  isLoading: boolean;
+  theme: "dark" | "light";
+  toggleTheme: () => void;
+  commandPaletteOpen: boolean;
+  setCommandPaletteOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  courses: Course[];
+  lectures: Lecture[];
+  assignments: Assignment[];
+  resources: Resource[];
+  notes: Note[];
+  studySessions: StudySession[];
+  courseGrades: CourseGrade[];
+  aiSettings: AiSettings;
+  refreshAll: () => Promise<void>;
+  addCourse: (input: Omit<Course, "id" | "created_at" | "user_id">) => Promise<Course | null>;
+  updateCourse: (id: string, updates: Partial<Course>) => Promise<void>;
+  deleteCourse: (id: string) => Promise<void>;
+  addLecture: (input: Omit<Lecture, "id" | "created_at" | "user_id">) => Promise<Lecture | null>;
+  updateLecture: (id: string, updates: Partial<Lecture>) => Promise<void>;
+  deleteLecture: (id: string) => Promise<void>;
+  addAssignment: (
+    input: Omit<Assignment, "id" | "created_at" | "user_id">
+  ) => Promise<Assignment | null>;
+  updateAssignment: (id: string, updates: Partial<Assignment>) => Promise<void>;
+  deleteAssignment: (id: string) => Promise<void>;
+  addResourceFile: (params: {
+    course_id: string;
+    title: string;
+    category: Resource["category"];
+    file: File;
+  }) => Promise<Resource | null>;
+  addResourceLink: (params: {
+    course_id: string;
+    title: string;
+    category: Resource["category"];
+    external_url: string;
+  }) => Promise<Resource | null>;
+  getResourcePreviewUrl: (resource: Resource) => Promise<string | null>;
+  deleteResource: (resource: Resource) => Promise<void>;
+  addNote: (
+    input: Omit<Note, "id" | "created_at" | "updated_at" | "user_id">
+  ) => Promise<Note | null>;
+  updateNote: (id: string, updates: Partial<Note>) => Promise<void>;
+  deleteNote: (id: string) => Promise<void>;
+  addStudySession: (
+    input: Omit<StudySession, "id" | "created_at" | "user_id">
+  ) => Promise<StudySession | null>;
+  upsertCourseGrade: (
+    input: Omit<CourseGrade, "id" | "created_at" | "updated_at" | "user_id">
+  ) => Promise<CourseGrade | null>;
+  saveUserAiSettings: (settings: AiSettings) => Promise<void>;
+  clearUserAiSettings: () => Promise<void>;
+  seedDemoData: () => Promise<void>;
+  exportBackupJson: () => void;
+  signOut: () => Promise<void>;
+}
+
+const UniFlowContext = createContext<UniFlowContextValue | null>(null);
+
+function normalizeAssignmentsOverdue(list: Assignment[]): {
+  normalized: Assignment[];
+  changedIds: string[];
+} {
+  const now = new Date();
+  const changedIds: string[] = [];
+  const normalized = list.map((item) => {
+    const effective = resolveEffectiveStatus(item, now);
+    if (effective !== item.status) {
+      changedIds.push(item.id);
+      return { ...item, status: effective };
+    }
+    return item;
+  });
+  return { normalized, changedIds };
+}
+
+export function UniFlowProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
+  const supabaseReady = isSupabaseConfigured();
+
+  const [userId, setUserId] = useState<string | null>(null);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
+
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [lectures, setLectures] = useState<Lecture[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [resources, setResources] = useState<Resource[]>([]);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [studySessions, setStudySessions] = useState<StudySession[]>([]);
+  const [courseGrades, setCourseGrades] = useState<CourseGrade[]>([]);
+  const [aiSettings, setAiSettings] = useState<AiSettings>(() =>
+    getDefaultAiSettings()
+  );
+
+  // تهيئة الثيم (الوضع الداكن افتراضي)
+  useEffect(() => {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    const initialTheme = saved === "light" ? "light" : "dark";
+    document.documentElement.classList.toggle("dark", initialTheme === "dark");
+    document.documentElement.classList.toggle("light", initialTheme === "light");
+    queueMicrotask(() => {
+      setTheme(initialTheme);
+    });
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      document.documentElement.classList.toggle("dark", next === "dark");
+      document.documentElement.classList.toggle("light", next === "light");
+      return next;
+    });
+  }, []);
+
+  // اختصار لوحة المفاتيح Ctrl+K / Cmd+K لفتح شريط البحث الشامل
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const saveDemoStore = useCallback((next: DemoStoreState) => {
+    try {
+      const serializable = {
+        ...next,
+        resources: next.resources.map((r) => ({ ...r, local_blob_url: null })),
+      };
+      window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(serializable));
+    } catch {
+      // تجاهل أخطاء مساحة التخزين المحلية
+    }
+  }, []);
+
+  const persistDemoPatch = useCallback(
+    (patch: Partial<DemoStoreState>) => {
+      if (supabaseReady) return;
+      const currentRaw = window.localStorage.getItem(DEMO_STORAGE_KEY);
+      const current: DemoStoreState = currentRaw
+        ? JSON.parse(currentRaw)
+        : {
+            courses: [],
+            lectures: [],
+            assignments: [],
+            resources: [],
+            notes: [],
+            study_sessions: [],
+          };
+      saveDemoStore({ ...current, ...patch });
+    },
+    [saveDemoStore, supabaseReady]
+  );
+
+  const refreshAll = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      if (!supabaseReady || !supabase) {
+        setIsDemoMode(true);
+        setUserId("demo-student");
+        setUserEmail("student@uniflow.demo");
+        const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
+        if (raw) {
+          const parsed: DemoStoreState = JSON.parse(raw);
+          const { normalized, changedIds } = normalizeAssignmentsOverdue(
+            parsed.assignments ?? []
+          );
+          setCourses(parsed.courses ?? []);
+          setLectures(parsed.lectures ?? []);
+          setAssignments(normalized);
+          setResources(parsed.resources ?? []);
+          setNotes(parsed.notes ?? []);
+          setStudySessions(parsed.study_sessions ?? []);
+          setCourseGrades(parsed.course_grades ?? []);
+          if (changedIds.length > 0) {
+            saveDemoStore({ ...parsed, assignments: normalized });
+          }
+        } else {
+          const sample = createSampleDataset("demo-student");
+          setCourses(sample.courses);
+          setLectures(sample.lectures);
+          const { normalized } = normalizeAssignmentsOverdue(sample.assignments);
+          setAssignments(normalized);
+          setResources(sample.resources);
+          setNotes(sample.notes);
+          setStudySessions(sample.study_sessions);
+          setCourseGrades(sample.course_grades);
+          saveDemoStore({ ...sample, assignments: normalized });
+        }
+        setAiSettings(loadAiSettings());
+        return;
+      }
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        setUserId(null);
+        setUserEmail(null);
+        return;
+      }
+
+      setIsDemoMode(false);
+      setUserId(user.id);
+      setUserEmail(user.email ?? null);
+
+      const [
+        coursesRes,
+        lecturesRes,
+        assignmentsRes,
+        resourcesRes,
+        notesRes,
+        sessionsRes,
+        gradesRes,
+        aiRes,
+      ] = await Promise.all([
+        supabase.from("courses").select("*").order("created_at", { ascending: true }),
+        supabase.from("lectures").select("*").order("day_of_week").order("start_time"),
+        supabase.from("assignments").select("*").order("due_date", { ascending: true }),
+        supabase.from("resources").select("*").order("created_at", { ascending: false }),
+        supabase.from("notes").select("*").order("updated_at", { ascending: false }),
+        supabase
+          .from("study_sessions")
+          .select("*")
+          .order("started_at", { ascending: false }),
+        supabase.from("course_grades").select("*").order("created_at", { ascending: true }),
+        supabase
+          .from("ai_settings")
+          .select("provider, model, api_key")
+          .maybeSingle(),
+      ]);
+
+      setCourses((coursesRes.data as Course[]) ?? []);
+      setLectures((lecturesRes.data as Lecture[]) ?? []);
+
+      const loadedAssignments = (assignmentsRes.data as Assignment[]) ?? [];
+      const { normalized, changedIds } = normalizeAssignmentsOverdue(loadedAssignments);
+      setAssignments(normalized);
+
+      if (changedIds.length > 0) {
+        await supabase
+          .from("assignments")
+          .update({ status: "overdue" })
+          .in("id", changedIds);
+      }
+
+      setResources((resourcesRes.data as Resource[]) ?? []);
+      setNotes((notesRes.data as Note[]) ?? []);
+      setStudySessions((sessionsRes.data as StudySession[]) ?? []);
+      setCourseGrades((gradesRes.data as CourseGrade[]) ?? []);
+
+      if (aiRes.data) {
+        const providerRaw = aiRes.data.provider;
+        const provider: AiProvider =
+          providerRaw === "openrouter" || providerRaw === "groq"
+            ? providerRaw
+            : "gemini";
+        const synced: AiSettings = {
+          provider,
+          model: aiRes.data.model || getDefaultAiSettings(provider).model,
+          apiKey: aiRes.data.api_key || "",
+        };
+        saveAiSettings(synced);
+        setAiSettings(synced);
+      } else {
+        setAiSettings(loadAiSettings());
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [saveDemoStore, supabase, supabaseReady]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void refreshAll();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [refreshAll]);
+
+  // فحص دوري كل دقيقة لتحويل التكاليف المتجاوزة للوقت تلقائياً إلى "متأخر"
+  useEffect(() => {
+    const timer = window.setInterval(async () => {
+      setAssignments((prev) => {
+        const { normalized, changedIds } = normalizeAssignmentsOverdue(prev);
+        if (changedIds.length === 0) return prev;
+        if (supabaseReady && supabase && userId) {
+          void supabase
+            .from("assignments")
+            .update({ status: "overdue" })
+            .in("id", changedIds);
+        } else {
+          persistDemoPatch({ assignments: normalized });
+        }
+        return normalized;
+      });
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [persistDemoPatch, supabase, supabaseReady, userId]);
+
+  // --- CRUD: المواد الدراسية ---
+  const addCourse = useCallback(
+    async (input: Omit<Course, "id" | "created_at" | "user_id">) => {
+      if (supabaseReady && supabase && userId) {
+        const { data, error } = await supabase
+          .from("courses")
+          .insert({ ...input, user_id: userId })
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as Course;
+        setCourses((prev) => [...prev, created]);
+        return created;
+      }
+      const created: Course = {
+        ...input,
+        id: generateId(),
+        user_id: userId ?? "demo-student",
+        created_at: new Date().toISOString(),
+      };
+      setCourses((prev) => {
+        const next = [...prev, created];
+        persistDemoPatch({ courses: next });
+        return next;
+      });
+      return created;
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
+  const updateCourse = useCallback(
+    async (id: string, updates: Partial<Course>) => {
+      if (supabaseReady && supabase) {
+        const { data, error } = await supabase
+          .from("courses")
+          .update(updates)
+          .eq("id", id)
+          .select()
+          .single();
+        if (error) throw error;
+        setCourses((prev) => prev.map((c) => (c.id === id ? (data as Course) : c)));
+        return;
+      }
+      setCourses((prev) => {
+        const next = prev.map((c) => (c.id === id ? { ...c, ...updates } : c));
+        persistDemoPatch({ courses: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  const deleteCourse = useCallback(
+    async (id: string) => {
+      if (supabaseReady && supabase) {
+        const { error } = await supabase.from("courses").delete().eq("id", id);
+        if (error) throw error;
+      }
+      setCourses((prev) => {
+        const next = prev.filter((c) => c.id !== id);
+        if (!supabaseReady) persistDemoPatch({ courses: next });
+        return next;
+      });
+      setLectures((prev) => {
+        const next = prev.filter((l) => l.course_id !== id);
+        if (!supabaseReady) persistDemoPatch({ lectures: next });
+        return next;
+      });
+      setAssignments((prev) => {
+        const next = prev.filter((a) => a.course_id !== id);
+        if (!supabaseReady) persistDemoPatch({ assignments: next });
+        return next;
+      });
+      setResources((prev) => {
+        const next = prev.filter((r) => r.course_id !== id);
+        if (!supabaseReady) persistDemoPatch({ resources: next });
+        return next;
+      });
+      setNotes((prev) => {
+        const next = prev.filter((n) => n.course_id !== id);
+        if (!supabaseReady) persistDemoPatch({ notes: next });
+        return next;
+      });
+      setCourseGrades((prev) => {
+        const next = prev.filter((g) => g.course_id !== id);
+        if (!supabaseReady) persistDemoPatch({ course_grades: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  // --- CRUD: المحاضرات ---
+  const addLecture = useCallback(
+    async (input: Omit<Lecture, "id" | "created_at" | "user_id">) => {
+      if (supabaseReady && supabase && userId) {
+        const { data, error } = await supabase
+          .from("lectures")
+          .insert({ ...input, user_id: userId })
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as Lecture;
+        setLectures((prev) => [...prev, created]);
+        return created;
+      }
+      const created: Lecture = {
+        ...input,
+        id: generateId(),
+        user_id: userId ?? "demo-student",
+        created_at: new Date().toISOString(),
+      };
+      setLectures((prev) => {
+        const next = [...prev, created];
+        persistDemoPatch({ lectures: next });
+        return next;
+      });
+      return created;
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
+  const updateLecture = useCallback(
+    async (id: string, updates: Partial<Lecture>) => {
+      if (supabaseReady && supabase) {
+        const { data, error } = await supabase
+          .from("lectures")
+          .update(updates)
+          .eq("id", id)
+          .select()
+          .single();
+        if (error) throw error;
+        setLectures((prev) => prev.map((l) => (l.id === id ? (data as Lecture) : l)));
+        return;
+      }
+      setLectures((prev) => {
+        const next = prev.map((l) => (l.id === id ? { ...l, ...updates } : l));
+        persistDemoPatch({ lectures: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  const deleteLecture = useCallback(
+    async (id: string) => {
+      if (supabaseReady && supabase) {
+        const { error } = await supabase.from("lectures").delete().eq("id", id);
+        if (error) throw error;
+      }
+      setLectures((prev) => {
+        const next = prev.filter((l) => l.id !== id);
+        if (!supabaseReady) persistDemoPatch({ lectures: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  // --- CRUD: التكاليف والمهام ---
+  const addAssignment = useCallback(
+    async (input: Omit<Assignment, "id" | "created_at" | "user_id">) => {
+      const effectiveStatus = resolveEffectiveStatus({
+        ...input,
+        id: "",
+        created_at: "",
+      });
+      const payload = {
+        ...input,
+        status: effectiveStatus,
+        completed_at: effectiveStatus === "completed" ? new Date().toISOString() : null,
+      };
+      if (supabaseReady && supabase && userId) {
+        const { data, error } = await supabase
+          .from("assignments")
+          .insert({ ...payload, user_id: userId })
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as Assignment;
+        setAssignments((prev) => [...prev, created]);
+        return created;
+      }
+      const created: Assignment = {
+        ...payload,
+        id: generateId(),
+        user_id: userId ?? "demo-student",
+        created_at: new Date().toISOString(),
+      };
+      setAssignments((prev) => {
+        const next = [...prev, created];
+        persistDemoPatch({ assignments: next });
+        return next;
+      });
+      return created;
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
+  const updateAssignment = useCallback(
+    async (id: string, updates: Partial<Assignment>) => {
+      const target = assignments.find((a) => a.id === id);
+      const merged = { ...(target ?? ({} as Assignment)), ...updates };
+      const effectiveStatus = resolveEffectiveStatus(merged);
+      const finalUpdates: Partial<Assignment> = {
+        ...updates,
+        status: effectiveStatus,
+        completed_at:
+          effectiveStatus === "completed"
+            ? updates.completed_at ?? new Date().toISOString()
+            : null,
+      };
+
+      if (supabaseReady && supabase) {
+        const { data, error } = await supabase
+          .from("assignments")
+          .update(finalUpdates)
+          .eq("id", id)
+          .select()
+          .single();
+        if (error) throw error;
+        setAssignments((prev) => prev.map((a) => (a.id === id ? (data as Assignment) : a)));
+        return;
+      }
+      setAssignments((prev) => {
+        const next = prev.map((a) => (a.id === id ? { ...a, ...finalUpdates } : a));
+        persistDemoPatch({ assignments: next });
+        return next;
+      });
+    },
+    [assignments, persistDemoPatch, supabase, supabaseReady]
+  );
+
+  const deleteAssignment = useCallback(
+    async (id: string) => {
+      if (supabaseReady && supabase) {
+        const { error } = await supabase.from("assignments").delete().eq("id", id);
+        if (error) throw error;
+      }
+      setAssignments((prev) => {
+        const next = prev.filter((a) => a.id !== id);
+        if (!supabaseReady) persistDemoPatch({ assignments: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  // --- CRUD: المراجع والملفات ---
+  const addResourceFile = useCallback(
+    async (params: {
+      course_id: string;
+      title: string;
+      category: Resource["category"];
+      file: File;
+    }) => {
+      const { course_id, title, category, file } = params;
+      if (supabaseReady && supabase && userId) {
+        const safeExt = file.name.split(".").pop() ?? "bin";
+        const filePath = `${userId}/${generateId()}.${safeExt}`;
+        const { error: uploadError } = await supabase.storage
+          .from("resources")
+          .upload(filePath, file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: file.type || undefined,
+          });
+        if (uploadError) throw uploadError;
+
+        const { data, error } = await supabase
+          .from("resources")
+          .insert({
+            user_id: userId,
+            course_id,
+            title,
+            category,
+            source_type: "file",
+            file_path: filePath,
+            file_name: file.name,
+            file_size: file.size,
+            mime_type: file.type || "application/octet-stream",
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as Resource;
+        setResources((prev) => [created, ...prev]);
+        return created;
+      }
+
+      const blobUrl = URL.createObjectURL(file);
+      const created: Resource = {
+        id: generateId(),
+        user_id: userId ?? "demo-student",
+        course_id,
+        title,
+        category,
+        source_type: "file",
+        file_name: file.name,
+        file_size: file.size,
+        mime_type: file.type || "application/octet-stream",
+        local_blob_url: blobUrl,
+        created_at: new Date().toISOString(),
+      };
+      setResources((prev) => {
+        const next = [created, ...prev];
+        persistDemoPatch({ resources: next });
+        return next;
+      });
+      return created;
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
+  const addResourceLink = useCallback(
+    async (params: {
+      course_id: string;
+      title: string;
+      category: Resource["category"];
+      external_url: string;
+    }) => {
+      if (supabaseReady && supabase && userId) {
+        const { data, error } = await supabase
+          .from("resources")
+          .insert({
+            user_id: userId,
+            course_id: params.course_id,
+            title: params.title,
+            category: params.category,
+            source_type: "link",
+            external_url: params.external_url,
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as Resource;
+        setResources((prev) => [created, ...prev]);
+        return created;
+      }
+      const created: Resource = {
+        id: generateId(),
+        user_id: userId ?? "demo-student",
+        course_id: params.course_id,
+        title: params.title,
+        category: params.category,
+        source_type: "link",
+        external_url: params.external_url,
+        created_at: new Date().toISOString(),
+      };
+      setResources((prev) => {
+        const next = [created, ...prev];
+        persistDemoPatch({ resources: next });
+        return next;
+      });
+      return created;
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
+  const getResourcePreviewUrl = useCallback(
+    async (resource: Resource) => {
+      if (resource.source_type === "link") {
+        return resource.external_url ?? null;
+      }
+      if (resource.local_blob_url) {
+        return resource.local_blob_url;
+      }
+      if (supabaseReady && supabase && resource.file_path) {
+        const { data, error } = await supabase.storage
+          .from("resources")
+          .createSignedUrl(resource.file_path, 3600);
+        if (error) return null;
+        return data.signedUrl;
+      }
+      return null;
+    },
+    [supabase, supabaseReady]
+  );
+
+  const deleteResource = useCallback(
+    async (resource: Resource) => {
+      if (supabaseReady && supabase) {
+        if (resource.source_type === "file" && resource.file_path) {
+          await supabase.storage.from("resources").remove([resource.file_path]);
+        }
+        const { error } = await supabase.from("resources").delete().eq("id", resource.id);
+        if (error) throw error;
+      }
+      setResources((prev) => {
+        const next = prev.filter((r) => r.id !== resource.id);
+        if (!supabaseReady) persistDemoPatch({ resources: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  // --- CRUD: الملاحظات الذكية ---
+  const addNote = useCallback(
+    async (input: Omit<Note, "id" | "created_at" | "updated_at" | "user_id">) => {
+      const nowIso = new Date().toISOString();
+      if (supabaseReady && supabase && userId) {
+        const { data, error } = await supabase
+          .from("notes")
+          .insert({ ...input, user_id: userId })
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as Note;
+        setNotes((prev) => [created, ...prev]);
+        return created;
+      }
+      const created: Note = {
+        ...input,
+        id: generateId(),
+        user_id: userId ?? "demo-student",
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+      setNotes((prev) => {
+        const next = [created, ...prev];
+        persistDemoPatch({ notes: next });
+        return next;
+      });
+      return created;
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
+  const updateNote = useCallback(
+    async (id: string, updates: Partial<Note>) => {
+      const nowIso = new Date().toISOString();
+      if (supabaseReady && supabase) {
+        const { data, error } = await supabase
+          .from("notes")
+          .update({ ...updates, updated_at: nowIso })
+          .eq("id", id)
+          .select()
+          .single();
+        if (error) throw error;
+        setNotes((prev) => prev.map((n) => (n.id === id ? (data as Note) : n)));
+        return;
+      }
+      setNotes((prev) => {
+        const next = prev.map((n) =>
+          n.id === id ? { ...n, ...updates, updated_at: nowIso } : n
+        );
+        persistDemoPatch({ notes: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  const deleteNote = useCallback(
+    async (id: string) => {
+      if (supabaseReady && supabase) {
+        const { error } = await supabase.from("notes").delete().eq("id", id);
+        if (error) throw error;
+      }
+      setNotes((prev) => {
+        const next = prev.filter((n) => n.id !== id);
+        if (!supabaseReady) persistDemoPatch({ notes: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  // --- جلسات المذاكرة (Pomodoro) ---
+  const addStudySession = useCallback(
+    async (input: Omit<StudySession, "id" | "created_at" | "user_id">) => {
+      if (supabaseReady && supabase && userId) {
+        const { data, error } = await supabase
+          .from("study_sessions")
+          .insert({ ...input, user_id: userId })
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as StudySession;
+        setStudySessions((prev) => [created, ...prev]);
+        return created;
+      }
+      const created: StudySession = {
+        ...input,
+        id: generateId(),
+        user_id: userId ?? "demo-student",
+        created_at: new Date().toISOString(),
+      };
+      setStudySessions((prev) => {
+        const next = [created, ...prev];
+        persistDemoPatch({ study_sessions: next });
+        return next;
+      });
+      return created;
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
+  // --- الدرجات والمعدل ---
+  const upsertCourseGrade = useCallback(
+    async (
+      input: Omit<CourseGrade, "id" | "created_at" | "updated_at" | "user_id">
+    ) => {
+      if (supabaseReady && supabase && userId) {
+        const { data, error } = await supabase
+          .from("course_grades")
+          .upsert(
+            { ...input, user_id: userId },
+            { onConflict: "user_id,course_id" }
+          )
+          .select()
+          .single();
+        if (error) throw error;
+        const saved = data as CourseGrade;
+        setCourseGrades((prev) => {
+          const exists = prev.some((g) => g.course_id === saved.course_id);
+          return exists
+            ? prev.map((g) => (g.course_id === saved.course_id ? saved : g))
+            : [...prev, saved];
+        });
+        return saved;
+      }
+
+      const nowIso = new Date().toISOString();
+      let savedGrade: CourseGrade | null = null;
+      setCourseGrades((prev) => {
+        const existing = prev.find((g) => g.course_id === input.course_id);
+        if (existing) {
+          savedGrade = { ...existing, ...input, updated_at: nowIso };
+          const next = prev.map((g) =>
+            g.course_id === input.course_id ? savedGrade! : g
+          );
+          persistDemoPatch({ course_grades: next });
+          return next;
+        }
+        savedGrade = {
+          ...input,
+          id: generateId(),
+          user_id: userId ?? "demo-student",
+          created_at: nowIso,
+          updated_at: nowIso,
+        };
+        const next = [...prev, savedGrade];
+        persistDemoPatch({ course_grades: next });
+        return next;
+      });
+      return savedGrade;
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
+  // --- إعدادات الذكاء الاصطناعي ---
+  const saveUserAiSettings = useCallback(
+    async (settings: AiSettings) => {
+      saveAiSettings(settings);
+      setAiSettings(settings);
+      if (supabaseReady && supabase && userId) {
+        const { error } = await supabase.from("ai_settings").upsert(
+          {
+            user_id: userId,
+            provider: settings.provider,
+            model: settings.model,
+            api_key: settings.apiKey,
+          },
+          { onConflict: "user_id" }
+        );
+        if (error) {
+          // تجاهل في حال عدم وجود الجدول أو عدم الاتصال
+        }
+      }
+    },
+    [supabase, supabaseReady, userId]
+  );
+
+  const clearUserAiSettings = useCallback(async () => {
+    clearAiSettings();
+    const defaults = getDefaultAiSettings();
+    setAiSettings(defaults);
+    if (supabaseReady && supabase && userId) {
+      await supabase.from("ai_settings").delete().eq("user_id", userId);
+    }
+  }, [supabase, supabaseReady, userId]);
+
+  // --- بيانات تجريبية ---
+  const seedDemoData = useCallback(async () => {
+    const sample = createSampleDataset(userId ?? "demo-student");
+    if (supabaseReady && supabase && userId) {
+      await supabase.from("courses").insert(sample.courses);
+      await supabase.from("lectures").insert(sample.lectures);
+      await supabase.from("assignments").insert(sample.assignments);
+      await supabase.from("resources").insert(sample.resources);
+      await supabase.from("notes").insert(sample.notes);
+      await supabase.from("study_sessions").insert(sample.study_sessions);
+      await supabase.from("course_grades").insert(sample.course_grades);
+      await refreshAll();
+      return;
+    }
+
+    const { normalized } = normalizeAssignmentsOverdue(sample.assignments);
+    setCourses((prev) => {
+      const next = [...prev, ...sample.courses];
+      persistDemoPatch({ courses: next });
+      return next;
+    });
+    setLectures((prev) => {
+      const next = [...prev, ...sample.lectures];
+      persistDemoPatch({ lectures: next });
+      return next;
+    });
+    setAssignments((prev) => {
+      const next = [...prev, ...normalized];
+      persistDemoPatch({ assignments: next });
+      return next;
+    });
+    setResources((prev) => {
+      const next = [...sample.resources, ...prev];
+      persistDemoPatch({ resources: next });
+      return next;
+    });
+    setNotes((prev) => {
+      const next = [...sample.notes, ...prev];
+      persistDemoPatch({ notes: next });
+      return next;
+    });
+    setStudySessions((prev) => {
+      const next = [...sample.study_sessions, ...prev];
+      persistDemoPatch({ study_sessions: next });
+      return next;
+    });
+    setCourseGrades((prev) => {
+      const next = [...prev, ...sample.course_grades];
+      persistDemoPatch({ course_grades: next });
+      return next;
+    });
+  }, [persistDemoPatch, refreshAll, supabase, supabaseReady, userId]);
+
+  // --- تصدير نسخة احتياطية JSON ---
+  const exportBackupJson = useCallback(() => {
+    const backup: UniFlowBackup = {
+      version: "1.0.0",
+      exported_at: new Date().toISOString(),
+      courses,
+      lectures,
+      assignments,
+      resources,
+      notes,
+      study_sessions: studySessions,
+      course_grades: courseGrades,
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `uniflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [assignments, courseGrades, courses, lectures, notes, resources, studySessions]);
+
+  const signOut = useCallback(async () => {
+    if (supabaseReady && supabase) {
+      await supabase.auth.signOut();
+    } else {
+      document.cookie = `${DEMO_PREVIEW_COOKIE}=; path=/; max-age=0`;
+    }
+    router.push("/login");
+    router.refresh();
+  }, [router, supabase, supabaseReady]);
+
+  const value: UniFlowContextValue = {
+    userEmail,
+    userId,
+    isDemoMode,
+    isLoading,
+    theme,
+    toggleTheme,
+    commandPaletteOpen,
+    setCommandPaletteOpen,
+    courses,
+    lectures,
+    assignments,
+    resources,
+    notes,
+    studySessions,
+    courseGrades,
+    aiSettings,
+    refreshAll,
+    addCourse,
+    updateCourse,
+    deleteCourse,
+    addLecture,
+    updateLecture,
+    deleteLecture,
+    addAssignment,
+    updateAssignment,
+    deleteAssignment,
+    addResourceFile,
+    addResourceLink,
+    getResourcePreviewUrl,
+    deleteResource,
+    addNote,
+    updateNote,
+    deleteNote,
+    addStudySession,
+    upsertCourseGrade,
+    saveUserAiSettings,
+    clearUserAiSettings,
+    seedDemoData,
+    exportBackupJson,
+    signOut,
+  };
+
+  return <UniFlowContext.Provider value={value}>{children}</UniFlowContext.Provider>;
+}
+
+export function useUniFlow() {
+  const ctx = useContext(UniFlowContext);
+  if (!ctx) {
+    throw new Error("useUniFlow must be used within UniFlowProvider");
+  }
+  return ctx;
+}

@@ -1,0 +1,851 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  CalendarClock,
+  CalendarPlus,
+  Code2,
+  Edit3,
+  Eye,
+  FileText,
+  MapPin,
+  PenLine,
+  Plus,
+  Sigma,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useUniFlow } from "@/context/UniFlowContext";
+import { MarkdownRenderer } from "@/components/MarkdownRenderer";
+import { exportLecturesToIcs } from "@/lib/ics-export";
+import {
+  ARABIC_DAYS,
+  formatTime12Ar,
+  getDayLabel,
+  LECTURE_TYPE_LABELS,
+  timeToMinutes,
+} from "@/lib/utils";
+import type { Lecture, LectureType, Note } from "@/types/uniflow";
+
+export default function LecturesAndNotesPage() {
+  const {
+    courses,
+    lectures,
+    notes,
+    addLecture,
+    updateLecture,
+    deleteLecture,
+    addNote,
+    updateNote,
+    deleteNote,
+  } = useUniFlow();
+
+  const [activeTab, setActiveTab] = useState<"schedule" | "notes">("schedule");
+
+  // --- حالة المحاضرات ---
+  const [lectureModalOpen, setLectureModalOpen] = useState(false);
+  const [editingLecture, setEditingLecture] = useState<Lecture | null>(null);
+  const [lecCourseId, setLecCourseId] = useState("");
+  const [lecTitle, setLecTitle] = useState("");
+  const [lecDay, setLecDay] = useState<number>(0);
+  const [lecStart, setLecStart] = useState("09:00");
+  const [lecEnd, setLecEnd] = useState("10:30");
+  const [lecLocation, setLecLocation] = useState("");
+  const [lecType, setLecType] = useState<LectureType>("lecture");
+
+  // --- حالة الملاحظات الذكية ---
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteCourseId, setNoteCourseId] = useState("");
+  const [noteLectureId, setNoteLectureId] = useState("");
+  const [noteContent, setNoteContent] = useState("");
+  const [editorView, setEditorView] = useState<"split" | "edit" | "preview">(
+    "split"
+  );
+  const [noteSavedMsg, setNoteSavedMsg] = useState<string | null>(null);
+  const [filterNoteCourse, setFilterNoteCourse] = useState("all");
+  const [icsFeedback, setIcsFeedback] = useState<string | null>(null);
+
+  const handleExportLecturesIcs = () => {
+    const ok = exportLecturesToIcs(lectures, courses);
+    setIcsFeedback(
+      ok
+        ? "تم تنزيل ملف جدول المحاضرات (.ics) مع تذكير تلقائي قبل 15 دقيقة."
+        : "لا توجد محاضرات مجدولة لتصديرها."
+    );
+    window.setTimeout(() => setIcsFeedback(null), 4000);
+  };
+
+  const courseMap = useMemo(() => {
+    const map = new Map<string, (typeof courses)[number]>();
+    courses.forEach((c) => map.set(c.id, c));
+    return map;
+  }, [courses]);
+
+  const loadNoteIntoEditor = React.useCallback((note: Note) => {
+    setSelectedNoteId(note.id);
+    setNoteTitle(note.title);
+    setNoteCourseId(note.course_id);
+    setNoteLectureId(note.lecture_id ?? "");
+    setNoteContent(note.content);
+  }, []);
+
+  const startNewNote = () => {
+    setSelectedNoteId(null);
+    setNoteTitle("");
+    setNoteCourseId(courses[0]?.id ?? "");
+    setNoteLectureId("");
+    setNoteContent(
+      `# عنوان الملاحظة\n\nاكتب ملخصك هنا، مع دعم المعادلات الرياضية:\n\n$$E = mc^2$$\n\n\`\`\`python\ndef solve(n):\n    return n * (n + 1) // 2\n\`\`\``
+    );
+  };
+
+  // فتح الملاحظة المطلوبة عند الانتقال من البحث الشامل (?note=...)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const noteParam = params.get("note");
+    if (noteParam && notes.some((n) => n.id === noteParam)) {
+      const target = notes.find((n) => n.id === noteParam)!;
+      queueMicrotask(() => {
+        setActiveTab("notes");
+        loadNoteIntoEditor(target);
+      });
+    }
+  }, [loadNoteIntoEditor, notes]);
+
+  const effectiveNoteCourseId = noteCourseId || courses[0]?.id || "";
+
+  const lecturesByDay = useMemo(() => {
+    return ARABIC_DAYS.map((day) => ({
+      ...day,
+      items: lectures
+        .filter((l) => l.day_of_week === day.value)
+        .sort((a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time)),
+    }));
+  }, [lectures]);
+
+  const openCreateLectureModal = (dayDefault = 0) => {
+    setEditingLecture(null);
+    setLecCourseId(courses[0]?.id ?? "");
+    setLecTitle("");
+    setLecDay(dayDefault);
+    setLecStart("09:00");
+    setLecEnd("10:30");
+    setLecLocation("");
+    setLecType("lecture");
+    setLectureModalOpen(true);
+  };
+
+  const openEditLectureModal = (lec: Lecture) => {
+    setEditingLecture(lec);
+    setLecCourseId(lec.course_id);
+    setLecTitle(lec.title);
+    setLecDay(lec.day_of_week);
+    setLecStart(lec.start_time.slice(0, 5));
+    setLecEnd(lec.end_time.slice(0, 5));
+    setLecLocation(lec.location);
+    setLecType(lec.lecture_type);
+    setLectureModalOpen(true);
+  };
+
+  const handleSaveLecture = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!lecCourseId || !lecTitle.trim()) return;
+
+    if (editingLecture) {
+      await updateLecture(editingLecture.id, {
+        course_id: lecCourseId,
+        title: lecTitle.trim(),
+        day_of_week: lecDay,
+        start_time: lecStart,
+        end_time: lecEnd,
+        location: lecLocation.trim(),
+        lecture_type: lecType,
+      });
+    } else {
+      await addLecture({
+        course_id: lecCourseId,
+        title: lecTitle.trim(),
+        day_of_week: lecDay,
+        start_time: lecStart,
+        end_time: lecEnd,
+        location: lecLocation.trim(),
+        lecture_type: lecType,
+      });
+    }
+    setLectureModalOpen(false);
+  };
+
+  const handleSaveNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!effectiveNoteCourseId || !noteTitle.trim()) return;
+    if (selectedNoteId) {
+      await updateNote(selectedNoteId, {
+        course_id: effectiveNoteCourseId,
+        lecture_id: noteLectureId || null,
+        title: noteTitle.trim(),
+        content: noteContent,
+      });
+    } else {
+      const created = await addNote({
+        course_id: effectiveNoteCourseId,
+        lecture_id: noteLectureId || null,
+        title: noteTitle.trim(),
+        content: noteContent,
+      });
+      if (created) setSelectedNoteId(created.id);
+    }
+    setNoteSavedMsg("تم حفظ الملاحظة بنجاح");
+    window.setTimeout(() => setNoteSavedMsg(null), 3000);
+  };
+
+  const insertSnippet = (snippet: string) => {
+    setNoteContent((prev) => `${prev}\n${snippet}`);
+  };
+
+  const filteredNotes = useMemo(() => {
+    if (filterNoteCourse === "all") return notes;
+    return notes.filter((n) => n.course_id === filterNoteCourse);
+  }, [filterNoteCourse, notes]);
+
+  const lecturesForNoteCourse = useMemo(
+    () => lectures.filter((l) => l.course_id === effectiveNoteCourseId),
+    [effectiveNoteCourseId, lectures]
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* الترويسة */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight">
+            المحاضرات والملاحظات الذكية
+          </h1>
+          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
+            الجدول الدراسي الأسبوعي ومحرر ملاحظات يدعم Markdown والأكواد ومعادلات LaTeX.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center p-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B]">
+            <button
+              type="button"
+              onClick={() => setActiveTab("schedule")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                activeTab === "schedule"
+                  ? "bg-indigo-600 text-white"
+                  : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+              }`}
+            >
+              <CalendarClock className="w-3.5 h-3.5" />
+              <span>الجدول الأسبوعي</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("notes");
+                if (!selectedNoteId && notes.length > 0 && !noteTitle) {
+                  loadNoteIntoEditor(notes[0]);
+                }
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                activeTab === "notes"
+                  ? "bg-indigo-600 text-white"
+                  : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>الملاحظات الذكية</span>
+            </button>
+          </div>
+
+          {activeTab === "schedule" ? (
+            <>
+              <button
+                type="button"
+                onClick={handleExportLecturesIcs}
+                disabled={lectures.length === 0}
+                className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] hover:border-indigo-500/40 disabled:opacity-50 text-xs font-bold flex items-center gap-1.5 transition-colors"
+              >
+                <CalendarPlus className="w-4 h-4 text-indigo-400" />
+                <span>تصدير للتقويم (.ics)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openCreateLectureModal(0)}
+                disabled={courses.length === 0}
+                className="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" />
+                <span>محاضرة</span>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={startNewNote}
+              disabled={courses.length === 0}
+              className="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              <span>ملاحظة جديدة</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {icsFeedback && (
+        <div className="rounded-2xl border border-indigo-500/35 bg-indigo-500/10 px-4 py-3 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
+          {icsFeedback}
+        </div>
+      )}
+
+      {/* القسم 1: الجدول الأسبوعي */}
+      {activeTab === "schedule" ? (
+        <div className="space-y-4">
+          {/* عرض سطح المكتب: جدول أسبوعي منظم */}
+          <div className="hidden md:block rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden">
+            <table className="w-full text-right border-collapse">
+              <thead>
+                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-xs text-zinc-500 dark:text-zinc-400">
+                  <th className="py-3 px-4 font-bold w-32">اليوم</th>
+                  <th className="py-3 px-4 font-bold">المحاضرات والمواعيد</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                {lecturesByDay.map((day) => (
+                  <tr
+                    key={day.value}
+                    className="hover:bg-zinc-50/60 dark:hover:bg-zinc-900/30 transition-colors"
+                  >
+                    <td className="py-4 px-4 align-top">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold">{day.label}</span>
+                        <button
+                          type="button"
+                          onClick={() => openCreateLectureModal(day.value)}
+                          disabled={courses.length === 0}
+                          className="p-1 rounded-lg text-zinc-400 hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                          title={`إضافة محاضرة ليوم ${day.label}`}
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      {day.items.length === 0 ? (
+                        <span className="text-xs text-zinc-400">
+                          لا توجد محاضرات مجدولة
+                        </span>
+                      ) : (
+                        <div className="flex flex-wrap gap-2.5">
+                          {day.items.map((lec) => {
+                            const course = courseMap.get(lec.course_id);
+                            return (
+                              <div
+                                key={lec.id}
+                                className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3 min-w-[230px] max-w-xs flex-1 space-y-1.5"
+                                style={{
+                                  borderInlineStartWidth: "4px",
+                                  borderInlineStartColor:
+                                    course?.color ?? "#6366F1",
+                                }}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span
+                                    className="text-[10px] font-bold px-2 py-0.5 rounded-md"
+                                    style={{
+                                      backgroundColor: `${
+                                        course?.color ?? "#6366F1"
+                                      }20`,
+                                      color: course?.color ?? "#818CF8",
+                                    }}
+                                  >
+                                    {course?.code ?? "مادة"} •{" "}
+                                    {LECTURE_TYPE_LABELS[lec.lecture_type]}
+                                  </span>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => openEditLectureModal(lec)}
+                                      className="p-1 rounded text-zinc-400 hover:text-indigo-400"
+                                    >
+                                      <Edit3 className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void deleteLecture(lec.id)}
+                                      className="p-1 rounded text-zinc-400 hover:text-red-500"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                                <p className="text-xs font-bold">{lec.title}</p>
+                                <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 pt-1">
+                                  <span>
+                                    {formatTime12Ar(lec.start_time)} -{" "}
+                                    {formatTime12Ar(lec.end_time)}
+                                  </span>
+                                  {lec.location && (
+                                    <span className="flex items-center gap-1 truncate max-w-[110px]">
+                                      <MapPin className="w-3 h-3 shrink-0" />
+                                      {lec.location}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* عرض الجوال: بطاقات يومية مرتبة */}
+          <div className="md:hidden space-y-3">
+            {lecturesByDay.map((day) => (
+              <div
+                key={day.value}
+                className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4 space-y-2.5"
+              >
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-bold">{day.label}</h2>
+                  <button
+                    type="button"
+                    onClick={() => openCreateLectureModal(day.value)}
+                    disabled={courses.length === 0}
+                    className="text-xs text-indigo-500 font-semibold flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>إضافة</span>
+                  </button>
+                </div>
+
+                {day.items.length === 0 ? (
+                  <p className="text-xs text-zinc-500">لا توجد محاضرات</p>
+                ) : (
+                  <div className="space-y-2">
+                    {day.items.map((lec) => {
+                      const course = courseMap.get(lec.course_id);
+                      return (
+                        <div
+                          key={lec.id}
+                          className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3 space-y-1.5"
+                          style={{
+                            borderInlineStartWidth: "4px",
+                            borderInlineStartColor: course?.color ?? "#6366F1",
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className="text-[10px] font-bold px-2 py-0.5 rounded-md"
+                              style={{
+                                backgroundColor: `${course?.color ?? "#6366F1"}20`,
+                                color: course?.color ?? "#818CF8",
+                              }}
+                            >
+                              {course?.code} • {LECTURE_TYPE_LABELS[lec.lecture_type]}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openEditLectureModal(lec)}
+                                className="p-1 text-zinc-400"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void deleteLecture(lec.id)}
+                                className="p-1 text-zinc-400"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                          <p className="text-sm font-bold">{lec.title}</p>
+                          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                            <span>
+                              {formatTime12Ar(lec.start_time)} -{" "}
+                              {formatTime12Ar(lec.end_time)}
+                            </span>
+                            {lec.location && <span>{lec.location}</span>}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        /* القسم 2: الملاحظات الذكية (Markdown + Code + LaTeX) */
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-start">
+          {/* قائمة الملاحظات */}
+          <div className="lg:col-span-1 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-3.5 space-y-3">
+            <select
+              value={filterNoteCourse}
+              onChange={(e) => setFilterNoteCourse(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+            >
+              <option value="all">جميع المواد</option>
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.code} - {c.name}
+                </option>
+              ))}
+            </select>
+
+            <div className="space-y-1.5 max-h-[340px] lg:max-h-[540px] overflow-y-auto">
+              {filteredNotes.length === 0 ? (
+                <p className="text-xs text-zinc-500 text-center py-6">
+                  لا توجد ملاحظات بعد
+                </p>
+              ) : (
+                filteredNotes.map((note) => {
+                  const course = courseMap.get(note.course_id);
+                  const active = selectedNoteId === note.id;
+                  return (
+                    <div
+                      key={note.id}
+                      onClick={() => loadNoteIntoEditor(note)}
+                      className={`p-3 rounded-xl border cursor-pointer transition-colors space-y-1 ${
+                        active
+                          ? "border-indigo-500/45 bg-indigo-500/10"
+                          : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900/50"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className="text-[10px] font-bold px-1.5 py-0.5 rounded"
+                          style={{
+                            backgroundColor: `${course?.color ?? "#6366F1"}20`,
+                            color: course?.color ?? "#818CF8",
+                          }}
+                        >
+                          {course?.code ?? "مادة"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void deleteNote(note.id);
+                            if (selectedNoteId === note.id) startNewNote();
+                          }}
+                          className="p-1 text-zinc-400 hover:text-red-500"
+                          aria-label="حذف الملاحظة"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <p className="text-xs font-bold truncate">{note.title}</p>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* محرر ومعاينة الملاحظة */}
+          <form
+            onSubmit={handleSaveNote}
+            className="lg:col-span-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4 sm:p-5 space-y-4"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input
+                type="text"
+                required
+                value={noteTitle}
+                onChange={(e) => setNoteTitle(e.target.value)}
+                placeholder="عنوان الملاحظة..."
+                className="sm:col-span-1 px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold outline-none focus:border-indigo-500"
+              />
+
+              <select
+                required
+                value={effectiveNoteCourseId}
+                onChange={(e) => {
+                  setNoteCourseId(e.target.value);
+                  setNoteLectureId("");
+                }}
+                className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+              >
+                <option value="">اختر المادة...</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} - {c.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={noteLectureId}
+                onChange={(e) => setNoteLectureId(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+              >
+                <option value="">ربط بمحاضرة (اختياري)</option>
+                {lecturesForNoteCourse.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {getDayLabel(l.day_of_week)} - {l.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* شريط أدوات Markdown + LaTeX + تبديل العرض */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => insertSnippet("```python\n# كود برمجي\n```")}
+                  className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold flex items-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  <Code2 className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>كتلة كود</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    insertSnippet("$$\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}$$")
+                  }
+                  className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold flex items-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  <Sigma className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>معادلة LaTeX</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+                <button
+                  type="button"
+                  onClick={() => setEditorView("edit")}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 ${
+                    editorView === "edit"
+                      ? "bg-indigo-600 text-white"
+                      : "text-zinc-500"
+                  }`}
+                >
+                  <PenLine className="w-3 h-3" />
+                  <span>تحرير</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditorView("split")}
+                  className={`hidden sm:flex px-2.5 py-1 rounded-lg text-[11px] font-semibold items-center gap-1 ${
+                    editorView === "split"
+                      ? "bg-indigo-600 text-white"
+                      : "text-zinc-500"
+                  }`}
+                >
+                  <span>تقسيم</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditorView("preview")}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 ${
+                    editorView === "preview"
+                      ? "bg-indigo-600 text-white"
+                      : "text-zinc-500"
+                  }`}
+                >
+                  <Eye className="w-3 h-3" />
+                  <span>معاينة</span>
+                </button>
+              </div>
+            </div>
+
+            {/* مساحة المحرر والمعاينة */}
+            <div
+              className={`grid gap-4 ${
+                editorView === "split" ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"
+              }`}
+            >
+              {(editorView === "edit" || editorView === "split") && (
+                <textarea
+                  rows={14}
+                  value={noteContent}
+                  onChange={(e) => setNoteContent(e.target.value)}
+                  placeholder="اكتب ملاحظاتك بصيغة Markdown مع دعم $x^2$ أو $$...$$ للمعادلات و ``` للبرمجة..."
+                  className="w-full p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-sm font-mono leading-relaxed outline-none focus:border-indigo-500 resize-y"
+                />
+              )}
+
+              {(editorView === "preview" || editorView === "split") && (
+                <div className="min-h-[300px] max-h-[480px] overflow-y-auto p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60">
+                  <MarkdownRenderer content={noteContent} />
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <span className="text-xs text-emerald-500 font-semibold">
+                {noteSavedMsg ?? ""}
+              </span>
+              <button
+                type="submit"
+                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors"
+              >
+                {selectedNoteId ? "حفظ التعديلات" : "إنشاء وحفظ الملاحظة"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* نافذة إضافة / تعديل محاضرة */}
+      {lectureModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          onClick={() => setLectureModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold">
+                {editingLecture ? "تعديل المحاضرة" : "إضافة محاضرة للجدول"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setLectureModalOpen(false)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveLecture} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">المادة</label>
+                <select
+                  required
+                  value={lecCourseId}
+                  onChange={(e) => setLecCourseId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                >
+                  {courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.code} - {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">
+                  عنوان أو موضوع المحاضرة
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={lecTitle}
+                  onChange={(e) => setLecTitle(e.target.value)}
+                  placeholder="مثال: محاضرة خوارزميات البحث"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5">اليوم</label>
+                  <select
+                    value={lecDay}
+                    onChange={(e) => setLecDay(Number(e.target.value))}
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                  >
+                    {ARABIC_DAYS.map((d) => (
+                      <option key={d.value} value={d.value}>
+                        {d.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5">النوع</label>
+                  <select
+                    value={lecType}
+                    onChange={(e) => setLecType(e.target.value as LectureType)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                  >
+                    <option value="lecture">محاضرة</option>
+                    <option value="section">سكشن</option>
+                    <option value="lab">معمل</option>
+                    <option value="online">أونلاين</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5">
+                    وقت البداية
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    dir="ltr"
+                    value={lecStart}
+                    onChange={(e) => setLecStart(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5">
+                    وقت النهاية
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    dir="ltr"
+                    value={lecEnd}
+                    onChange={(e) => setLecEnd(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">
+                  المكان / القاعة
+                </label>
+                <input
+                  type="text"
+                  value={lecLocation}
+                  onChange={(e) => setLecLocation(e.target.value)}
+                  placeholder="مثال: مدرج 3 أو رابط Zoom"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setLectureModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+                >
+                  حفظ المحاضرة
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
