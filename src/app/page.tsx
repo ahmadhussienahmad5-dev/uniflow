@@ -7,6 +7,7 @@ import {
   ArrowUpLeft,
   BookOpen,
   CalendarClock,
+  CalendarDays,
   CheckCircle2,
   Clock,
   Flame,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { PomodoroTimer } from "@/components/PomodoroTimer";
+import { SESSION_TYPE_STYLES } from "@/lib/group-a-schedule";
 import {
   findNextLecture,
   formatTime12Ar,
@@ -24,6 +26,7 @@ import {
   LECTURE_TYPE_LABELS,
   PRIORITY_LABELS,
   resolveEffectiveStatus,
+  timeToMinutes,
 } from "@/lib/utils";
 
 export default function DashboardPage() {
@@ -32,6 +35,7 @@ export default function DashboardPage() {
     lectures,
     assignments,
     studySessions,
+    weeklySchedule,
     updateAssignment,
     isLoading,
   } = useUniFlow();
@@ -53,6 +57,25 @@ export default function DashboardPage() {
     () => findNextLecture(lectures, now),
     [lectures, now]
   );
+
+  const todaysSchedule = useMemo(() => {
+    const day = now.getDay();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    return weeklySchedule
+      .filter((item) => item.day_of_week === day)
+      .sort((a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time))
+      .map((item) => {
+        const startM = timeToMinutes(item.start_time);
+        const endM = timeToMinutes(item.end_time);
+        const state: "ongoing" | "upcoming" | "ended" =
+          nowMinutes >= startM && nowMinutes < endM
+            ? "ongoing"
+            : nowMinutes < startM
+              ? "upcoming"
+              : "ended";
+        return { item, state };
+      });
+  }, [now, weeklySchedule]);
 
   // رادار التكاليف العاجلة (خلال 48 ساعة أو متأخرة وغير مكتملة)
   const urgentRadarAssignments = useMemo(() => {
@@ -327,6 +350,105 @@ export default function DashboardPage() {
             ) : (
               <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-800 p-6 text-center text-xs text-zinc-500">
                 لا توجد محاضرات مضافة بعد. أضف جدولك الأسبوعي من صفحة المحاضرات.
+              </div>
+            )}
+          </div>
+
+          {/* بطاقة محاضرات اليوم من الجدول الأسبوعي */}
+          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+                  <CalendarDays className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold">
+                    محاضرات اليوم ({getDayLabel(now.getDay())})
+                  </h2>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    الحصص المجدولة لليوم من الجدول الأسبوعي
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                href="/schedule"
+                className="text-xs font-semibold text-indigo-500 hover:text-indigo-400 flex items-center gap-1"
+              >
+                <span>الجدول الأسبوعي</span>
+                <ArrowUpLeft className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {todaysSchedule.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-800 p-5 text-center space-y-2">
+                <p className="text-xs text-zinc-500">
+                  لا توجد حصص مجدولة ليوم {getDayLabel(now.getDay())} في الجدول الأسبوعي.
+                </p>
+                <Link
+                  href="/schedule"
+                  className="inline-block text-xs font-bold text-indigo-500 hover:text-indigo-400"
+                >
+                  افتح الجدول الأسبوعي لإضافة حصص أو تحميل جدول مجموعة A
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {todaysSchedule.map(({ item, state }) => {
+                  const style = SESSION_TYPE_STYLES[item.session_type];
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      style={{
+                        borderInlineStartWidth: "4px",
+                        borderInlineStartColor: style.accent,
+                      }}
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${style.badge}`}
+                          >
+                            {item.session_type}
+                          </span>
+                          {state === "ongoing" && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                              جارية الآن
+                            </span>
+                          )}
+                          {state === "upcoming" && (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400">
+                              قادمة
+                            </span>
+                          )}
+                          {state === "ended" && (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-500">
+                              انتهت
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm font-bold truncate">
+                          {item.subject_name}
+                        </p>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                          {item.lecturer ? `${item.lecturer}` : ""}
+                          {item.lecturer && item.room ? " • " : ""}
+                          {item.room ? item.room : ""}
+                        </p>
+                      </div>
+
+                      <div className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 flex items-center gap-1.5 shrink-0">
+                        <Clock className="w-3.5 h-3.5 text-indigo-400" />
+                        <span>
+                          {formatTime12Ar(item.start_time)} -{" "}
+                          {formatTime12Ar(item.end_time)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

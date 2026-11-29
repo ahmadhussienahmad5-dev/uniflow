@@ -7,6 +7,7 @@ import {
   Award,
   BookOpen,
   CalendarClock,
+  CalendarDays,
   CheckSquare,
   FolderOpen,
   GraduationCap,
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { href: "/courses", label: "المواد", fullLabel: "المواد الدراسية", icon: BookOpen },
   { href: "/assignments", label: "التكاليف", fullLabel: "التكاليف والمهام", icon: CheckSquare },
   { href: "/lectures", label: "المحاضرات", fullLabel: "المحاضرات والملاحظات", icon: CalendarClock },
+  { href: "/schedule", label: "الجدول", fullLabel: "الجدول الأسبوعي", icon: CalendarDays },
   { href: "/resources", label: "المراجع", fullLabel: "مكتبة المراجع", icon: FolderOpen },
   { href: "/grades", label: "الدرجات", fullLabel: "الدرجات والمعدل", icon: Award },
 ];
@@ -272,7 +274,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
-              <span className="text-[10px] font-semibold truncate max-w-full">
+              <span className="text-[9px] font-semibold truncate max-w-full leading-tight">
                 {item.label}
               </span>
             </Link>

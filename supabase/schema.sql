@@ -349,7 +349,51 @@ create policy "ai_settings_delete_own" on public.ai_settings
   for delete using (auth.uid() = user_id);
 
 -- =============================================================================
--- 9. إعداد Supabase Storage Bucket (resources) وسياسات الحماية
+-- 9. جدول الجدول الأسبوعي (weekly_schedule)
+-- day_of_week: 0 = الأحد ... 6 = السبت
+-- =============================================================================
+create table if not exists public.weekly_schedule (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  day_of_week integer not null check (day_of_week >= 0 and day_of_week <= 6),
+  start_time time not null,
+  end_time time not null,
+  subject_name text not null,
+  session_type text not null default 'نظري' check (session_type in ('نظري', 'عملي', 'تمارين', 'نشاط')),
+  room text not null default '',
+  lecturer text not null default '',
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_weekly_schedule_user_day on public.weekly_schedule(user_id, day_of_week, start_time);
+
+drop trigger if exists set_weekly_schedule_updated_at on public.weekly_schedule;
+create trigger set_weekly_schedule_updated_at
+  before update on public.weekly_schedule
+  for each row execute function public.handle_updated_at();
+
+alter table public.weekly_schedule enable row level security;
+
+drop policy if exists "weekly_schedule_select_own" on public.weekly_schedule;
+create policy "weekly_schedule_select_own" on public.weekly_schedule
+  for select using (auth.uid() = user_id);
+
+drop policy if exists "weekly_schedule_insert_own" on public.weekly_schedule;
+create policy "weekly_schedule_insert_own" on public.weekly_schedule
+  for insert with check (auth.uid() = user_id);
+
+drop policy if exists "weekly_schedule_update_own" on public.weekly_schedule;
+create policy "weekly_schedule_update_own" on public.weekly_schedule
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "weekly_schedule_delete_own" on public.weekly_schedule;
+create policy "weekly_schedule_delete_own" on public.weekly_schedule
+  for delete using (auth.uid() = user_id);
+
+-- =============================================================================
+-- 10. إعداد Supabase Storage Bucket (resources) وسياسات الحماية
 -- =============================================================================
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (

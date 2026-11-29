@@ -6,6 +6,7 @@ import {
   Award,
   BookOpen,
   CalendarClock,
+  CalendarDays,
   CheckSquare,
   FileText,
   FolderOpen,
@@ -42,6 +43,7 @@ export function CommandPalette() {
     lectures,
     notes,
     resources,
+    weeklySchedule,
   } = useUniFlow();
 
   const [query, setQuery] = useState("");
@@ -99,9 +101,17 @@ export function CommandPalette() {
         id: "nav-lectures",
         group: "انتقال سريع",
         title: "المحاضرات والملاحظات الذكية",
-        subtitle: "الجدول الأسبوعي ومحرر Markdown/LaTeX",
+        subtitle: "الملاحظات الذكية Markdown/LaTeX",
         href: "/lectures",
         icon: <CalendarClock className="w-4 h-4 text-violet-400" />,
+      },
+      {
+        id: "nav-schedule",
+        group: "انتقال سريع",
+        title: "الجدول الأسبوعي",
+        subtitle: "حصص الأسبوع ومحاضرات اليوم",
+        href: "/schedule",
+        icon: <CalendarDays className="w-4 h-4 text-indigo-400" />,
       },
       {
         id: "nav-resources",
@@ -172,6 +182,16 @@ export function CommandPalette() {
           icon: <FileText className="w-4 h-4 text-indigo-400" />,
         };
       }),
+      ...weeklySchedule.map((w) => ({
+        id: `weekly-${w.id}`,
+        group: "الجدول الأسبوعي",
+        title: w.subject_name,
+        subtitle: `${getDayLabel(w.day_of_week)} • ${formatTime12Ar(
+          w.start_time
+        )} • ${w.room || w.session_type}`,
+        href: "/schedule",
+        icon: <CalendarDays className="w-4 h-4 text-indigo-400" />,
+      })),
       ...resources.map((r) => {
         const course = courseMap.get(r.course_id);
         return {
@@ -195,7 +215,7 @@ export function CommandPalette() {
         item.subtitle.toLowerCase().includes(q) ||
         item.group.toLowerCase().includes(q)
     );
-  }, [assignments, courseMap, courses, lectures, notes, query, resources]);
+  }, [assignments, courseMap, courses, lectures, notes, query, resources, weeklySchedule]);
 
   const handleSelect = (href: string) => {
     closePalette();

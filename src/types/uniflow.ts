@@ -100,6 +100,23 @@ export interface CourseGrade {
   updated_at?: string;
 }
 
+export type WeeklySessionType = "نظري" | "عملي" | "تمارين" | "نشاط";
+
+export interface WeeklyScheduleItem {
+  id: string;
+  user_id?: string;
+  day_of_week: number; // 0 = الأحد ... 6 = السبت
+  start_time: string;
+  end_time: string;
+  subject_name: string;
+  session_type: WeeklySessionType;
+  room: string;
+  lecturer: string;
+  notes: string;
+  created_at: string;
+  updated_at?: string;
+}
+
 export interface UniFlowBackup {
   version: string;
   exported_at: string;
@@ -110,6 +127,7 @@ export interface UniFlowBackup {
   notes: Note[];
   study_sessions: StudySession[];
   course_grades?: CourseGrade[];
+  weekly_schedule?: WeeklyScheduleItem[];
 }
 
 export type AiProvider = "gemini" | "openrouter" | "groq";

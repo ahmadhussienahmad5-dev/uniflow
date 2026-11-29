@@ -1,0 +1,689 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import {
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Edit3,
+  MapPin,
+  Plus,
+  Sparkles,
+  StickyNote,
+  Trash2,
+  User,
+  X,
+} from "lucide-react";
+import { useUniFlow } from "@/context/UniFlowContext";
+import {
+  SESSION_TYPE_STYLES,
+  UNIVERSITY_WEEK_DAYS,
+} from "@/lib/group-a-schedule";
+import { formatTime12Ar, getDayLabel, timeToMinutes } from "@/lib/utils";
+import type { WeeklyScheduleItem, WeeklySessionType } from "@/types/uniflow";
+
+const SESSION_TYPES: WeeklySessionType[] = ["نظري", "عملي", "تمارين", "نشاط"];
+
+export default function WeeklySchedulePage() {
+  const {
+    weeklySchedule,
+    addWeeklyScheduleItem,
+    updateWeeklyScheduleItem,
+    deleteWeeklyScheduleItem,
+    importGroupASchedule,
+  } = useUniFlow();
+
+  const todayDay = useMemo(() => new Date().getDay(), []);
+  const [selectedMobileDay, setSelectedMobileDay] = useState<number>(todayDay);
+  const [showAllMobileDays, setShowAllMobileDays] = useState(false);
+
+  const [importing, setImporting] = useState(false);
+  const [importFeedback, setImportFeedback] = useState<string | null>(null);
+
+  // نافذة الإضافة / التعديل
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<WeeklyScheduleItem | null>(null);
+  const [dayOfWeek, setDayOfWeek] = useState<number>(6);
+  const [startTime, setStartTime] = useState("08:00");
+  const [endTime, setEndTime] = useState("10:00");
+  const [subjectName, setSubjectName] = useState("");
+  const [sessionType, setSessionType] = useState<WeeklySessionType>("نظري");
+  const [room, setRoom] = useState("");
+  const [lecturer, setLecturer] = useState("");
+  const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const scheduleByDay = useMemo(() => {
+    return UNIVERSITY_WEEK_DAYS.map((day) => ({
+      ...day,
+      isToday: day.value === todayDay,
+      items: weeklySchedule
+        .filter((item) => item.day_of_week === day.value)
+        .sort((a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time)),
+    }));
+  }, [todayDay, weeklySchedule]);
+
+  const todayItems = useMemo(
+    () => scheduleByDay.find((d) => d.value === todayDay)?.items ?? [],
+    [scheduleByDay, todayDay]
+  );
+
+  const visibleDesktopDays = useMemo(
+    () =>
+      scheduleByDay.filter(
+        (d) => d.value !== 5 || d.items.length > 0 || d.isToday
+      ),
+    [scheduleByDay]
+  );
+
+  const visibleMobileDays = useMemo(() => {
+    if (showAllMobileDays) {
+      return scheduleByDay.filter((d) => d.value !== 5 || d.items.length > 0 || d.isToday);
+    }
+    return scheduleByDay.filter((d) => d.value === selectedMobileDay);
+  }, [scheduleByDay, selectedMobileDay, showAllMobileDays]);
+
+  const openCreateModal = (defaultDay = todayDay) => {
+    setEditingItem(null);
+    setDayOfWeek(defaultDay);
+    setStartTime("08:00");
+    setEndTime("10:00");
+    setSubjectName("");
+    setSessionType("نظري");
+    setRoom("");
+    setLecturer("");
+    setNotes("");
+    setModalOpen(true);
+  };
+
+  const openEditModal = (item: WeeklyScheduleItem) => {
+    setEditingItem(item);
+    setDayOfWeek(item.day_of_week);
+    setStartTime(item.start_time.slice(0, 5));
+    setEndTime(item.end_time.slice(0, 5));
+    setSubjectName(item.subject_name);
+    setSessionType(item.session_type);
+    setRoom(item.room);
+    setLecturer(item.lecturer);
+    setNotes(item.notes);
+    setModalOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!subjectName.trim()) return;
+    setSaving(true);
+    try {
+      const payload = {
+        day_of_week: dayOfWeek,
+        start_time: startTime,
+        end_time: endTime,
+        subject_name: subjectName.trim(),
+        session_type: sessionType,
+        room: room.trim(),
+        lecturer: lecturer.trim(),
+        notes: notes.trim(),
+      };
+      if (editingItem) {
+        await updateWeeklyScheduleItem(editingItem.id, payload);
+      } else {
+        await addWeeklyScheduleItem(payload);
+      }
+      setModalOpen(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleImportGroupA = async () => {
+    setImporting(true);
+    setImportFeedback(null);
+    try {
+      const { added, skipped } = await importGroupASchedule();
+      if (added > 0) {
+        setImportFeedback(
+          `تم تحميل ${added} حصة من جدول مجموعة A الافتراضي بنجاح${
+            skipped > 0 ? ` (تم تخطي ${skipped} حصة موجودة مسبقاً)` : ""
+          }.`
+        );
+      } else {
+        setImportFeedback(
+          "جميع حصص جدول مجموعة A الافتراضي موجودة بالفعل في جدولك (بدون تكرار)."
+        );
+      }
+      window.setTimeout(() => setImportFeedback(null), 5000);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* الترويسة والأزرار */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight">
+            الجدول الأسبوعي
+          </h1>
+          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
+            إدارة جدول المحاضرات والسكاشن الأسبوعي مع إمكانية التعديل السريع في أي وقت.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            disabled={importing}
+            onClick={() => void handleImportGroupA()}
+            className="px-3.5 py-2.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:opacity-50 text-indigo-600 dark:text-indigo-300 text-xs font-bold flex items-center gap-1.5 transition-colors"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>
+              {importing ? "جارٍ التحميل..." : "تحميل جدول مجموعة A الافتراضي"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openCreateModal(todayDay)}
+            className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>إضافة حصة</span>
+          </button>
+        </div>
+      </div>
+
+      {importFeedback && (
+        <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-600 dark:text-emerald-300 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{importFeedback}</span>
+        </div>
+      )}
+
+      {/* شريط ملخص محاضرات اليوم */}
+      <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/8 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <CalendarDays className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold">
+              محاضرات اليوم ({getDayLabel(todayDay)})
+            </h2>
+            <p className="text-xs text-zinc-600 dark:text-zinc-300">
+              {todayItems.length > 0
+                ? `لديك ${todayItems.length} ${
+                    todayItems.length === 1 ? "حصة" : "حصص"
+                  } مجدولة اليوم.`
+                : "لا توجد حصص مجدولة لهذا اليوم."}
+            </p>
+          </div>
+        </div>
+
+        <span className="text-xs font-bold text-indigo-500 dark:text-indigo-300">
+          إجمالي حصص الأسبوع: {weeklySchedule.length}
+        </span>
+      </div>
+
+      {/* عرض الجوال: تنقل يومي سريع + تمييز محاضرات اليوم */}
+      <div className="md:hidden space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 flex-1">
+            {UNIVERSITY_WEEK_DAYS.filter((d) => d.value !== 5).map((day) => {
+              const isToday = day.value === todayDay;
+              const active = !showAllMobileDays && selectedMobileDay === day.value;
+              const count =
+                scheduleByDay.find((d) => d.value === day.value)?.items.length ?? 0;
+
+              return (
+                <button
+                  key={day.value}
+                  type="button"
+                  onClick={() => {
+                    setShowAllMobileDays(false);
+                    setSelectedMobileDay(day.value);
+                  }}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold shrink-0 border transition-colors flex items-center gap-1.5 ${
+                    active
+                      ? "bg-indigo-600 text-white border-indigo-600"
+                      : isToday
+                        ? "border-indigo-500/45 bg-indigo-500/10 text-indigo-500 dark:text-indigo-300"
+                        : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300"
+                  }`}
+                >
+                  <span>{day.label}</span>
+                  {isToday && (
+                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-white/20">
+                      اليوم
+                    </span>
+                  )}
+                  {count > 0 && (
+                    <span className="text-[10px] opacity-80">({count})</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAllMobileDays((v) => !v)}
+            className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold shrink-0 ${
+              showAllMobileDays
+                ? "bg-indigo-600 text-white border-indigo-600"
+                : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-zinc-500"
+            }`}
+          >
+            {showAllMobileDays ? "اليوم" : "الكل"}
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          {visibleMobileDays.map((day) => (
+            <div
+              key={day.value}
+              className={`rounded-2xl border p-4 space-y-3 ${
+                day.isToday
+                  ? "border-indigo-500/45 bg-white dark:bg-[#18181B]"
+                  : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B]"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold">{day.label}</h3>
+                  {day.isToday && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">
+                      محاضرات اليوم
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openCreateModal(day.value)}
+                  className="text-xs font-semibold text-indigo-500 flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>إضافة</span>
+                </button>
+              </div>
+
+              {day.items.length === 0 ? (
+                <p className="text-xs text-zinc-500 py-3 text-center">
+                  لا توجد حصص مجدولة في هذا اليوم.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {day.items.map((item) => {
+                    const style = SESSION_TYPE_STYLES[item.session_type];
+                    return (
+                      <div
+                        key={item.id}
+                        className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3.5 space-y-2"
+                        style={{
+                          borderInlineStartWidth: "4px",
+                          borderInlineStartColor: style.accent,
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${style.badge}`}
+                          >
+                            {item.session_type}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(item)}
+                              className="p-1.5 rounded-lg text-zinc-400 hover:text-indigo-400"
+                              aria-label={`تعديل ${item.subject_name}`}
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void deleteWeeklyScheduleItem(item.id)}
+                              className="p-1.5 rounded-lg text-zinc-400 hover:text-red-500"
+                              aria-label={`حذف ${item.subject_name}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <h4 className="text-sm font-bold">{item.subject_name}</h4>
+
+                        <div className="space-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+                          <p className="flex items-center gap-1.5 font-semibold text-zinc-700 dark:text-zinc-200">
+                            <Clock className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                            <span>
+                              {formatTime12Ar(item.start_time)} -{" "}
+                              {formatTime12Ar(item.end_time)}
+                            </span>
+                          </p>
+                          {item.room && (
+                            <p className="flex items-center gap-1.5">
+                              <MapPin className="w-3.5 h-3.5 shrink-0" />
+                              <span>{item.room}</span>
+                            </p>
+                          )}
+                          {item.lecturer && (
+                            <p className="flex items-center gap-1.5">
+                              <User className="w-3.5 h-3.5 shrink-0" />
+                              <span>{item.lecturer}</span>
+                            </p>
+                          )}
+                          {item.notes && (
+                            <p className="flex items-center gap-1.5 text-[11px] text-amber-500">
+                              <StickyNote className="w-3.5 h-3.5 shrink-0" />
+                              <span>{item.notes}</span>
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* عرض الكمبيوتر: جدول أسبوعي منظم */}
+      <div className="hidden md:block rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden">
+        <table className="w-full text-right border-collapse">
+          <thead>
+            <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-xs text-zinc-500 dark:text-zinc-400">
+              <th className="py-3.5 px-4 font-bold w-36">اليوم</th>
+              <th className="py-3.5 px-4 font-bold">الحصص والمحاضرات المجدولة</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+            {visibleDesktopDays.map((day) => (
+              <tr
+                key={day.value}
+                className={
+                  day.isToday
+                    ? "bg-indigo-500/6"
+                    : "hover:bg-zinc-50/60 dark:hover:bg-zinc-900/30 transition-colors"
+                }
+              >
+                <td className="py-4 px-4 align-top">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="space-y-1">
+                      <span className="text-sm font-bold block">{day.label}</span>
+                      {day.isToday && (
+                        <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">
+                          اليوم
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openCreateModal(day.value)}
+                      className="p-1.5 rounded-lg text-zinc-400 hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                      title={`إضافة حصة ليوم ${day.label}`}
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+                </td>
+
+                <td className="py-3.5 px-4">
+                  {day.items.length === 0 ? (
+                    <span className="text-xs text-zinc-400">
+                      لا توجد حصص مجدولة
+                    </span>
+                  ) : (
+                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+                      {day.items.map((item) => {
+                        const style = SESSION_TYPE_STYLES[item.session_type];
+                        return (
+                          <div
+                            key={item.id}
+                            className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3.5 space-y-2"
+                            style={{
+                              borderInlineStartWidth: "4px",
+                              borderInlineStartColor: style.accent,
+                            }}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${style.badge}`}
+                              >
+                                {item.session_type}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditModal(item)}
+                                  className="p-1 rounded text-zinc-400 hover:text-indigo-400"
+                                  title="تعديل"
+                                  aria-label={`تعديل ${item.subject_name}`}
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void deleteWeeklyScheduleItem(item.id)
+                                  }
+                                  className="p-1 rounded text-zinc-400 hover:text-red-500"
+                                  title="حذف"
+                                  aria-label={`حذف ${item.subject_name}`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+
+                            <h4 className="text-sm font-bold leading-snug">
+                              {item.subject_name}
+                            </h4>
+
+                            <div className="space-y-1 text-[11px] text-zinc-500 dark:text-zinc-400 pt-1">
+                              <p className="flex items-center gap-1.5 font-semibold text-zinc-700 dark:text-zinc-200">
+                                <Clock className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                <span>
+                                  {formatTime12Ar(item.start_time)} -{" "}
+                                  {formatTime12Ar(item.end_time)}
+                                </span>
+                              </p>
+                              {item.room && (
+                                <p className="flex items-center gap-1.5 truncate">
+                                  <MapPin className="w-3.5 h-3.5 shrink-0" />
+                                  <span className="truncate">{item.room}</span>
+                                </p>
+                              )}
+                              {item.lecturer && (
+                                <p className="flex items-center gap-1.5 truncate">
+                                  <User className="w-3.5 h-3.5 shrink-0" />
+                                  <span className="truncate">{item.lecturer}</span>
+                                </p>
+                              )}
+                              {item.notes && (
+                                <p className="flex items-center gap-1.5 text-amber-500 truncate">
+                                  <StickyNote className="w-3.5 h-3.5 shrink-0" />
+                                  <span className="truncate">{item.notes}</span>
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* نافذة إضافة / تعديل حصة */}
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          onClick={() => setModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold">
+                {editingItem ? "تعديل الحصة الدراسية" : "إضافة حصة جديدة"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">
+                  اسم المادة / النشاط
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={subjectName}
+                  onChange={(e) => setSubjectName(e.target.value)}
+                  placeholder="مثال: تصميم الويب"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5">اليوم</label>
+                  <select
+                    value={dayOfWeek}
+                    onChange={(e) => setDayOfWeek(Number(e.target.value))}
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                  >
+                    {UNIVERSITY_WEEK_DAYS.map((d) => (
+                      <option key={d.value} value={d.value}>
+                        {d.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5">
+                    نوع الحصة
+                  </label>
+                  <select
+                    value={sessionType}
+                    onChange={(e) =>
+                      setSessionType(e.target.value as WeeklySessionType)
+                    }
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                  >
+                    {SESSION_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5">
+                    وقت البداية
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    dir="ltr"
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5">
+                    وقت النهاية
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    dir="ltr"
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5">
+                    القاعة / المعمل
+                  </label>
+                  <input
+                    type="text"
+                    value={room}
+                    onChange={(e) => setRoom(e.target.value)}
+                    placeholder="مثال: BOY ق 504"
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5">
+                    اسم المحاضر
+                  </label>
+                  <input
+                    type="text"
+                    value={lecturer}
+                    onChange={(e) => setLecturer(e.target.value)}
+                    placeholder="مثال: أ. محمد الحكيم"
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">
+                  ملاحظات (اختياري)
+                </label>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="مثال: إحضار اللابتوب أو تسليم شيت..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+                >
+                  {saving ? "جارٍ الحفظ..." : "حفظ الحصة"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

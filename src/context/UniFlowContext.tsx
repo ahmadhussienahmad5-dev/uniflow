@@ -18,6 +18,10 @@ import {
   loadAiSettings,
   saveAiSettings,
 } from "@/lib/ai-config";
+import {
+  GROUP_A_DEFAULT_SCHEDULE,
+  scheduleSignature,
+} from "@/lib/group-a-schedule";
 import { generateId, resolveEffectiveStatus } from "@/lib/utils";
 import type {
   AiProvider,
@@ -30,6 +34,7 @@ import type {
   Resource,
   StudySession,
   UniFlowBackup,
+  WeeklyScheduleItem,
 } from "@/types/uniflow";
 
 const DEMO_STORAGE_KEY = "uniflow_demo_store_v1";
@@ -43,6 +48,7 @@ interface DemoStoreState {
   notes: Note[];
   study_sessions: StudySession[];
   course_grades?: CourseGrade[];
+  weekly_schedule?: WeeklyScheduleItem[];
 }
 
 interface UniFlowContextValue {
@@ -61,6 +67,7 @@ interface UniFlowContextValue {
   notes: Note[];
   studySessions: StudySession[];
   courseGrades: CourseGrade[];
+  weeklySchedule: WeeklyScheduleItem[];
   aiSettings: AiSettings;
   refreshAll: () => Promise<void>;
   addCourse: (input: Omit<Course, "id" | "created_at" | "user_id">) => Promise<Course | null>;
@@ -99,6 +106,15 @@ interface UniFlowContextValue {
   upsertCourseGrade: (
     input: Omit<CourseGrade, "id" | "created_at" | "updated_at" | "user_id">
   ) => Promise<CourseGrade | null>;
+  addWeeklyScheduleItem: (
+    input: Omit<WeeklyScheduleItem, "id" | "created_at" | "updated_at" | "user_id">
+  ) => Promise<WeeklyScheduleItem | null>;
+  updateWeeklyScheduleItem: (
+    id: string,
+    updates: Partial<WeeklyScheduleItem>
+  ) => Promise<void>;
+  deleteWeeklyScheduleItem: (id: string) => Promise<void>;
+  importGroupASchedule: () => Promise<{ added: number; skipped: number }>;
   saveUserAiSettings: (settings: AiSettings) => Promise<void>;
   clearUserAiSettings: () => Promise<void>;
   seedDemoData: () => Promise<void>;
@@ -144,6 +160,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [studySessions, setStudySessions] = useState<StudySession[]>([]);
   const [courseGrades, setCourseGrades] = useState<CourseGrade[]>([]);
+  const [weeklySchedule, setWeeklySchedule] = useState<WeeklyScheduleItem[]>([]);
   const [aiSettings, setAiSettings] = useState<AiSettings>(() =>
     getDefaultAiSettings()
   );
@@ -232,6 +249,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           setNotes(parsed.notes ?? []);
           setStudySessions(parsed.study_sessions ?? []);
           setCourseGrades(parsed.course_grades ?? []);
+          setWeeklySchedule(parsed.weekly_schedule ?? []);
           if (changedIds.length > 0) {
             saveDemoStore({ ...parsed, assignments: normalized });
           }
@@ -245,7 +263,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           setNotes(sample.notes);
           setStudySessions(sample.study_sessions);
           setCourseGrades(sample.course_grades);
-          saveDemoStore({ ...sample, assignments: normalized });
+          setWeeklySchedule([]);
+          saveDemoStore({ ...sample, assignments: normalized, weekly_schedule: [] });
         }
         setAiSettings(loadAiSettings());
         return;
@@ -273,6 +292,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         notesRes,
         sessionsRes,
         gradesRes,
+        weeklyRes,
         aiRes,
       ] = await Promise.all([
         supabase.from("courses").select("*").order("created_at", { ascending: true }),
@@ -285,6 +305,11 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           .select("*")
           .order("started_at", { ascending: false }),
         supabase.from("course_grades").select("*").order("created_at", { ascending: true }),
+        supabase
+          .from("weekly_schedule")
+          .select("*")
+          .order("day_of_week")
+          .order("start_time"),
         supabase
           .from("ai_settings")
           .select("provider, model, api_key")
@@ -309,6 +334,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       setNotes((notesRes.data as Note[]) ?? []);
       setStudySessions((sessionsRes.data as StudySession[]) ?? []);
       setCourseGrades((gradesRes.data as CourseGrade[]) ?? []);
+      setWeeklySchedule((weeklyRes.data as WeeklyScheduleItem[]) ?? []);
 
       if (aiRes.data) {
         const providerRaw = aiRes.data.provider;
@@ -942,6 +968,122 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     }
   }, [supabase, supabaseReady, userId]);
 
+  // --- CRUD: الجدول الأسبوعي (weekly_schedule) ---
+  const addWeeklyScheduleItem = useCallback(
+    async (
+      input: Omit<WeeklyScheduleItem, "id" | "created_at" | "updated_at" | "user_id">
+    ) => {
+      if (supabaseReady && supabase && userId) {
+        const { data, error } = await supabase
+          .from("weekly_schedule")
+          .insert({ ...input, user_id: userId })
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as WeeklyScheduleItem;
+        setWeeklySchedule((prev) => [...prev, created]);
+        return created;
+      }
+
+      const nowIso = new Date().toISOString();
+      const created: WeeklyScheduleItem = {
+        ...input,
+        id: generateId(),
+        user_id: userId ?? "demo-student",
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+      setWeeklySchedule((prev) => {
+        const next = [...prev, created];
+        persistDemoPatch({ weekly_schedule: next });
+        return next;
+      });
+      return created;
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
+  const updateWeeklyScheduleItem = useCallback(
+    async (id: string, updates: Partial<WeeklyScheduleItem>) => {
+      if (supabaseReady && supabase) {
+        const { data, error } = await supabase
+          .from("weekly_schedule")
+          .update(updates)
+          .eq("id", id)
+          .select()
+          .single();
+        if (error) throw error;
+        setWeeklySchedule((prev) =>
+          prev.map((item) => (item.id === id ? (data as WeeklyScheduleItem) : item))
+        );
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      setWeeklySchedule((prev) => {
+        const next = prev.map((item) =>
+          item.id === id ? { ...item, ...updates, updated_at: nowIso } : item
+        );
+        persistDemoPatch({ weekly_schedule: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  const deleteWeeklyScheduleItem = useCallback(
+    async (id: string) => {
+      if (supabaseReady && supabase) {
+        const { error } = await supabase.from("weekly_schedule").delete().eq("id", id);
+        if (error) throw error;
+      }
+      setWeeklySchedule((prev) => {
+        const next = prev.filter((item) => item.id !== id);
+        if (!supabaseReady) persistDemoPatch({ weekly_schedule: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  const importGroupASchedule = useCallback(async () => {
+    const existingSignatures = new Set(weeklySchedule.map(scheduleSignature));
+    const toInsert = GROUP_A_DEFAULT_SCHEDULE.filter(
+      (item) => !existingSignatures.has(scheduleSignature(item))
+    );
+    const skipped = GROUP_A_DEFAULT_SCHEDULE.length - toInsert.length;
+
+    if (toInsert.length === 0) {
+      return { added: 0, skipped };
+    }
+
+    if (supabaseReady && supabase && userId) {
+      const payload = toInsert.map((item) => ({ ...item, user_id: userId }));
+      const { data, error } = await supabase
+        .from("weekly_schedule")
+        .insert(payload)
+        .select();
+      if (error) throw error;
+      const inserted = (data as WeeklyScheduleItem[]) ?? [];
+      setWeeklySchedule((prev) => [...prev, ...inserted]);
+      return { added: inserted.length, skipped };
+    }
+
+    const nowIso = new Date().toISOString();
+    const createdList: WeeklyScheduleItem[] = toInsert.map((item) => ({
+      ...item,
+      id: generateId(),
+      user_id: userId ?? "demo-student",
+      created_at: nowIso,
+      updated_at: nowIso,
+    }));
+    setWeeklySchedule((prev) => {
+      const next = [...prev, ...createdList];
+      persistDemoPatch({ weekly_schedule: next });
+      return next;
+    });
+    return { added: createdList.length, skipped };
+  }, [persistDemoPatch, supabase, supabaseReady, userId, weeklySchedule]);
+
   // --- بيانات تجريبية ---
   const seedDemoData = useCallback(async () => {
     const sample = createSampleDataset(userId ?? "demo-student");
@@ -1007,6 +1149,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       notes,
       study_sessions: studySessions,
       course_grades: courseGrades,
+      weekly_schedule: weeklySchedule,
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], {
       type: "application/json",
@@ -1017,7 +1160,16 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     a.download = `uniflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-  }, [assignments, courseGrades, courses, lectures, notes, resources, studySessions]);
+  }, [
+    assignments,
+    courseGrades,
+    courses,
+    lectures,
+    notes,
+    resources,
+    studySessions,
+    weeklySchedule,
+  ]);
 
   const signOut = useCallback(async () => {
     if (supabaseReady && supabase) {
@@ -1045,6 +1197,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     notes,
     studySessions,
     courseGrades,
+    weeklySchedule,
     aiSettings,
     refreshAll,
     addCourse,
@@ -1065,6 +1218,10 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     deleteNote,
     addStudySession,
     upsertCourseGrade,
+    addWeeklyScheduleItem,
+    updateWeeklyScheduleItem,
+    deleteWeeklyScheduleItem,
+    importGroupASchedule,
     saveUserAiSettings,
     clearUserAiSettings,
     seedDemoData,
