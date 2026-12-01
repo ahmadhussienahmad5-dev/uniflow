@@ -103,7 +103,7 @@ async function callGeminiProvider(params: {
   systemPrompt: string;
   userPrompt: string;
 }): Promise<string> {
-  const ai = new GoogleGenAI({ apiKey: params.apiKey });
+  const ai = new GoogleGenAI({ apiKey: params.apiKey, apiVersion: "v1beta" });
   const targetModel = resolveTargetModel(params.model);
 
   const interaction = await ai.interactions.create({

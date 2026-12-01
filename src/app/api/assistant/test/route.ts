@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     }
 
     const targetModel = normalizeGeminiModel(body.model);
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
 
     const interaction = await ai.interactions.create({
       model: targetModel,

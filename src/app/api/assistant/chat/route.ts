@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
 
     if (provider === "gemini") {
       const targetModel = normalizeGeminiModel(body.model);
-      const ai = new GoogleGenAI({ apiKey });
+      const ai = new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
 
       type InteractionInputPart =
         | { type: "text"; text: string }
