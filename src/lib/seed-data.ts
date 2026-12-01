@@ -1,8 +1,10 @@
 import { generateId } from "./utils";
 import type {
+  Announcement,
   Assignment,
   Course,
   CourseGrade,
+  Exam,
   Lecture,
   Note,
   Resource,
@@ -341,6 +343,77 @@ $$\\det(A - \\lambda I) = 0$$
     },
   ];
 
+  const daysFromNow = (d: number, hour = 9) => {
+    const dt = new Date(now.getTime() + d * 24 * 60 * 60 * 1000);
+    dt.setHours(hour, 0, 0, 0);
+    return dt.toISOString();
+  };
+
+  const announcements: Announcement[] = [
+    {
+      id: generateId(),
+      title: "تنبيه مهم: تقديم موعد معمل البرمجة للمجموعة A",
+      content:
+        "تُعقد جلسة العملي القادمة في معمل مركز الحاسوب الساعة 12:00 ظهراً بدلاً من 12:30 مع إحضار التكليف العملي.",
+      priority: "urgent",
+      target_group: "A",
+      course_id: course1Id,
+      is_pinned: true,
+      expires_at: daysFromNow(14, 23),
+      created_by: userId,
+      created_at: isoNow,
+    },
+    {
+      id: generateId(),
+      title: "رفع ملخصات وملفات الفصل الثاني على المكتبة",
+      content:
+        "تم تحديث مجلدات Google Drive الرسمية لجميع المواد الثماني؛ يمكنك تصفحها الآن وحفظها للعمل بدون إنترنت.",
+      priority: "important",
+      target_group: "all",
+      course_id: null,
+      is_pinned: false,
+      expires_at: daysFromNow(30, 23),
+      created_by: userId,
+      created_at: daysAgo(1),
+    },
+  ];
+
+  const exams: Exam[] = [
+    {
+      id: generateId(),
+      course_id: course1Id,
+      title: "الاختبار العملي الأول - التراكيب والبرمجة",
+      exam_type: "practical",
+      exam_date: daysFromNow(2, 10),
+      location: "معمل مركز الحاسوب",
+      target_group: "all",
+      notes: "يشمل المصفوفات والدوال وتمرير المؤشرات.",
+      created_at: isoNow,
+    },
+    {
+      id: generateId(),
+      course_id: course2Id,
+      title: "الاختبار النصفي - الجبر والرياضيات (2)",
+      exam_type: "midterm",
+      exam_date: daysFromNow(5, 9),
+      location: "قاعة 505",
+      target_group: "all",
+      notes: "مراجعة الفصل الأول والثاني.",
+      created_at: isoNow,
+    },
+    {
+      id: generateId(),
+      course_id: course3Id,
+      title: "الاختبار النهائي - هندسة البرمجيات",
+      exam_type: "final",
+      exam_date: daysFromNow(14, 9),
+      location: "القاعة الكبرى",
+      target_group: "all",
+      notes: "",
+      created_at: isoNow,
+    },
+  ];
+
   return {
     courses,
     lectures,
@@ -349,5 +422,7 @@ $$\\det(A - \\lambda I) = 0$$
     notes,
     study_sessions,
     course_grades,
+    announcements,
+    exams,
   };
 }

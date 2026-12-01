@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { PomodoroTimer } from "@/components/PomodoroTimer";
+import { AnnouncementsStrip } from "@/components/AnnouncementsStrip";
+import { ExamCountdownCard } from "@/components/ExamCountdownCard";
 import { GROUP_LABELS, SESSION_TYPE_STYLES } from "@/lib/group-a-schedule";
 import {
   findNextLecture,
@@ -194,6 +196,9 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* شريط الإعلانات الرسمية */}
+      <AnnouncementsStrip />
+
       {/* مؤشرات سريعة */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4">
@@ -249,10 +254,13 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* الشبكة الرئيسية: المحاضرة القادمة + الرادار + المؤقت */}
+      {/* الشبكة الرئيسية: المحاضرة القادمة + العدّاد التنازلي للاختبار + الرادار + المؤقت */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* العمود الأيمن: المحاضرة القادمة + رادار التكاليف */}
+        {/* العمود الأيمن: الاختبار القادم + المحاضرة القادمة + محاضرات اليوم + رادار التكاليف */}
         <div className="lg:col-span-2 space-y-4">
+          {/* بطاقة الاختبار القادم بعدّاد تنازلي حي */}
+          <ExamCountdownCard />
+
           {/* بطاقة المحاضرة القادمة */}
           <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 relative overflow-hidden">
             <div className="flex items-center justify-between gap-2 mb-4">

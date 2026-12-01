@@ -4,11 +4,13 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
+  CalendarCheck2,
   CalendarDays,
   CheckCircle2,
   FolderGit2,
   FolderOpen,
   Lock,
+  Megaphone,
   Plus,
   ShieldAlert,
   ShieldCheck,
@@ -17,6 +19,8 @@ import {
   Users,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import { AdminAnnouncementsTab } from "@/components/AdminAnnouncementsTab";
+import { AdminExamsTab } from "@/components/AdminExamsTab";
 import { COURSE_COLORS } from "@/lib/utils";
 
 const PRIMARY_ADMIN_EMAIL = "ahmadhussienahmad5@gmail.com";
@@ -28,11 +32,17 @@ export default function AdminPanelPage() {
     courses,
     resources,
     weeklySchedule,
+    announcements,
+    exams,
     updateUserRole,
     addCourse,
     updateCourse,
     importSemester8Courses,
   } = useUniFlow();
+
+  const [adminTab, setAdminTab] = useState<
+    "overview" | "announcements" | "exams"
+  >("overview");
 
   const [driveCourseId, setDriveCourseId] = useState("");
   const [driveUrl, setDriveUrl] = useState("");
@@ -176,6 +186,55 @@ export default function AdminPanelPage() {
           <span>{feedback}</span>
         </div>
       )}
+
+      {/* تبويبات لوحة المسؤول */}
+      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B]">
+        <button
+          type="button"
+          onClick={() => setAdminTab("overview")}
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+            adminTab === "overview"
+              ? "bg-indigo-600 text-white"
+              : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+          }`}
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span>الطلاب والمقررات</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAdminTab("announcements")}
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+            adminTab === "announcements"
+              ? "bg-indigo-600 text-white"
+              : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+          }`}
+        >
+          <Megaphone className="w-3.5 h-3.5" />
+          <span>إدارة الإعلانات ({announcements.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAdminTab("exams")}
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+            adminTab === "exams"
+              ? "bg-indigo-600 text-white"
+              : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+          }`}
+        >
+          <CalendarCheck2 className="w-3.5 h-3.5" />
+          <span>إدارة الاختبارات ({exams.length})</span>
+        </button>
+      </div>
+
+      {adminTab === "announcements" ? (
+        <AdminAnnouncementsTab onNotice={showNotice} />
+      ) : adminTab === "exams" ? (
+        <AdminExamsTab onNotice={showNotice} />
+      ) : (
+        <>
 
       {/* إحصائيات سريعة للدفعة */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -402,6 +461,8 @@ export default function AdminPanelPage() {
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

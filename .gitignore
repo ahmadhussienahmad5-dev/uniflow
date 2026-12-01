@@ -43,3 +43,6 @@ next-env.d.ts
 
 # promotional video (independent Remotion project)
 promo-video/
+
+# generated PWA precache manifest (rebuilt on npm run build)
+public/sw-precache.json

@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -18,6 +19,17 @@ import {
   loadAiSettings,
   saveAiSettings,
 } from "@/lib/ai-config";
+import {
+  enqueueOfflineOp,
+  estimateOfflineStorageBytes,
+  getOfflineMeta,
+  getOfflineQueue,
+  loadOfflineSnapshot,
+  removeOfflineOp,
+  saveOfflineSnapshot,
+  setManualOfflineModeMeta,
+  type OfflineDataSnapshot,
+} from "@/lib/offline-db";
 import {
   FULL_BATCH_SCHEDULE,
   GROUP_A_DEFAULT_SCHEDULE,
@@ -32,9 +44,11 @@ import type {
   AiMessage,
   AiProvider,
   AiSettings,
+  Announcement,
   Assignment,
   Course,
   CourseGrade,
+  Exam,
   Lecture,
   Note,
   NoteAttachment,
@@ -60,6 +74,8 @@ interface DemoStoreState {
   study_sessions: StudySession[];
   course_grades?: CourseGrade[];
   weekly_schedule?: WeeklyScheduleItem[];
+  announcements?: Announcement[];
+  exams?: Exam[];
   ai_conversations?: AiConversation[];
   ai_messages?: AiMessage[];
   demo_profile?: Profile;
@@ -87,9 +103,32 @@ interface UniFlowContextValue {
   studySessions: StudySession[];
   courseGrades: CourseGrade[];
   weeklySchedule: WeeklyScheduleItem[];
+  announcements: Announcement[];
+  exams: Exam[];
   aiConversations: AiConversation[];
   aiMessages: AiMessage[];
   aiSettings: AiSettings;
+  manualOfflineMode: boolean;
+  isNavigatorOnline: boolean;
+  isOfflineActive: boolean;
+  pendingSyncCount: number;
+  lastSyncedAt: string | null;
+  offlineStorageBytes: number;
+  syncToast: string | null;
+  dismissSyncToast: () => void;
+  toggleManualOfflineMode: (enabled: boolean) => Promise<void>;
+  syncForOffline: () => Promise<boolean>;
+  flushOfflineSyncQueue: () => Promise<number>;
+  addAnnouncement: (
+    input: Omit<Announcement, "id" | "created_at" | "updated_at" | "created_by">
+  ) => Promise<Announcement | null>;
+  updateAnnouncement: (id: string, updates: Partial<Announcement>) => Promise<void>;
+  deleteAnnouncement: (id: string) => Promise<void>;
+  addExam: (
+    input: Omit<Exam, "id" | "created_at" | "updated_at">
+  ) => Promise<Exam | null>;
+  updateExam: (id: string, updates: Partial<Exam>) => Promise<void>;
+  deleteExam: (id: string) => Promise<void>;
   refreshAll: () => Promise<void>;
   addCourse: (input: Omit<Course, "id" | "created_at" | "user_id">) => Promise<Course | null>;
   updateCourse: (id: string, updates: Partial<Course>) => Promise<void>;
@@ -214,11 +253,40 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
   const [studySessions, setStudySessions] = useState<StudySession[]>([]);
   const [courseGrades, setCourseGrades] = useState<CourseGrade[]>([]);
   const [weeklySchedule, setWeeklySchedule] = useState<WeeklyScheduleItem[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [exams, setExams] = useState<Exam[]>([]);
   const [aiConversations, setAiConversations] = useState<AiConversation[]>([]);
   const [aiMessages, setAiMessages] = useState<AiMessage[]>([]);
   const [aiSettings, setAiSettings] = useState<AiSettings>(() =>
     getDefaultAiSettings()
   );
+
+  const [manualOfflineMode, setManualOfflineMode] = useState<boolean>(false);
+  const [isNavigatorOnline, setIsNavigatorOnline] = useState<boolean>(true);
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(0);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [offlineStorageBytes, setOfflineStorageBytes] = useState<number>(0);
+  const [syncToast, setSyncToast] = useState<string | null>(null);
+  const isFlushingQueueRef = useRef<boolean>(false);
+
+  const isOfflineActive = manualOfflineMode || !isNavigatorOnline;
+
+  const dismissSyncToast = useCallback(() => setSyncToast(null), []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    queueMicrotask(() => {
+      setIsNavigatorOnline(window.navigator.onLine);
+    });
+    const onOnline = () => setIsNavigatorOnline(true);
+    const onOffline = () => setIsNavigatorOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
 
   // تهيئة الثيم (الوضع الداكن افتراضي)
   useEffect(() => {
@@ -353,16 +421,40 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
               group_name: w.group_name || "all",
             }))
           );
+          const loadedAnnouncements = parsed.announcements ?? [];
+          const loadedExams = parsed.exams ?? [];
+          setAnnouncements(loadedAnnouncements);
+          setExams(loadedExams);
           setAiConversations(parsed.ai_conversations ?? []);
           setAiMessages(parsed.ai_messages ?? []);
           if (changedIds.length > 0 || !parsed.demo_profile) {
             saveDemoStore({
               ...parsed,
               assignments: normalized,
+              announcements: loadedAnnouncements,
+              exams: loadedExams,
               demo_profile: activeProfile,
               demo_profiles: profilesList,
             });
           }
+          await saveOfflineSnapshot({
+            userKey: activeProfile.id,
+            user_profile: activeProfile,
+            all_profiles: profilesList,
+            courses: parsed.courses ?? [],
+            lectures: parsed.lectures ?? [],
+            assignments: normalized,
+            resources: parsed.resources ?? [],
+            notes: parsed.notes ?? [],
+            study_sessions: parsed.study_sessions ?? [],
+            course_grades: parsed.course_grades ?? [],
+            weekly_schedule: parsed.weekly_schedule ?? [],
+            announcements: loadedAnnouncements,
+            exams: loadedExams,
+            ai_conversations: parsed.ai_conversations ?? [],
+            ai_messages: parsed.ai_messages ?? [],
+            synced_at: nowIso,
+          });
         } else {
           const sample = createSampleDataset(defaultAdminProfile.id);
           setUserId(defaultAdminProfile.id);
@@ -378,6 +470,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           setStudySessions(sample.study_sessions);
           setCourseGrades(sample.course_grades);
           setWeeklySchedule([]);
+          setAnnouncements(sample.announcements);
+          setExams(sample.exams);
           setAiConversations([]);
           setAiMessages([]);
           saveDemoStore({
@@ -389,9 +483,77 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
             demo_profile: defaultAdminProfile,
             demo_profiles: defaultDemoProfiles,
           });
+          await saveOfflineSnapshot({
+            userKey: defaultAdminProfile.id,
+            user_profile: defaultAdminProfile,
+            all_profiles: defaultDemoProfiles,
+            courses: sample.courses,
+            lectures: sample.lectures,
+            assignments: normalized,
+            resources: sample.resources,
+            notes: sample.notes,
+            study_sessions: sample.study_sessions,
+            course_grades: sample.course_grades,
+            weekly_schedule: [],
+            announcements: sample.announcements,
+            exams: sample.exams,
+            ai_conversations: [],
+            ai_messages: [],
+            synced_at: nowIso,
+          });
         }
+        const meta = await getOfflineMeta();
+        const queue = await getOfflineQueue();
+        const bytes = await estimateOfflineStorageBytes();
+        setManualOfflineMode(meta.manualOfflineMode);
+        setLastSyncedAt(meta.lastSyncedAt ?? nowIso);
+        setPendingSyncCount(queue.length);
+        setOfflineStorageBytes(bytes);
         setAiSettings(loadAiSettings());
         return;
+      }
+
+      const meta = await getOfflineMeta();
+      const queue = await getOfflineQueue();
+      setManualOfflineMode(meta.manualOfflineMode);
+      setPendingSyncCount(queue.length);
+      setLastSyncedAt(meta.lastSyncedAt);
+
+      const hydrateFromIndexedDb = async () => {
+        const snap = await loadOfflineSnapshot("supabase-user");
+        if (!snap) return false;
+        if (snap.user_profile) {
+          setUserId(snap.user_profile.id);
+          setUserEmail(snap.user_profile.email);
+          setUserProfile(snap.user_profile);
+        }
+        setAllProfiles(snap.all_profiles ?? []);
+        setCourses(snap.courses ?? []);
+        setLectures(snap.lectures ?? []);
+        setAssignments(normalizeAssignmentsOverdue(snap.assignments ?? []).normalized);
+        setResources(snap.resources ?? []);
+        setNotes(snap.notes ?? []);
+        setStudySessions(snap.study_sessions ?? []);
+        setCourseGrades(snap.course_grades ?? []);
+        setWeeklySchedule(snap.weekly_schedule ?? []);
+        setAnnouncements(snap.announcements ?? []);
+        setExams(snap.exams ?? []);
+        setAiConversations(snap.ai_conversations ?? []);
+        setAiMessages(snap.ai_messages ?? []);
+        setLastSyncedAt(snap.synced_at);
+        const bytes = await estimateOfflineStorageBytes();
+        setOfflineStorageBytes(bytes);
+        return true;
+      };
+
+      const browserOffline =
+        typeof navigator !== "undefined" && !navigator.onLine;
+      if (meta.manualOfflineMode || browserOffline) {
+        const hydrated = await hydrateFromIndexedDb();
+        if (hydrated) {
+          setAiSettings(loadAiSettings());
+          return;
+        }
       }
 
       const {
@@ -466,6 +628,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         allProfilesRes,
         aiConvsRes,
         aiMsgsRes,
+        announcementsRes,
+        examsRes,
       ] = await Promise.all([
         supabase.from("courses").select("*").order("created_at", { ascending: true }),
         supabase.from("lectures").select("*").order("day_of_week").order("start_time"),
@@ -500,6 +664,12 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           .from("ai_messages")
           .select("*")
           .order("created_at", { ascending: true }),
+        supabase
+          .from("announcements")
+          .select("*")
+          .order("is_pinned", { ascending: false })
+          .order("created_at", { ascending: false }),
+        supabase.from("exams").select("*").order("exam_date", { ascending: true }),
       ]);
 
       setAllProfiles((allProfilesRes.data as Profile[]) ?? []);
@@ -532,19 +702,60 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       );
       setStudySessions((sessionsRes.data as StudySession[]) ?? []);
       setCourseGrades((gradesRes.data as CourseGrade[]) ?? []);
-      setWeeklySchedule(
-        ((weeklyRes.data as WeeklyScheduleItem[]) ?? []).map((w) => ({
-          ...w,
-          group_name: w.group_name || "all",
-        }))
-      );
-      setAiConversations((aiConvsRes.data as AiConversation[]) ?? []);
-      setAiMessages(
-        ((aiMsgsRes.data as AiMessage[]) ?? []).map((m) => ({
-          ...m,
-          attachments: Array.isArray(m.attachments) ? m.attachments : [],
-        }))
-      );
+      const nextWeekly = ((weeklyRes.data as WeeklyScheduleItem[]) ?? []).map((w) => ({
+        ...w,
+        group_name: w.group_name || "all",
+      }));
+      const nextAnnouncements = (announcementsRes.data as Announcement[]) ?? [];
+      const nextExams = (examsRes.data as Exam[]) ?? [];
+      const nextConvs = (aiConvsRes.data as AiConversation[]) ?? [];
+      const nextMsgs = ((aiMsgsRes.data as AiMessage[]) ?? []).map((m) => ({
+        ...m,
+        attachments: Array.isArray(m.attachments) ? m.attachments : [],
+      }));
+      const nextCourses = (coursesRes.data as Course[]) ?? [];
+      const nextLectures = ((lecturesRes.data as Lecture[]) ?? []).map((l) => ({
+        ...l,
+        attachments: Array.isArray(l.attachments) ? l.attachments : [],
+      }));
+      const nextResources = (resourcesRes.data as Resource[]) ?? [];
+      const nextNotes = ((notesRes.data as Note[]) ?? []).map((n) => ({
+        ...n,
+        attachments: Array.isArray(n.attachments) ? n.attachments : [],
+      }));
+      const nextSessions = (sessionsRes.data as StudySession[]) ?? [];
+      const nextGrades = (gradesRes.data as CourseGrade[]) ?? [];
+      const nextProfiles = (allProfilesRes.data as Profile[]) ?? [];
+
+      setWeeklySchedule(nextWeekly);
+      setAnnouncements(nextAnnouncements);
+      setExams(nextExams);
+      setAiConversations(nextConvs);
+      setAiMessages(nextMsgs);
+
+      const syncedAt = new Date().toISOString();
+      const snapshot: OfflineDataSnapshot = {
+        userKey: "supabase-user",
+        user_profile: resolvedProfile,
+        all_profiles: nextProfiles,
+        courses: nextCourses,
+        lectures: nextLectures,
+        assignments: normalized,
+        resources: nextResources,
+        notes: nextNotes,
+        study_sessions: nextSessions,
+        course_grades: nextGrades,
+        weekly_schedule: nextWeekly,
+        announcements: nextAnnouncements,
+        exams: nextExams,
+        ai_conversations: nextConvs,
+        ai_messages: nextMsgs,
+        synced_at: syncedAt,
+      };
+      await saveOfflineSnapshot(snapshot);
+      setLastSyncedAt(syncedAt);
+      const bytes = await estimateOfflineStorageBytes();
+      setOfflineStorageBytes(bytes);
 
       if (aiRes.data) {
         const providerRaw = aiRes.data.provider;
@@ -561,6 +772,29 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         setAiSettings(synced);
       } else {
         setAiSettings(loadAiSettings());
+      }
+    } catch {
+      const snap = await loadOfflineSnapshot("supabase-user");
+      if (snap) {
+        if (snap.user_profile) {
+          setUserId(snap.user_profile.id);
+          setUserEmail(snap.user_profile.email);
+          setUserProfile(snap.user_profile);
+        }
+        setAllProfiles(snap.all_profiles ?? []);
+        setCourses(snap.courses ?? []);
+        setLectures(snap.lectures ?? []);
+        setAssignments(normalizeAssignmentsOverdue(snap.assignments ?? []).normalized);
+        setResources(snap.resources ?? []);
+        setNotes(snap.notes ?? []);
+        setStudySessions(snap.study_sessions ?? []);
+        setCourseGrades(snap.course_grades ?? []);
+        setWeeklySchedule(snap.weekly_schedule ?? []);
+        setAnnouncements(snap.announcements ?? []);
+        setExams(snap.exams ?? []);
+        setAiConversations(snap.ai_conversations ?? []);
+        setAiMessages(snap.ai_messages ?? []);
+        setLastSyncedAt(snap.synced_at);
       }
     } finally {
       setIsLoading(false);
@@ -801,31 +1035,53 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         status: effectiveStatus,
         completed_at: effectiveStatus === "completed" ? new Date().toISOString() : null,
       };
-      if (supabaseReady && supabase && userId) {
-        const { data, error } = await supabase
-          .from("assignments")
-          .insert({ ...payload, user_id: userId })
-          .select()
-          .single();
-        if (error) throw error;
-        const created = data as Assignment;
-        setAssignments((prev) => [...prev, created]);
+      const applyLocalCreate = async () => {
+        const created: Assignment = {
+          ...payload,
+          id: generateId(),
+          user_id: userId ?? "demo-student",
+          created_at: new Date().toISOString(),
+        };
+        setAssignments((prev) => {
+          const next = [...prev, created];
+          if (!supabaseReady) persistDemoPatch({ assignments: next });
+          return next;
+        });
+        if (supabaseReady) {
+          await enqueueOfflineOp({
+            id: generateId(),
+            entity: "assignment",
+            action: "create",
+            recordId: created.id,
+            payload: { ...payload, user_id: userId },
+            createdAt: new Date().toISOString(),
+          });
+          setPendingSyncCount((c) => c + 1);
+        }
         return created;
-      }
-      const created: Assignment = {
-        ...payload,
-        id: generateId(),
-        user_id: userId ?? "demo-student",
-        created_at: new Date().toISOString(),
       };
-      setAssignments((prev) => {
-        const next = [...prev, created];
-        persistDemoPatch({ assignments: next });
-        return next;
-      });
-      return created;
+
+      if (supabaseReady && supabase && userId && !isOfflineActive) {
+        try {
+          const { data, error } = await supabase
+            .from("assignments")
+            .insert({ ...payload, user_id: userId })
+            .select()
+            .single();
+          if (error) throw error;
+          const created = data as Assignment;
+          setAssignments((prev) => [...prev, created]);
+          return created;
+        } catch (err) {
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            return applyLocalCreate();
+          }
+          throw err;
+        }
+      }
+      return applyLocalCreate();
     },
-    [persistDemoPatch, supabase, supabaseReady, userId]
+    [isOfflineActive, persistDemoPatch, supabase, supabaseReady, userId]
   );
 
   const updateAssignment = useCallback(
@@ -842,39 +1098,87 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
             : null,
       };
 
-      if (supabaseReady && supabase) {
-        const { data, error } = await supabase
-          .from("assignments")
-          .update(finalUpdates)
-          .eq("id", id)
-          .select()
-          .single();
-        if (error) throw error;
-        setAssignments((prev) => prev.map((a) => (a.id === id ? (data as Assignment) : a)));
-        return;
+      const applyLocalUpdate = async () => {
+        setAssignments((prev) => {
+          const next = prev.map((a) => (a.id === id ? { ...a, ...finalUpdates } : a));
+          if (!supabaseReady) persistDemoPatch({ assignments: next });
+          return next;
+        });
+        if (supabaseReady) {
+          await enqueueOfflineOp({
+            id: generateId(),
+            entity: "assignment",
+            action: "update",
+            recordId: id,
+            payload: finalUpdates as Record<string, unknown>,
+            createdAt: new Date().toISOString(),
+          });
+          setPendingSyncCount((c) => c + 1);
+        }
+      };
+
+      if (supabaseReady && supabase && !isOfflineActive) {
+        try {
+          const { data, error } = await supabase
+            .from("assignments")
+            .update(finalUpdates)
+            .eq("id", id)
+            .select()
+            .single();
+          if (error) throw error;
+          setAssignments((prev) => prev.map((a) => (a.id === id ? (data as Assignment) : a)));
+          return;
+        } catch (err) {
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            await applyLocalUpdate();
+            return;
+          }
+          throw err;
+        }
       }
-      setAssignments((prev) => {
-        const next = prev.map((a) => (a.id === id ? { ...a, ...finalUpdates } : a));
-        persistDemoPatch({ assignments: next });
-        return next;
-      });
+      await applyLocalUpdate();
     },
-    [assignments, persistDemoPatch, supabase, supabaseReady]
+    [assignments, isOfflineActive, persistDemoPatch, supabase, supabaseReady]
   );
 
   const deleteAssignment = useCallback(
     async (id: string) => {
-      if (supabaseReady && supabase) {
-        const { error } = await supabase.from("assignments").delete().eq("id", id);
-        if (error) throw error;
+      const applyLocalDelete = async () => {
+        setAssignments((prev) => {
+          const next = prev.filter((a) => a.id !== id);
+          if (!supabaseReady) persistDemoPatch({ assignments: next });
+          return next;
+        });
+        if (supabaseReady) {
+          await enqueueOfflineOp({
+            id: generateId(),
+            entity: "assignment",
+            action: "delete",
+            recordId: id,
+            payload: {},
+            createdAt: new Date().toISOString(),
+          });
+          setPendingSyncCount((c) => c + 1);
+        }
+      };
+
+      if (supabaseReady && supabase && !isOfflineActive) {
+        try {
+          const { error } = await supabase.from("assignments").delete().eq("id", id);
+          if (error) throw error;
+          setAssignments((prev) => prev.filter((a) => a.id !== id));
+          return;
+        } catch (err) {
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            await applyLocalDelete();
+            return;
+          }
+          throw err;
+        }
       }
-      setAssignments((prev) => {
-        const next = prev.filter((a) => a.id !== id);
-        if (!supabaseReady) persistDemoPatch({ assignments: next });
-        return next;
-      });
+      await applyLocalDelete();
     },
-    [persistDemoPatch, supabase, supabaseReady]
+    [isOfflineActive, persistDemoPatch, supabase, supabaseReady]
   );
 
   const isAdmin = userProfile?.role === "admin";
@@ -1039,76 +1343,146 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     [persistDemoPatch, supabase, supabaseReady]
   );
 
-  // --- CRUD: الملاحظات الذكية ---
+  // --- CRUD: الملاحظات الذكية (مع دعم قائمة المزامنة بدون إنترنت) ---
   const addNote = useCallback(
     async (input: Omit<Note, "id" | "created_at" | "updated_at" | "user_id">) => {
       const nowIso = new Date().toISOString();
-      if (supabaseReady && supabase && userId) {
-        const { data, error } = await supabase
-          .from("notes")
-          .insert({ ...input, user_id: userId })
-          .select()
-          .single();
-        if (error) throw error;
-        const created = data as Note;
-        setNotes((prev) => [created, ...prev]);
+      const applyLocalCreate = async () => {
+        const created: Note = {
+          ...input,
+          id: generateId(),
+          user_id: userId ?? "demo-student",
+          created_at: nowIso,
+          updated_at: nowIso,
+        };
+        setNotes((prev) => {
+          const next = [created, ...prev];
+          if (!supabaseReady) persistDemoPatch({ notes: next });
+          return next;
+        });
+        if (supabaseReady) {
+          await enqueueOfflineOp({
+            id: generateId(),
+            entity: "note",
+            action: "create",
+            recordId: created.id,
+            payload: { ...input, user_id: userId },
+            createdAt: nowIso,
+          });
+          setPendingSyncCount((c) => c + 1);
+        }
         return created;
-      }
-      const created: Note = {
-        ...input,
-        id: generateId(),
-        user_id: userId ?? "demo-student",
-        created_at: nowIso,
-        updated_at: nowIso,
       };
-      setNotes((prev) => {
-        const next = [created, ...prev];
-        persistDemoPatch({ notes: next });
-        return next;
-      });
-      return created;
+
+      if (supabaseReady && supabase && userId && !isOfflineActive) {
+        try {
+          const { data, error } = await supabase
+            .from("notes")
+            .insert({ ...input, user_id: userId })
+            .select()
+            .single();
+          if (error) throw error;
+          const created = data as Note;
+          setNotes((prev) => [created, ...prev]);
+          return created;
+        } catch (err) {
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            return applyLocalCreate();
+          }
+          throw err;
+        }
+      }
+      return applyLocalCreate();
     },
-    [persistDemoPatch, supabase, supabaseReady, userId]
+    [isOfflineActive, persistDemoPatch, supabase, supabaseReady, userId]
   );
 
   const updateNote = useCallback(
     async (id: string, updates: Partial<Note>) => {
       const nowIso = new Date().toISOString();
-      if (supabaseReady && supabase) {
-        const { data, error } = await supabase
-          .from("notes")
-          .update({ ...updates, updated_at: nowIso })
-          .eq("id", id)
-          .select()
-          .single();
-        if (error) throw error;
-        setNotes((prev) => prev.map((n) => (n.id === id ? (data as Note) : n)));
-        return;
+      const applyLocalUpdate = async () => {
+        setNotes((prev) => {
+          const next = prev.map((n) =>
+            n.id === id ? { ...n, ...updates, updated_at: nowIso } : n
+          );
+          if (!supabaseReady) persistDemoPatch({ notes: next });
+          return next;
+        });
+        if (supabaseReady) {
+          await enqueueOfflineOp({
+            id: generateId(),
+            entity: "note",
+            action: "update",
+            recordId: id,
+            payload: { ...updates, updated_at: nowIso } as Record<string, unknown>,
+            createdAt: nowIso,
+          });
+          setPendingSyncCount((c) => c + 1);
+        }
+      };
+
+      if (supabaseReady && supabase && !isOfflineActive) {
+        try {
+          const { data, error } = await supabase
+            .from("notes")
+            .update({ ...updates, updated_at: nowIso })
+            .eq("id", id)
+            .select()
+            .single();
+          if (error) throw error;
+          setNotes((prev) => prev.map((n) => (n.id === id ? (data as Note) : n)));
+          return;
+        } catch (err) {
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            await applyLocalUpdate();
+            return;
+          }
+          throw err;
+        }
       }
-      setNotes((prev) => {
-        const next = prev.map((n) =>
-          n.id === id ? { ...n, ...updates, updated_at: nowIso } : n
-        );
-        persistDemoPatch({ notes: next });
-        return next;
-      });
+      await applyLocalUpdate();
     },
-    [persistDemoPatch, supabase, supabaseReady]
+    [isOfflineActive, persistDemoPatch, supabase, supabaseReady]
   );
 
   const deleteNote = useCallback(
     async (id: string) => {
-      if (supabaseReady && supabase) {
-        const { error } = await supabase.from("notes").delete().eq("id", id);
-        if (error) throw error;
+      const applyLocalDelete = async () => {
+        setNotes((prev) => {
+          const next = prev.filter((n) => n.id !== id);
+          if (!supabaseReady) persistDemoPatch({ notes: next });
+          return next;
+        });
+        if (supabaseReady) {
+          await enqueueOfflineOp({
+            id: generateId(),
+            entity: "note",
+            action: "delete",
+            recordId: id,
+            payload: {},
+            createdAt: new Date().toISOString(),
+          });
+          setPendingSyncCount((c) => c + 1);
+        }
+      };
+
+      if (supabaseReady && supabase && !isOfflineActive) {
+        try {
+          const { error } = await supabase.from("notes").delete().eq("id", id);
+          if (error) throw error;
+          setNotes((prev) => prev.filter((n) => n.id !== id));
+          return;
+        } catch (err) {
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            await applyLocalDelete();
+            return;
+          }
+          throw err;
+        }
       }
-      setNotes((prev) => {
-        const next = prev.filter((n) => n.id !== id);
-        if (!supabaseReady) persistDemoPatch({ notes: next });
-        return next;
-      });
+      await applyLocalDelete();
     },
-    [persistDemoPatch, supabase, supabaseReady]
+    [isOfflineActive, persistDemoPatch, supabase, supabaseReady]
   );
 
   // --- وسائط الملاحظات (الصور والتسجيلات الصوتية) ---
@@ -1215,7 +1589,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     }): Promise<AiConversation> => {
       const nowIso = new Date().toISOString();
       const title = input?.title?.trim() || "محادثة جديدة";
-      const model = input?.model || aiSettings.model || "gemini-4-hydrogen";
+      const model = input?.model || aiSettings.model || "gemini-2.5-flash";
 
       if (supabaseReady && supabase && userId) {
         const { data, error } = await supabase
@@ -1736,6 +2110,350 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     });
   }, [persistDemoPatch, refreshAll, supabase, supabaseReady, userId]);
 
+  // --- لوحة الإعلانات الرسمية (للمسؤول) ---
+  const addAnnouncement = useCallback(
+    async (
+      input: Omit<Announcement, "id" | "created_at" | "updated_at" | "created_by">
+    ) => {
+      const nowIso = new Date().toISOString();
+      if (supabaseReady && supabase && userId) {
+        const { data, error } = await supabase
+          .from("announcements")
+          .insert({ ...input, created_by: userId })
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as Announcement;
+        setAnnouncements((prev) => [created, ...prev]);
+        return created;
+      }
+      const created: Announcement = {
+        ...input,
+        id: generateId(),
+        created_by: userId ?? "demo-admin",
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+      setAnnouncements((prev) => {
+        const next = [created, ...prev];
+        persistDemoPatch({ announcements: next });
+        return next;
+      });
+      return created;
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
+  const updateAnnouncement = useCallback(
+    async (id: string, updates: Partial<Announcement>) => {
+      const nowIso = new Date().toISOString();
+      if (supabaseReady && supabase) {
+        const { data, error } = await supabase
+          .from("announcements")
+          .update({ ...updates, updated_at: nowIso })
+          .eq("id", id)
+          .select()
+          .single();
+        if (error) throw error;
+        setAnnouncements((prev) =>
+          prev.map((a) => (a.id === id ? (data as Announcement) : a))
+        );
+        return;
+      }
+      setAnnouncements((prev) => {
+        const next = prev.map((a) =>
+          a.id === id ? { ...a, ...updates, updated_at: nowIso } : a
+        );
+        persistDemoPatch({ announcements: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  const deleteAnnouncement = useCallback(
+    async (id: string) => {
+      if (supabaseReady && supabase) {
+        const { error } = await supabase.from("announcements").delete().eq("id", id);
+        if (error) throw error;
+      }
+      setAnnouncements((prev) => {
+        const next = prev.filter((a) => a.id !== id);
+        if (!supabaseReady) persistDemoPatch({ announcements: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  // --- عدّاد الاختبارات (للمسؤول) ---
+  const addExam = useCallback(
+    async (input: Omit<Exam, "id" | "created_at" | "updated_at">) => {
+      const nowIso = new Date().toISOString();
+      if (supabaseReady && supabase) {
+        const { data, error } = await supabase
+          .from("exams")
+          .insert(input)
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as Exam;
+        setExams((prev) =>
+          [...prev, created].sort(
+            (a, b) => new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()
+          )
+        );
+        return created;
+      }
+      const created: Exam = {
+        ...input,
+        id: generateId(),
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+      setExams((prev) => {
+        const next = [...prev, created].sort(
+          (a, b) => new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()
+        );
+        persistDemoPatch({ exams: next });
+        return next;
+      });
+      return created;
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  const updateExam = useCallback(
+    async (id: string, updates: Partial<Exam>) => {
+      const nowIso = new Date().toISOString();
+      if (supabaseReady && supabase) {
+        const { data, error } = await supabase
+          .from("exams")
+          .update({ ...updates, updated_at: nowIso })
+          .eq("id", id)
+          .select()
+          .single();
+        if (error) throw error;
+        setExams((prev) =>
+          prev
+            .map((ex) => (ex.id === id ? (data as Exam) : ex))
+            .sort(
+              (a, b) =>
+                new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()
+            )
+        );
+        return;
+      }
+      setExams((prev) => {
+        const next = prev
+          .map((ex) => (ex.id === id ? { ...ex, ...updates, updated_at: nowIso } : ex))
+          .sort(
+            (a, b) =>
+              new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()
+          );
+        persistDemoPatch({ exams: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  const deleteExam = useCallback(
+    async (id: string) => {
+      if (supabaseReady && supabase) {
+        const { error } = await supabase.from("exams").delete().eq("id", id);
+        if (error) throw error;
+      }
+      setExams((prev) => {
+        const next = prev.filter((ex) => ex.id !== id);
+        if (!supabaseReady) persistDemoPatch({ exams: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  // --- مزامنة طابور الأوفلاين والبيانات المحلية ---
+  const flushOfflineSyncQueue = useCallback(async (): Promise<number> => {
+    if (isFlushingQueueRef.current) return 0;
+    if (manualOfflineMode) return 0;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return 0;
+
+    const queue = await getOfflineQueue();
+    if (queue.length === 0) {
+      setPendingSyncCount(0);
+      return 0;
+    }
+
+    if (!supabaseReady || !supabase || !userId) {
+      return 0;
+    }
+
+    isFlushingQueueRef.current = true;
+    let syncedCount = 0;
+    const idMap = new Map<string, string>();
+
+    try {
+      for (const item of queue) {
+        const table = item.entity === "note" ? "notes" : "assignments";
+        const targetId = idMap.get(item.recordId) ?? item.recordId;
+
+        try {
+          if (item.action === "create") {
+            const { data, error } = await supabase
+              .from(table)
+              .insert({ ...item.payload, user_id: userId })
+              .select()
+              .single();
+            if (!error && data && typeof (data as { id?: string }).id === "string") {
+              idMap.set(item.recordId, (data as { id: string }).id);
+              await removeOfflineOp(item.id);
+              syncedCount += 1;
+            }
+          } else if (item.action === "update") {
+            const { error } = await supabase
+              .from(table)
+              .update(item.payload)
+              .eq("id", targetId);
+            if (!error) {
+              await removeOfflineOp(item.id);
+              syncedCount += 1;
+            }
+          } else if (item.action === "delete") {
+            const { error } = await supabase
+              .from(table)
+              .delete()
+              .eq("id", targetId);
+            if (!error) {
+              await removeOfflineOp(item.id);
+              syncedCount += 1;
+            }
+          }
+        } catch {
+          // إيقاف التفريغ عند انقطاع مفاجئ حتى المحاولة القادمة
+          break;
+        }
+      }
+
+      const remaining = await getOfflineQueue();
+      setPendingSyncCount(remaining.length);
+
+      if (syncedCount > 0) {
+        await refreshAll();
+        setSyncToast(`تمت مزامنة ${syncedCount} تغييرات مع السحابة بنجاح.`);
+        window.setTimeout(() => setSyncToast(null), 5000);
+      }
+    } finally {
+      isFlushingQueueRef.current = false;
+    }
+
+    return syncedCount;
+  }, [manualOfflineMode, refreshAll, supabase, supabaseReady, userId]);
+
+  // مزامنة تلقائية عند عودة الاتصال أو إيقاف وضع الأوفلاين اليدوي
+  useEffect(() => {
+    if (!isOfflineActive && pendingSyncCount > 0) {
+      const timer = window.setTimeout(() => {
+        void flushOfflineSyncQueue();
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, [flushOfflineSyncQueue, isOfflineActive, pendingSyncCount]);
+
+  // تحديث الكاش المحلي في IndexedDB مع كل تعديل على البيانات
+  useEffect(() => {
+    if (isLoading) return;
+    const key = supabaseReady ? "supabase-user" : userId ?? "demo-admin";
+    const timer = window.setTimeout(async () => {
+      const syncedAt = lastSyncedAt ?? new Date().toISOString();
+      await saveOfflineSnapshot({
+        userKey: key,
+        user_profile: userProfile,
+        all_profiles: allProfiles,
+        courses,
+        lectures,
+        assignments,
+        resources,
+        notes,
+        study_sessions: studySessions,
+        course_grades: courseGrades,
+        weekly_schedule: weeklySchedule,
+        announcements,
+        exams,
+        ai_conversations: aiConversations,
+        ai_messages: aiMessages,
+        synced_at: syncedAt,
+      });
+      const bytes = await estimateOfflineStorageBytes();
+      setOfflineStorageBytes(bytes);
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [
+    aiConversations,
+    aiMessages,
+    allProfiles,
+    announcements,
+    assignments,
+    courseGrades,
+    courses,
+    exams,
+    isLoading,
+    lastSyncedAt,
+    lectures,
+    notes,
+    resources,
+    studySessions,
+    supabaseReady,
+    userId,
+    userProfile,
+    weeklySchedule,
+  ]);
+
+  const toggleManualOfflineMode = useCallback(
+    async (enabled: boolean) => {
+      await setManualOfflineModeMeta(enabled);
+      setManualOfflineMode(enabled);
+      if (!enabled && typeof navigator !== "undefined" && navigator.onLine) {
+        await flushOfflineSyncQueue();
+        await refreshAll();
+      }
+    },
+    [flushOfflineSyncQueue, refreshAll]
+  );
+
+  const syncForOffline = useCallback(async (): Promise<boolean> => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setSyncToast("لا يوجد اتصال بالإنترنت حالياً؛ تم الإبقاء على النسخة المحلية.");
+      window.setTimeout(() => setSyncToast(null), 4000);
+      return false;
+    }
+
+    if (manualOfflineMode) {
+      await setManualOfflineModeMeta(false);
+      setManualOfflineMode(false);
+    }
+
+    await flushOfflineSyncQueue();
+    await refreshAll();
+
+    if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        reg.active?.postMessage({ type: "PRECACHE_ROUTES" });
+      } catch {
+        // تجاهل إذا لم يكن العامل جاهزاً بعد
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    setLastSyncedAt(nowIso);
+    const bytes = await estimateOfflineStorageBytes();
+    setOfflineStorageBytes(bytes);
+    setSyncToast("تم حفظ وتحديث جميع بياناتك للأوفلاين بنجاح!");
+    window.setTimeout(() => setSyncToast(null), 4500);
+    return true;
+  }, [flushOfflineSyncQueue, manualOfflineMode, refreshAll]);
+
   // --- تصدير نسخة احتياطية JSON ---
   const exportBackupJson = useCallback(() => {
     const backup: UniFlowBackup = {
@@ -1749,6 +2467,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       study_sessions: studySessions,
       course_grades: courseGrades,
       weekly_schedule: weeklySchedule,
+      announcements,
+      exams,
       ai_conversations: aiConversations,
       ai_messages: aiMessages,
     };
@@ -1764,9 +2484,11 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
   }, [
     aiConversations,
     aiMessages,
+    announcements,
     assignments,
     courseGrades,
     courses,
+    exams,
     lectures,
     notes,
     resources,
@@ -1805,9 +2527,28 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     studySessions,
     courseGrades,
     weeklySchedule,
+    announcements,
+    exams,
     aiConversations,
     aiMessages,
     aiSettings,
+    manualOfflineMode,
+    isNavigatorOnline,
+    isOfflineActive,
+    pendingSyncCount,
+    lastSyncedAt,
+    offlineStorageBytes,
+    syncToast,
+    dismissSyncToast,
+    toggleManualOfflineMode,
+    syncForOffline,
+    flushOfflineSyncQueue,
+    addAnnouncement,
+    updateAnnouncement,
+    deleteAnnouncement,
+    addExam,
+    updateExam,
+    deleteExam,
     refreshAll,
     addCourse,
     updateCourse,

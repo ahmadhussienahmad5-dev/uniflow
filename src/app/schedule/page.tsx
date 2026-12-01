@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import { ExamCountdownCard } from "@/components/ExamCountdownCard";
 import {
   GROUP_LABELS,
   SESSION_TYPE_STYLES,
@@ -833,6 +834,9 @@ export default function WeeklySchedulePage() {
           </div>
         </div>
       )}
+
+      {/* عرض الاختبارات القادمة وعدّادها داخل صفحة الجدول */}
+      <ExamCountdownCard showListToggle />
     </div>
   );
 }

@@ -516,7 +516,7 @@ create table if not exists public.ai_settings (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade unique,
   provider text not null default 'gemini' check (provider in ('gemini', 'openrouter', 'groq')),
-  model text not null default 'gemini-4-hydrogen',
+  model text not null default 'gemini-2.5-flash',
   api_key text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -695,7 +695,7 @@ create table if not exists public.ai_conversations (
   course_id uuid references public.courses(id) on delete set null,
   note_id uuid references public.notes(id) on delete set null,
   title text not null default 'محادثة جديدة',
-  model text not null default 'gemini-4-hydrogen',
+  model text not null default 'gemini-2.5-flash',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -826,3 +826,106 @@ create policy "notes_media_delete_own"
     bucket_id = 'notes-media'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- =============================================================================
+-- 14. لوحة الإعلانات الرسمية (announcements) - القراءة للجميع والإدارة للمسؤول
+-- =============================================================================
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  content text not null,
+  priority text not null default 'normal' check (priority in ('normal', 'important', 'urgent')),
+  target_group text not null default 'all' check (target_group in ('all', 'A', 'B')),
+  course_id uuid references public.courses(id) on delete set null,
+  is_pinned boolean not null default false,
+  expires_at timestamptz,
+  created_by uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_announcements_active
+  on public.announcements(is_pinned desc, created_at desc);
+
+drop trigger if exists set_announcements_updated_at on public.announcements;
+create trigger set_announcements_updated_at
+  before update on public.announcements
+  for each row execute function public.handle_updated_at();
+
+alter table public.announcements enable row level security;
+
+drop policy if exists "announcements_select_authenticated" on public.announcements;
+create policy "announcements_select_authenticated"
+  on public.announcements for select
+  to authenticated
+  using (true);
+
+drop policy if exists "announcements_insert_admin" on public.announcements;
+create policy "announcements_insert_admin"
+  on public.announcements for insert
+  to authenticated
+  with check (public.is_admin());
+
+drop policy if exists "announcements_update_admin" on public.announcements;
+create policy "announcements_update_admin"
+  on public.announcements for update
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "announcements_delete_admin" on public.announcements;
+create policy "announcements_delete_admin"
+  on public.announcements for delete
+  to authenticated
+  using (public.is_admin());
+
+-- =============================================================================
+-- 15. جدول عدّاد الاختبارات (exams) - القراءة للجميع والإدارة للمسؤول
+-- =============================================================================
+create table if not exists public.exams (
+  id uuid primary key default gen_random_uuid(),
+  course_id uuid not null references public.courses(id) on delete cascade,
+  title text not null,
+  exam_type text not null default 'midterm' check (exam_type in ('midterm', 'practical', 'quiz', 'final')),
+  exam_date timestamptz not null,
+  location text not null default '',
+  target_group text not null default 'all' check (target_group in ('all', 'A', 'B')),
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_exams_date
+  on public.exams(exam_date asc);
+
+drop trigger if exists set_exams_updated_at on public.exams;
+create trigger set_exams_updated_at
+  before update on public.exams
+  for each row execute function public.handle_updated_at();
+
+alter table public.exams enable row level security;
+
+drop policy if exists "exams_select_authenticated" on public.exams;
+create policy "exams_select_authenticated"
+  on public.exams for select
+  to authenticated
+  using (true);
+
+drop policy if exists "exams_insert_admin" on public.exams;
+create policy "exams_insert_admin"
+  on public.exams for insert
+  to authenticated
+  with check (public.is_admin());
+
+drop policy if exists "exams_update_admin" on public.exams;
+create policy "exams_update_admin"
+  on public.exams for update
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "exams_delete_admin" on public.exams;
+create policy "exams_delete_admin"
+  on public.exams for delete
+  to authenticated
+  using (public.is_admin());

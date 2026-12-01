@@ -28,9 +28,8 @@ interface GeminiConnectCardProps {
 }
 
 const GEMINI_CONNECT_MODELS = [
-  { id: "gemini-4-hydrogen", label: "Gemini Flash (الافتراضي السريع والوسائط)" },
-  { id: "gemini-4-carbon", label: "Gemini Pro (للاستدلال والشرح العميق)" },
-  { id: "gemini-4-neon", label: "Gemini Neon (خفيف وسريع)" },
+  { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash (الافتراضي السريع والوسائط)" },
+  { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro (للاستدلال والشرح العميق)" },
 ];
 
 export function GeminiConnectCard({

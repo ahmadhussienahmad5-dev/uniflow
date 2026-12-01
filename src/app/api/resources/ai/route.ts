@@ -4,6 +4,7 @@ import { extractText } from "unpdf";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { AiProvider, QuizQuestion } from "@/types/uniflow";
+import { normalizeGeminiModel } from "@/lib/ai-config";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -37,17 +38,8 @@ const QUIZ_JSON_SCHEMA = {
   required: ["questions"],
 };
 
-function normalizeGeminiModel(model: string): string {
-  const m = model.trim();
-  if (
-    !m ||
-    m.startsWith("gemini-2.5") ||
-    m.startsWith("gemini-2.0") ||
-    m.startsWith("gemini-1.5")
-  ) {
-    return "gemini-4-hydrogen";
-  }
-  return m;
+function resolveTargetModel(model: string): string {
+  return normalizeGeminiModel(model);
 }
 
 function isAllowedSupabaseUrl(candidateUrl: string): boolean {
@@ -107,7 +99,7 @@ async function callGeminiProvider(params: {
   userPrompt: string;
 }): Promise<string> {
   const ai = new GoogleGenAI({ apiKey: params.apiKey });
-  const targetModel = normalizeGeminiModel(params.model);
+  const targetModel = resolveTargetModel(params.model);
 
   const interaction = await ai.interactions.create({
     model: targetModel,
@@ -316,7 +308,7 @@ ${clippedText}
       provider === "gemini"
         ? await callGeminiProvider({
             apiKey,
-            model: model || "gemini-4-hydrogen",
+            model: model || "gemini-2.5-flash",
             action,
             systemPrompt,
             userPrompt,

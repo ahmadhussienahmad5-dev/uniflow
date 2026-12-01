@@ -4,21 +4,27 @@ import React, { useEffect, useState } from "react";
 import {
   Bot,
   CheckCircle2,
+  CloudOff,
   Database,
   Download,
   Eye,
   EyeOff,
+  HardDrive,
   KeyRound,
+  Loader2,
   LogOut,
   Moon,
+  RefreshCw,
   ShieldCheck,
   Smartphone,
   Sparkles,
   Sun,
   Trash2,
+  Wifi,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { GeminiConnectCard } from "@/components/GeminiConnectCard";
+import { formatBytesArabic } from "@/lib/offline-db";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
   AI_PROVIDER_META,
@@ -54,10 +60,20 @@ export default function SettingsPage() {
     exportBackupJson,
     seedDemoData,
     signOut,
+    manualOfflineMode,
+    isOfflineActive,
+    pendingSyncCount,
+    lastSyncedAt,
+    offlineStorageBytes,
+    toggleManualOfflineMode,
+    syncForOffline,
+    flushOfflineSyncQueue,
   } = useUniFlow();
 
   const [seeding, setSeeding] = useState(false);
   const [seedDone, setSeedDone] = useState(false);
+  const [syncingOffline, setSyncingOffline] = useState(false);
+  const [offlineFeedback, setOfflineFeedback] = useState<string | null>(null);
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
 
@@ -141,6 +157,158 @@ export default function SettingsPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* بطاقة وضع العمل بدون إنترنت والمزامنة المحلية */}
+        <section
+          id="offline"
+          className="md:col-span-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                  isOfflineActive
+                    ? "bg-amber-500/15 text-amber-500"
+                    : "bg-emerald-500/15 text-emerald-500"
+                }`}
+              >
+                {isOfflineActive ? (
+                  <CloudOff className="w-5 h-5" />
+                ) : (
+                  <Wifi className="w-5 h-5" />
+                )}
+              </div>
+              <div>
+                <h2 className="text-sm sm:text-base font-bold">
+                  وضع بدون إنترنت والمزامنة المحلية (Offline Mode)
+                </h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  شغّل هذا الوضع للاعتماد الكامل على نسخة IndexedDB وتوفير البيانات عند ضعف الشبكة داخل القاعات.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={manualOfflineMode}
+              onClick={() => void toggleManualOfflineMode(!manualOfflineMode)}
+              className={`inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors shrink-0 ${
+                manualOfflineMode
+                  ? "border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                  : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300"
+              }`}
+            >
+              <span>وضع بدون إنترنت (Offline Mode)</span>
+              <span
+                className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+                  manualOfflineMode ? "bg-amber-500 justify-start" : "bg-zinc-400 dark:bg-zinc-700 justify-end"
+                }`}
+              >
+                <span className="w-4 h-4 rounded-full bg-white shadow" />
+              </span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3">
+              <span className="text-[11px] text-zinc-500 block">الحالة الحالية</span>
+              <strong
+                className={`mt-1 block ${
+                  isOfflineActive ? "text-amber-500" : "text-emerald-500"
+                }`}
+              >
+                {isOfflineActive
+                  ? manualOfflineMode
+                    ? "وضع بدون إنترنت (يدوي)"
+                    : "غير متصل بالإنترنت"
+                  : "متصل بالسحابة"}
+              </strong>
+            </div>
+
+            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3">
+              <span className="text-[11px] text-zinc-500 block">بانتظار المزامنة</span>
+              <strong className="mt-1 block text-zinc-900 dark:text-zinc-100">
+                {pendingSyncCount} عناصر
+              </strong>
+            </div>
+
+            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3">
+              <span className="text-[11px] text-zinc-500 block">آخر تحديث أوفلاين</span>
+              <strong className="mt-1 block text-zinc-900 dark:text-zinc-100 truncate">
+                {lastSyncedAt
+                  ? new Date(lastSyncedAt).toLocaleString("ar-SA", {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })
+                  : "لم تتم بعد"}
+              </strong>
+            </div>
+
+            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3">
+              <span className="text-[11px] text-zinc-500 flex items-center gap-1">
+                <HardDrive className="w-3 h-3" />
+                حجم التخزين المحلي
+              </span>
+              <strong className="mt-1 block text-zinc-900 dark:text-zinc-100">
+                {formatBytesArabic(offlineStorageBytes)}
+              </strong>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={syncingOffline}
+              onClick={async () => {
+                setSyncingOffline(true);
+                setOfflineFeedback(null);
+                try {
+                  const ok = await syncForOffline();
+                  setOfflineFeedback(
+                    ok
+                      ? "تم حفظ وتحديث المواد، الجدول، الإعلانات، الاختبارات، والملاحظات في IndexedDB بنجاح."
+                      : "تعذّرت المزامنة لعدم توفر اتصال بالإنترنت حالياً."
+                  );
+                } finally {
+                  setSyncingOffline(false);
+                }
+              }}
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2.5 text-xs font-bold text-white transition-colors"
+            >
+              {syncingOffline ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <RefreshCw className="w-4 h-4" />
+              )}
+              <span>حفظ وتحديث البيانات للأوفلاين الآن (Sync for Offline)</span>
+            </button>
+
+            {pendingSyncCount > 0 && !isOfflineActive && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const synced = await flushOfflineSyncQueue();
+                  setOfflineFeedback(
+                    synced > 0
+                      ? `تمت مزامنة ${synced} عمليات معلّقة مع السحابة.`
+                      : "لا توجد عمليات معلّقة للمزامنة."
+                  );
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-bold text-emerald-600 dark:text-emerald-300"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>مزامنة التغييرات المعلّقة ({pendingSyncCount})</span>
+              </button>
+            )}
+          </div>
+
+          {offlineFeedback && (
+            <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs font-medium text-indigo-600 dark:text-indigo-200">
+              {offlineFeedback}
+            </div>
+          )}
+        </section>
+
         {/* بطاقة الحساب والأمان */}
         <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4">
           <div className="flex items-center gap-2.5">

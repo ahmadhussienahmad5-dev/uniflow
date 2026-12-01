@@ -9,7 +9,9 @@ import {
   Bot,
   CalendarClock,
   CalendarDays,
+  CheckCircle2,
   CheckSquare,
+  CloudOff,
   FolderOpen,
   GraduationCap,
   LayoutDashboard,
@@ -21,6 +23,8 @@ import {
   Settings,
   ShieldCheck,
   Sun,
+  Wifi,
+  X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { CommandPalette } from "./CommandPalette";
@@ -46,6 +50,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     isAdmin,
     studentGroup,
     isDemoMode,
+    isOfflineActive,
+    manualOfflineMode,
+    pendingSyncCount,
+    syncToast,
+    dismissSyncToast,
     signOut,
   } = useUniFlow();
   const [collapsed, setCollapsed] = useState(false);
@@ -176,6 +185,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* تذييل الشريط الجانبي */}
         <div className="p-3 border-t border-zinc-200 dark:border-zinc-800/80 space-y-2">
+          <Link
+            href="/settings#offline"
+            title={
+              isOfflineActive
+                ? manualOfflineMode
+                  ? "وضع بدون إنترنت مفعل يدوياً"
+                  : "لا يوجد اتصال بالإنترنت"
+                : "متصل بالسحابة"
+            }
+            className={`w-full flex items-center ${
+              collapsed ? "justify-center" : "justify-between"
+            } px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors ${
+              isOfflineActive
+                ? "border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-300"
+                : "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+            }`}
+          >
+            <span className="flex items-center gap-1.5 min-w-0">
+              {isOfflineActive ? (
+                <CloudOff className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <Wifi className="w-3.5 h-3.5 shrink-0" />
+              )}
+              {!collapsed && (
+                <span className="truncate">
+                  {isOfflineActive ? "وضع بدون إنترنت" : "متصل"}
+                </span>
+              )}
+            </span>
+            {!collapsed && pendingSyncCount > 0 && (
+              <span className="rounded-full bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-bold">
+                {pendingSyncCount} للمزامنة
+              </span>
+            )}
+          </Link>
+
           {isDemoMode && !collapsed && (
             <div className="px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-300 text-[11px] font-medium">
               معاينة: {isAdmin ? "مسؤول" : "طالب"} • مجموعة {studentGroup}
@@ -237,6 +282,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           <div className="flex items-center gap-1.5">
+            <Link
+              href="/settings#offline"
+              className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border text-[10px] font-bold ${
+                isOfflineActive
+                  ? "border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-300"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+              }`}
+              aria-label={isOfflineActive ? "وضع بدون إنترنت" : "متصل"}
+            >
+              {isOfflineActive ? (
+                <CloudOff className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <Wifi className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="hidden xs:inline">
+                {isOfflineActive ? "أوفلاين" : "متصل"}
+              </span>
+              {pendingSyncCount > 0 && (
+                <span className="rounded-full bg-amber-500/25 px-1 text-[9px]">
+                  {pendingSyncCount}
+                </span>
+              )}
+            </Link>
+
             {isAdmin && (
               <Link
                 href="/admin"
@@ -285,6 +354,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-8">
+          {syncToast && (
+            <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
+              <span className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{syncToast}</span>
+              </span>
+              <button
+                type="button"
+                onClick={dismissSyncToast}
+                aria-label="إغلاق الإشعار"
+                className="p-1 rounded-lg hover:bg-emerald-500/15"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           {children}
         </main>
       </div>

@@ -157,6 +157,8 @@ export interface UniFlowBackup {
   study_sessions: StudySession[];
   course_grades?: CourseGrade[];
   weekly_schedule?: WeeklyScheduleItem[];
+  announcements?: Announcement[];
+  exams?: Exam[];
   ai_conversations?: AiConversation[];
   ai_messages?: AiMessage[];
 }
@@ -195,4 +197,47 @@ export interface AiMessage {
   content: string;
   attachments?: NoteAttachment[];
   created_at: string;
+}
+
+export type AnnouncementPriority = "normal" | "important" | "urgent";
+
+export interface Announcement {
+  id: string;
+  title: string;
+  content: string;
+  priority: AnnouncementPriority;
+  target_group: ScheduleGroup;
+  course_id?: string | null;
+  is_pinned: boolean;
+  expires_at?: string | null;
+  created_by?: string | null;
+  created_at: string;
+  updated_at?: string;
+}
+
+export type ExamType = "midterm" | "practical" | "quiz" | "final";
+
+export interface Exam {
+  id: string;
+  course_id: string;
+  title: string;
+  exam_type: ExamType;
+  exam_date: string;
+  location: string;
+  target_group: ScheduleGroup;
+  notes: string;
+  created_at: string;
+  updated_at?: string;
+}
+
+export type OfflineSyncEntity = "note" | "assignment";
+export type OfflineSyncAction = "create" | "update" | "delete";
+
+export interface OfflineSyncQueueItem {
+  id: string;
+  entity: OfflineSyncEntity;
+  action: OfflineSyncAction;
+  recordId: string;
+  payload: Record<string, unknown>;
+  createdAt: string;
 }

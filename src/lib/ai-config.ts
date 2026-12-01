@@ -13,12 +13,10 @@ export const AI_PROVIDER_META: Record<
 > = {
   gemini: {
     label: "Gemini API",
-    defaultModel: "gemini-4-hydrogen",
+    defaultModel: "gemini-2.5-flash",
     suggestedModels: [
-      "gemini-4-hydrogen",
-      "gemini-4-carbon",
-      "gemini-4-neon",
-      "gemini-3.5-flash-lite",
+      "gemini-2.5-flash",
+      "gemini-2.5-pro",
     ],
     placeholderKey: "AIzaSy...",
   },
@@ -48,16 +46,16 @@ export function normalizeGeminiModel(model?: string | null): string {
   const clean = (model || "").trim();
   if (!clean) return AI_PROVIDER_META.gemini.defaultModel;
   const lower = clean.toLowerCase();
-  // ترقية النماذج القديمة المتوقفة تلقائياً إلى عائلة Gemini 4 الحالية
-  if (lower.includes("pro") && (lower.includes("2.5") || lower.includes("2.0") || lower.includes("1.5"))) {
-    return "gemini-4-carbon";
+  if (lower === "gemini-4-carbon" || lower === "gemini-4-pro") {
+    return "gemini-2.5-pro";
   }
   if (
-    lower.includes("gemini-2.5") ||
-    lower.includes("gemini-2.0") ||
-    lower.includes("gemini-1.5")
+    lower === "gemini-4-hydrogen" ||
+    lower === "gemini-4-neon" ||
+    lower === "gemini-4-argon" ||
+    lower === "gemini-3.5-flash-lite"
   ) {
-    return "gemini-4-hydrogen";
+    return "gemini-2.5-flash";
   }
   return clean;
 }

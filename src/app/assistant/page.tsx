@@ -8,6 +8,7 @@ import {
   Bot,
   Check,
   CheckCircle2,
+  CloudOff,
   Copy,
   ExternalLink,
   FileAudio,
@@ -87,6 +88,9 @@ function AssistantWorkspace() {
     aiSettings,
     aiConversations,
     aiMessages,
+    isOfflineActive,
+    manualOfflineMode,
+    toggleManualOfflineMode,
     uploadNoteMedia,
     createAiConversation,
     updateAiConversation,
@@ -590,6 +594,26 @@ function AssistantWorkspace() {
         </div>
       </div>
 
+      {isOfflineActive && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-700 dark:text-amber-300">
+          <div className="flex items-center gap-2">
+            <CloudOff className="w-4 h-4 shrink-0" />
+            <span>
+              المساعد الذكي يتطلب اتصالاً بالإنترنت لإرسال الرسائل إلى Gemini. يمكنك تصفح محادثاتك وملاحظاتك المحفوظة محلياً الآن.
+            </span>
+          </div>
+          {manualOfflineMode && (
+            <button
+              type="button"
+              onClick={() => void toggleManualOfflineMode(false)}
+              className="rounded-lg bg-amber-500 hover:bg-amber-600 px-3 py-1.5 text-[11px] font-bold text-white shrink-0"
+            >
+              إيقاف وضع بدون إنترنت
+            </button>
+          )}
+        </div>
+      )}
+
       {geminiToast && (
         <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -668,9 +692,8 @@ function AssistantWorkspace() {
                 aria-label="اختيار نموذج Gemini"
                 className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs font-medium outline-none"
               >
-                <option value="gemini-4-hydrogen">Gemini Flash (الوسائط والسرعة)</option>
-                <option value="gemini-4-carbon">Gemini Pro (التحليل العميق)</option>
-                <option value="gemini-4-neon">Gemini Neon</option>
+                <option value="gemini-2.5-flash">Gemini 2.5 Flash (الوسائط والسرعة)</option>
+                <option value="gemini-2.5-pro">Gemini 2.5 Pro (التحليل العميق)</option>
               </select>
             )}
           </div>
@@ -855,7 +878,11 @@ function AssistantWorkspace() {
               />
               <button
                 type="submit"
-                disabled={isSending || (!promptInput.trim() && pendingMedia.length === 0)}
+                disabled={
+                  isOfflineActive ||
+                  isSending ||
+                  (!promptInput.trim() && pendingMedia.length === 0)
+                }
                 aria-label="إرسال"
                 className="h-11 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
               >
