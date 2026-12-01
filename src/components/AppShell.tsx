@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Award,
   BookOpen,
+  Bot,
   CalendarClock,
   CalendarDays,
   CheckSquare,
@@ -32,6 +33,7 @@ const NAV_ITEMS = [
   { href: "/schedule", label: "الجدول", fullLabel: "الجدول الأسبوعي", icon: CalendarDays },
   { href: "/resources", label: "المراجع", fullLabel: "مكتبة المراجع", icon: FolderOpen },
   { href: "/grades", label: "الدرجات", fullLabel: "الدرجات والمعدل", icon: Award },
+  { href: "/assistant", label: "المساعد", fullLabel: "المساعد الذكي", icon: Bot },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -307,7 +309,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
-              <span className="text-[9px] font-semibold truncate max-w-full leading-tight">
+              <span className="text-[8.5px] font-semibold truncate max-w-full leading-tight">
                 {item.label}
               </span>
             </Link>

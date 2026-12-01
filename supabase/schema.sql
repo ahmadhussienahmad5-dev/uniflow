@@ -242,9 +242,13 @@ create table if not exists public.lectures (
   end_time time not null,
   location text not null default '',
   lecture_type text not null default 'lecture' check (lecture_type in ('lecture', 'section', 'lab', 'online')),
+  attachments jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.lectures
+  add column if not exists attachments jsonb not null default '[]'::jsonb;
 
 create index if not exists idx_lectures_user_day on public.lectures(user_id, day_of_week, start_time);
 create index if not exists idx_lectures_course_id on public.lectures(course_id);
@@ -390,9 +394,13 @@ create table if not exists public.notes (
   lecture_id uuid references public.lectures(id) on delete set null,
   title text not null,
   content text not null default '',
+  attachments jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.notes
+  add column if not exists attachments jsonb not null default '[]'::jsonb;
 
 create index if not exists idx_notes_user_id on public.notes(user_id);
 create index if not exists idx_notes_course_id on public.notes(course_id);
@@ -676,4 +684,145 @@ create policy "resources_bucket_delete_own"
       (storage.foldername(name))[1] = auth.uid()::text
       or public.is_admin()
     )
+  );
+
+-- =============================================================================
+-- 12. جداول محادثات المساعد الذكي (ai_conversations & ai_messages)
+-- =============================================================================
+create table if not exists public.ai_conversations (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  course_id uuid references public.courses(id) on delete set null,
+  note_id uuid references public.notes(id) on delete set null,
+  title text not null default 'محادثة جديدة',
+  model text not null default 'gemini-4-hydrogen',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_ai_conversations_user_updated
+  on public.ai_conversations(user_id, updated_at desc);
+
+drop trigger if exists set_ai_conversations_updated_at on public.ai_conversations;
+create trigger set_ai_conversations_updated_at
+  before update on public.ai_conversations
+  for each row execute function public.handle_updated_at();
+
+alter table public.ai_conversations enable row level security;
+
+drop policy if exists "ai_conversations_select_own" on public.ai_conversations;
+create policy "ai_conversations_select_own" on public.ai_conversations
+  for select using (auth.uid() = user_id);
+
+drop policy if exists "ai_conversations_insert_own" on public.ai_conversations;
+create policy "ai_conversations_insert_own" on public.ai_conversations
+  for insert with check (auth.uid() = user_id);
+
+drop policy if exists "ai_conversations_update_own" on public.ai_conversations;
+create policy "ai_conversations_update_own" on public.ai_conversations
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "ai_conversations_delete_own" on public.ai_conversations;
+create policy "ai_conversations_delete_own" on public.ai_conversations
+  for delete using (auth.uid() = user_id);
+
+create table if not exists public.ai_messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.ai_conversations(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  role text not null check (role in ('user', 'assistant')),
+  content text not null default '',
+  attachments jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_ai_messages_conv_created
+  on public.ai_messages(conversation_id, created_at asc);
+
+alter table public.ai_messages enable row level security;
+
+drop policy if exists "ai_messages_select_own" on public.ai_messages;
+create policy "ai_messages_select_own" on public.ai_messages
+  for select using (auth.uid() = user_id);
+
+drop policy if exists "ai_messages_insert_own" on public.ai_messages;
+create policy "ai_messages_insert_own" on public.ai_messages
+  for insert with check (
+    auth.uid() = user_id
+    and exists (
+      select 1 from public.ai_conversations c
+      where c.id = conversation_id and c.user_id = auth.uid()
+    )
+  );
+
+drop policy if exists "ai_messages_delete_own" on public.ai_messages;
+create policy "ai_messages_delete_own" on public.ai_messages
+  for delete using (auth.uid() = user_id);
+
+-- =============================================================================
+-- 13. إعداد حاوية تخزين وسائط الملاحظات (notes-media) الخاصة بكل طالب
+-- =============================================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'notes-media',
+  'notes-media',
+  false,
+  26214400,
+  array[
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+    'audio/webm',
+    'audio/mp4',
+    'audio/mpeg',
+    'audio/wav',
+    'audio/ogg',
+    'audio/x-m4a',
+    'audio/aac'
+  ]
+)
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "notes_media_select_own" on storage.objects;
+create policy "notes_media_select_own"
+  on storage.objects for select
+  to authenticated
+  using (
+    bucket_id = 'notes-media'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "notes_media_insert_own" on storage.objects;
+create policy "notes_media_insert_own"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'notes-media'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "notes_media_update_own" on storage.objects;
+create policy "notes_media_update_own"
+  on storage.objects for update
+  to authenticated
+  using (
+    bucket_id = 'notes-media'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  )
+  with check (
+    bucket_id = 'notes-media'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "notes_media_delete_own" on storage.objects;
+create policy "notes_media_delete_own"
+  on storage.objects for delete
+  to authenticated
+  using (
+    bucket_id = 'notes-media'
+    and (storage.foldername(name))[1] = auth.uid()::text
   );

@@ -1,23 +1,46 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
+  Bot,
   CalendarClock,
   CalendarPlus,
+  Camera,
+  CheckCircle2,
   Code2,
   Edit3,
+  ExternalLink,
   Eye,
+  FileAudio,
   FileText,
+  ImagePlus,
+  Loader2,
   MapPin,
+  Mic,
+  Pause,
   PenLine,
+  Play,
   Plus,
   Sigma,
+  Square,
   Trash2,
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
+import { OfficialTimetableCard } from "@/components/OfficialTimetableCard";
+import { NoteMediaAttachments } from "@/components/NoteMediaAttachments";
 import { exportLecturesToIcs } from "@/lib/ics-export";
+import {
+  buildNoteGeminiPrompt,
+  openInGeminiWithPrompt,
+} from "@/lib/gemini-connect";
+import {
+  compressImageFile,
+  formatDurationSeconds,
+} from "@/lib/media-utils";
+import type { OfficialTimetableSlot } from "@/lib/official-timetable";
 import {
   ARABIC_DAYS,
   formatTime12Ar,
@@ -25,10 +48,18 @@ import {
   LECTURE_TYPE_LABELS,
   timeToMinutes,
 } from "@/lib/utils";
-import type { Lecture, LectureType, Note } from "@/types/uniflow";
+import type {
+  Course,
+  Lecture,
+  LectureType,
+  Note,
+  NoteAttachment,
+} from "@/types/uniflow";
 
 export default function LecturesAndNotesPage() {
+  const router = useRouter();
   const {
+    studentGroup,
     courses,
     lectures,
     notes,
@@ -38,9 +69,16 @@ export default function LecturesAndNotesPage() {
     addNote,
     updateNote,
     deleteNote,
+    uploadNoteMedia,
+    deleteNoteMedia,
   } = useUniFlow();
 
   const [activeTab, setActiveTab] = useState<"schedule" | "notes">("schedule");
+  const [selectedOfficialSlot, setSelectedOfficialSlot] =
+    useState<OfficialTimetableSlot | null>(null);
+  const [selectedOfficialCourseId, setSelectedOfficialCourseId] = useState<
+    string | null
+  >(null);
 
   // --- حالة المحاضرات ---
   const [lectureModalOpen, setLectureModalOpen] = useState(false);
@@ -53,18 +91,41 @@ export default function LecturesAndNotesPage() {
   const [lecLocation, setLecLocation] = useState("");
   const [lecType, setLecType] = useState<LectureType>("lecture");
 
-  // --- حالة الملاحظات الذكية ---
+  // --- حالة الملاحظات الذكية والوسائط ---
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
   const [noteTitle, setNoteTitle] = useState("");
   const [noteCourseId, setNoteCourseId] = useState("");
   const [noteLectureId, setNoteLectureId] = useState("");
   const [noteContent, setNoteContent] = useState("");
+  const [noteAttachments, setNoteAttachments] = useState<NoteAttachment[]>([]);
   const [editorView, setEditorView] = useState<"split" | "edit" | "preview">(
     "split"
   );
   const [noteSavedMsg, setNoteSavedMsg] = useState<string | null>(null);
+  const [mediaErrorMsg, setMediaErrorMsg] = useState<string | null>(null);
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
+  const [geminiToast, setGeminiToast] = useState<string | null>(null);
   const [filterNoteCourse, setFilterNoteCourse] = useState("all");
   const [icsFeedback, setIcsFeedback] = useState<string | null>(null);
+
+  // --- حالة التسجيل الصوتي المباشر ---
+  const [recState, setRecState] = useState<"idle" | "recording" | "paused">("idle");
+  const [recSeconds, setRecSeconds] = useState(0);
+  const [pendingAudio, setPendingAudio] = useState<{
+    blob: Blob;
+    previewUrl: string;
+    duration: number;
+    mimeType: string;
+  } | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<BlobPart[]>([]);
+  const recTimerRef = useRef<number | null>(null);
+  const recSecondsRef = useRef<number>(0);
+
+  const imageUploadInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const audioUploadInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleExportLecturesIcs = () => {
     const ok = exportLecturesToIcs(lectures, courses);
@@ -88,16 +149,294 @@ export default function LecturesAndNotesPage() {
     setNoteCourseId(note.course_id);
     setNoteLectureId(note.lecture_id ?? "");
     setNoteContent(note.content);
+    setNoteAttachments(Array.isArray(note.attachments) ? note.attachments : []);
+    setMediaErrorMsg(null);
   }, []);
 
-  const startNewNote = () => {
-    setSelectedNoteId(null);
-    setNoteTitle("");
-    setNoteCourseId(courses[0]?.id ?? "");
-    setNoteLectureId("");
-    setNoteContent(
-      `# عنوان الملاحظة\n\nاكتب ملخصك هنا، مع دعم المعادلات الرياضية:\n\n$$E = mc^2$$\n\n\`\`\`python\ndef solve(n):\n    return n * (n + 1) // 2\n\`\`\``
-    );
+  const startNewNote = React.useCallback(
+    (prefillCourseId?: string, prefillTitle?: string) => {
+      setSelectedNoteId(null);
+      setNoteTitle(prefillTitle ?? "");
+      setNoteCourseId(prefillCourseId || courses[0]?.id || "");
+      setNoteLectureId("");
+      setNoteAttachments([]);
+      setMediaErrorMsg(null);
+      setNoteContent(
+        `# ${prefillTitle || "عنوان الملاحظة"}\n\nاكتب ملخصك هنا، مع دعم المعادلات الرياضية:\n\n$$E = mc^2$$\n\n\`\`\`python\ndef solve(n):\n    return n * (n + 1) // 2\n\`\`\``
+      );
+    },
+    [courses]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (recTimerRef.current) window.clearInterval(recTimerRef.current);
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+      }
+      if (pendingAudio?.previewUrl) {
+        URL.revokeObjectURL(pendingAudio.previewUrl);
+      }
+    };
+  }, [pendingAudio?.previewUrl]);
+
+  const stopRecordingTimer = () => {
+    if (recTimerRef.current) {
+      window.clearInterval(recTimerRef.current);
+      recTimerRef.current = null;
+    }
+  };
+
+  const startRecordingTimer = () => {
+    stopRecordingTimer();
+    recTimerRef.current = window.setInterval(() => {
+      recSecondsRef.current += 1;
+      setRecSeconds(recSecondsRef.current);
+    }, 1000);
+  };
+
+  const handleStartRecording = async () => {
+    setMediaErrorMsg(null);
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setMediaErrorMsg(
+        "المتصفح الحالي لا يدعم التسجيل الصوتي المباشر؛ يمكنك استخدام «رفع ملف صوتي»."
+      );
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      audioChunksRef.current = [];
+      recSecondsRef.current = 0;
+      setRecSeconds(0);
+
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          audioChunksRef.current.push(ev.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        stopRecordingTimer();
+        stream.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+        const mimeType = recorder.mimeType || "audio/webm";
+        const blob = new Blob(audioChunksRef.current, { type: mimeType });
+        if (blob.size > 0) {
+          const previewUrl = URL.createObjectURL(blob);
+          setPendingAudio({
+            blob,
+            previewUrl,
+            duration: Math.max(1, recSecondsRef.current),
+            mimeType,
+          });
+        }
+        setRecState("idle");
+      };
+
+      recorder.start(250);
+      setRecState("recording");
+      startRecordingTimer();
+    } catch {
+      setMediaErrorMsg(
+        "تعذّر الوصول إلى الميكروفون. تأكد من منح إذن الميكروفون في المتصفح."
+      );
+      setRecState("idle");
+    }
+  };
+
+  const handlePauseOrResumeRecording = () => {
+    const recorder = mediaRecorderRef.current;
+    if (!recorder) return;
+    if (recState === "recording") {
+      recorder.pause();
+      stopRecordingTimer();
+      setRecState("paused");
+    } else if (recState === "paused") {
+      recorder.resume();
+      startRecordingTimer();
+      setRecState("recording");
+    }
+  };
+
+  const handleStopRecording = () => {
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      recorder.stop();
+    }
+  };
+
+  const handleAttachRecordedAudio = async () => {
+    if (!pendingAudio) return;
+    setIsUploadingMedia(true);
+    setMediaErrorMsg(null);
+    try {
+      const stamp = new Date().toLocaleTimeString("ar-EG", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      const attachment = await uploadNoteMedia(pendingAudio.blob, {
+        type: "audio",
+        name: `تسجيل صوتي (${stamp}).webm`,
+        duration: pendingAudio.duration,
+        mimeType: pendingAudio.mimeType,
+      });
+      setNoteAttachments((prev) => [...prev, attachment]);
+      URL.revokeObjectURL(pendingAudio.previewUrl);
+      setPendingAudio(null);
+    } catch (err) {
+      setMediaErrorMsg(
+        err instanceof Error ? err.message : "فشل رفع التسجيل الصوتي."
+      );
+    } finally {
+      setIsUploadingMedia(false);
+    }
+  };
+
+  const handleDiscardPendingAudio = () => {
+    if (pendingAudio?.previewUrl) {
+      URL.revokeObjectURL(pendingAudio.previewUrl);
+    }
+    setPendingAudio(null);
+  };
+
+  const handleAudioFilesSelected = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (files.length === 0) return;
+    setIsUploadingMedia(true);
+    setMediaErrorMsg(null);
+    try {
+      const uploaded: NoteAttachment[] = [];
+      for (const file of files) {
+        const item = await uploadNoteMedia(file, {
+          type: "audio",
+          name: file.name,
+          mimeType: file.type || "audio/mpeg",
+        });
+        uploaded.push(item);
+      }
+      setNoteAttachments((prev) => [...prev, ...uploaded]);
+    } catch (err) {
+      setMediaErrorMsg(
+        err instanceof Error ? err.message : "فشل رفع الملف الصوتي."
+      );
+    } finally {
+      setIsUploadingMedia(false);
+    }
+  };
+
+  const handleImageFilesSelected = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (files.length === 0) return;
+    setIsUploadingMedia(true);
+    setMediaErrorMsg(null);
+    try {
+      const uploaded: NoteAttachment[] = [];
+      for (const file of files) {
+        const compressed = await compressImageFile(file);
+        const item = await uploadNoteMedia(compressed, {
+          type: "image",
+          name: compressed.name,
+          mimeType: compressed.type || "image/jpeg",
+        });
+        uploaded.push(item);
+      }
+      setNoteAttachments((prev) => [...prev, ...uploaded]);
+    } catch (err) {
+      setMediaErrorMsg(
+        err instanceof Error ? err.message : "فشل رفع الصورة أو ضغطها."
+      );
+    } finally {
+      setIsUploadingMedia(false);
+    }
+  };
+
+  const handleRemoveAttachment = async (attachmentId: string) => {
+    const target = noteAttachments.find((a) => a.id === attachmentId);
+    setNoteAttachments((prev) => prev.filter((a) => a.id !== attachmentId));
+    if (target?.path) {
+      await deleteNoteMedia(target.path);
+    }
+  };
+
+  const handleSelectOfficialSlot = (
+    slot: OfficialTimetableSlot | null,
+    matchedCourse?: Course
+  ) => {
+    setSelectedOfficialSlot(slot);
+    if (!slot) {
+      setSelectedOfficialCourseId(null);
+      setFilterNoteCourse("all");
+      return;
+    }
+    const courseId = matchedCourse?.id ?? null;
+    setSelectedOfficialCourseId(courseId);
+    if (courseId) {
+      setFilterNoteCourse(courseId);
+    }
+  };
+
+  const handleAddNoteForOfficialSlot = (
+    slot: OfficialTimetableSlot,
+    matchedCourse?: Course
+  ) => {
+    const courseId = matchedCourse?.id ?? courses[0]?.id ?? "";
+    setSelectedOfficialSlot(slot);
+    setSelectedOfficialCourseId(matchedCourse?.id ?? null);
+    setActiveTab("notes");
+    startNewNote(courseId, `ملاحظات: ${slot.displayLabel}`);
+  };
+
+  const handleAskAssistantAboutNote = async () => {
+    if (selectedNoteId) {
+      router.push(`/assistant?noteId=${encodeURIComponent(selectedNoteId)}`);
+      return;
+    }
+    if (effectiveNoteCourseId && noteTitle.trim()) {
+      const created = await addNote({
+        course_id: effectiveNoteCourseId,
+        lecture_id: noteLectureId || null,
+        title: noteTitle.trim(),
+        content: noteContent,
+        attachments: noteAttachments,
+      });
+      if (created) {
+        setSelectedNoteId(created.id);
+        router.push(`/assistant?noteId=${encodeURIComponent(created.id)}`);
+        return;
+      }
+    }
+    router.push("/assistant");
+  };
+
+  const handleOpenNoteInGemini = async () => {
+    const course = courseMap.get(effectiveNoteCourseId) ?? null;
+    const lecture = lectures.find((l) => l.id === noteLectureId) ?? null;
+    const prompt = buildNoteGeminiPrompt({
+      course,
+      lecture,
+      note: {
+        title: noteTitle.trim() || "ملاحظة بدون عنوان",
+        content: noteContent,
+      },
+    });
+    await openInGeminiWithPrompt(prompt);
+    setGeminiToast("تم نسخ المحتوى — الصقه مباشرة في Gemini");
+    window.setTimeout(() => setGeminiToast(null), 3500);
   };
 
   // فتح الملاحظة المطلوبة عند الانتقال من البحث الشامل (?note=...)
@@ -117,13 +456,24 @@ export default function LecturesAndNotesPage() {
   const effectiveNoteCourseId = noteCourseId || courses[0]?.id || "";
 
   const lecturesByDay = useMemo(() => {
+    const filtered = selectedOfficialSlot
+      ? lectures.filter((l) => {
+          if (selectedOfficialCourseId && l.course_id === selectedOfficialCourseId) {
+            return true;
+          }
+          return l.title
+            .toLowerCase()
+            .includes(selectedOfficialSlot.subject_name.toLowerCase());
+        })
+      : lectures;
+
     return ARABIC_DAYS.map((day) => ({
       ...day,
-      items: lectures
+      items: filtered
         .filter((l) => l.day_of_week === day.value)
         .sort((a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time)),
     }));
-  }, [lectures]);
+  }, [lectures, selectedOfficialCourseId, selectedOfficialSlot]);
 
   const openCreateLectureModal = (dayDefault = 0) => {
     setEditingLecture(null);
@@ -186,6 +536,7 @@ export default function LecturesAndNotesPage() {
         lecture_id: noteLectureId || null,
         title: noteTitle.trim(),
         content: noteContent,
+        attachments: noteAttachments,
       });
     } else {
       const created = await addNote({
@@ -193,10 +544,11 @@ export default function LecturesAndNotesPage() {
         lecture_id: noteLectureId || null,
         title: noteTitle.trim(),
         content: noteContent,
+        attachments: noteAttachments,
       });
       if (created) setSelectedNoteId(created.id);
     }
-    setNoteSavedMsg("تم حفظ الملاحظة بنجاح");
+    setNoteSavedMsg("تم حفظ الملاحظة والوسائط بنجاح");
     window.setTimeout(() => setNoteSavedMsg(null), 3000);
   };
 
@@ -284,7 +636,7 @@ export default function LecturesAndNotesPage() {
           ) : (
             <button
               type="button"
-              onClick={startNewNote}
+              onClick={() => startNewNote()}
               disabled={courses.length === 0}
               className="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5"
             >
@@ -295,9 +647,25 @@ export default function LecturesAndNotesPage() {
         </div>
       </div>
 
+      {/* الجدول الرسمي التفاعلي لطلاب تقنية المعلومات م1 */}
+      <OfficialTimetableCard
+        defaultGroup={studentGroup}
+        courses={courses}
+        selectedSlotId={selectedOfficialSlot?.id ?? null}
+        onSelectSlot={handleSelectOfficialSlot}
+        onAddNoteForSlot={handleAddNoteForOfficialSlot}
+      />
+
       {icsFeedback && (
         <div className="rounded-2xl border border-indigo-500/35 bg-indigo-500/10 px-4 py-3 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
           {icsFeedback}
+        </div>
+      )}
+
+      {geminiToast && (
+        <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{geminiToast}</span>
         </div>
       )}
 
@@ -547,6 +915,22 @@ export default function LecturesAndNotesPage() {
                         </button>
                       </div>
                       <p className="text-xs font-bold truncate">{note.title}</p>
+                      {Array.isArray(note.attachments) && note.attachments.length > 0 && (
+                        <div className="flex items-center gap-2 text-[10px] text-zinc-500 dark:text-zinc-400">
+                          {note.attachments.some((a) => a.type === "image") && (
+                            <span className="inline-flex items-center gap-1">
+                              <ImagePlus className="w-3 h-3 text-sky-400" />
+                              {note.attachments.filter((a) => a.type === "image").length} صور
+                            </span>
+                          )}
+                          {note.attachments.some((a) => a.type === "audio") && (
+                            <span className="inline-flex items-center gap-1">
+                              <Mic className="w-3 h-3 text-indigo-400" />
+                              {note.attachments.filter((a) => a.type === "audio").length} صوت
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })
@@ -621,6 +1005,97 @@ export default function LecturesAndNotesPage() {
                   <Sigma className="w-3.5 h-3.5 text-emerald-400" />
                   <span>معادلة LaTeX</span>
                 </button>
+
+                {/* أزرار الوسائط: الصوت والصور والكاميرا */}
+                {recState === "idle" ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleStartRecording()}
+                    className="px-2.5 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300 text-[11px] font-semibold flex items-center gap-1 hover:bg-rose-500/20"
+                  >
+                    <Mic className="w-3.5 h-3.5" />
+                    <span>تسجيل صوتي مباشر</span>
+                  </button>
+                ) : (
+                  <div className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-600 dark:text-rose-300">
+                    <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
+                    <span dir="ltr">{formatDurationSeconds(recSeconds)}</span>
+                    <button
+                      type="button"
+                      onClick={handlePauseOrResumeRecording}
+                      aria-label={recState === "recording" ? "إيقاف مؤقت" : "استئناف"}
+                      className="rounded p-0.5 hover:bg-rose-500/20"
+                    >
+                      {recState === "recording" ? (
+                        <Pause className="w-3.5 h-3.5" />
+                      ) : (
+                        <Play className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleStopRecording}
+                      aria-label="إيقاف التسجيل"
+                      className="rounded p-0.5 hover:bg-rose-500/20"
+                    >
+                      <Square className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => audioUploadInputRef.current?.click()}
+                  disabled={isUploadingMedia}
+                  className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold flex items-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50"
+                >
+                  <FileAudio className="w-3.5 h-3.5 text-amber-400" />
+                  <span>رفع ملف صوتي</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  disabled={isUploadingMedia}
+                  className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold flex items-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50"
+                >
+                  <Camera className="w-3.5 h-3.5 text-sky-400" />
+                  <span>التقاط صورة</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => imageUploadInputRef.current?.click()}
+                  disabled={isUploadingMedia}
+                  className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold flex items-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50"
+                >
+                  <ImagePlus className="w-3.5 h-3.5 text-violet-400" />
+                  <span>رفع صور</span>
+                </button>
+
+                <input
+                  ref={audioUploadInputRef}
+                  type="file"
+                  accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm"
+                  onChange={handleAudioFilesSelected}
+                  className="hidden"
+                />
+                <input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleImageFilesSelected}
+                  className="hidden"
+                />
+                <input
+                  ref={imageUploadInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleImageFilesSelected}
+                  className="hidden"
+                />
               </div>
 
               <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
@@ -662,6 +1137,63 @@ export default function LecturesAndNotesPage() {
               </div>
             </div>
 
+            {/* معاينة التسجيل الصوتي قبل الإرفاق + حالة الرفع + المرفقات */}
+            {pendingAudio && (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-indigo-500/35 bg-indigo-500/10 p-3">
+                <span className="text-xs font-bold text-indigo-600 dark:text-indigo-200">
+                  معاينة التسجيل ({formatDurationSeconds(pendingAudio.duration)}):
+                </span>
+                <audio
+                  controls
+                  src={pendingAudio.previewUrl}
+                  className="h-9 flex-1 min-w-[180px]"
+                />
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleAttachRecordedAudio()}
+                    disabled={isUploadingMedia}
+                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1"
+                  >
+                    {isUploadingMedia && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>إرفاق بالملاحظة</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDiscardPendingAudio}
+                    className="px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 text-xs text-zinc-600 dark:text-zinc-300"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {isUploadingMedia && (
+              <div className="flex items-center gap-2 text-xs text-indigo-400 font-medium">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>جاري معالجة ورفع الوسائط بأمان...</span>
+              </div>
+            )}
+
+            {mediaErrorMsg && (
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-500">
+                {mediaErrorMsg}
+              </div>
+            )}
+
+            {noteAttachments.length > 0 && (
+              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 bg-zinc-50/50 dark:bg-zinc-950/40 space-y-2">
+                <div className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                  المرفقات والوسائط ({noteAttachments.length})
+                </div>
+                <NoteMediaAttachments
+                  attachments={noteAttachments}
+                  onRemove={(id) => void handleRemoveAttachment(id)}
+                />
+              </div>
+            )}
+
             {/* مساحة المحرر والمعاينة */}
             <div
               className={`grid gap-4 ${
@@ -685,10 +1217,28 @@ export default function LecturesAndNotesPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <span className="text-xs text-emerald-500 font-semibold">
-                {noteSavedMsg ?? ""}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleAskAssistantAboutNote()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3 py-2 text-xs font-semibold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20"
+                >
+                  <Bot className="w-4 h-4" />
+                  <span>اسأل المساعد الذكي عن هذه الملاحظة</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleOpenNoteInGemini()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500/35 bg-violet-500/10 px-3 py-2 text-xs font-semibold text-violet-600 dark:text-violet-300 hover:bg-violet-500/20"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>فتح في تطبيق Gemini</span>
+                </button>
+                <span className="text-xs text-emerald-500 font-semibold">
+                  {noteSavedMsg ?? ""}
+                </span>
+              </div>
               <button
                 type="submit"
                 className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors"

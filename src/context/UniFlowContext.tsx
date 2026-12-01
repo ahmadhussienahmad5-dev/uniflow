@@ -25,8 +25,11 @@ import {
   scheduleSignature,
 } from "@/lib/group-a-schedule";
 import { SEMESTER_8_COURSES } from "@/lib/semester-courses";
+import { blobToDataUrl } from "@/lib/media-utils";
 import { generateId, resolveEffectiveStatus } from "@/lib/utils";
 import type {
+  AiConversation,
+  AiMessage,
   AiProvider,
   AiSettings,
   Assignment,
@@ -34,6 +37,7 @@ import type {
   CourseGrade,
   Lecture,
   Note,
+  NoteAttachment,
   Profile,
   Resource,
   StudentGroup,
@@ -56,6 +60,8 @@ interface DemoStoreState {
   study_sessions: StudySession[];
   course_grades?: CourseGrade[];
   weekly_schedule?: WeeklyScheduleItem[];
+  ai_conversations?: AiConversation[];
+  ai_messages?: AiMessage[];
   demo_profile?: Profile;
   demo_profiles?: Profile[];
 }
@@ -81,6 +87,8 @@ interface UniFlowContextValue {
   studySessions: StudySession[];
   courseGrades: CourseGrade[];
   weeklySchedule: WeeklyScheduleItem[];
+  aiConversations: AiConversation[];
+  aiMessages: AiMessage[];
   aiSettings: AiSettings;
   refreshAll: () => Promise<void>;
   addCourse: (input: Omit<Course, "id" | "created_at" | "user_id">) => Promise<Course | null>;
@@ -117,6 +125,26 @@ interface UniFlowContextValue {
   ) => Promise<Note | null>;
   updateNote: (id: string, updates: Partial<Note>) => Promise<void>;
   deleteNote: (id: string) => Promise<void>;
+  uploadNoteMedia: (
+    file: File | Blob,
+    meta: { type: "image" | "audio"; name: string; duration?: number; mimeType?: string }
+  ) => Promise<NoteAttachment>;
+  getNoteMediaUrl: (attachment: NoteAttachment) => Promise<string | null>;
+  deleteNoteMedia: (path: string) => Promise<void>;
+  createAiConversation: (input?: {
+    title?: string;
+    course_id?: string | null;
+    note_id?: string | null;
+    model?: string;
+  }) => Promise<AiConversation>;
+  updateAiConversation: (id: string, updates: Partial<AiConversation>) => Promise<void>;
+  deleteAiConversation: (id: string) => Promise<void>;
+  appendAiMessage: (input: {
+    conversation_id: string;
+    role: "user" | "assistant";
+    content: string;
+    attachments?: NoteAttachment[];
+  }) => Promise<AiMessage>;
   addStudySession: (
     input: Omit<StudySession, "id" | "created_at" | "user_id">
   ) => Promise<StudySession | null>;
@@ -186,6 +214,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
   const [studySessions, setStudySessions] = useState<StudySession[]>([]);
   const [courseGrades, setCourseGrades] = useState<CourseGrade[]>([]);
   const [weeklySchedule, setWeeklySchedule] = useState<WeeklyScheduleItem[]>([]);
+  const [aiConversations, setAiConversations] = useState<AiConversation[]>([]);
+  const [aiMessages, setAiMessages] = useState<AiMessage[]>([]);
   const [aiSettings, setAiSettings] = useState<AiSettings>(() =>
     getDefaultAiSettings()
   );
@@ -301,10 +331,20 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           setUserProfile(activeProfile);
           setAllProfiles(profilesList);
           setCourses(parsed.courses ?? []);
-          setLectures(parsed.lectures ?? []);
+          setLectures(
+            (parsed.lectures ?? []).map((l) => ({
+              ...l,
+              attachments: Array.isArray(l.attachments) ? l.attachments : [],
+            }))
+          );
           setAssignments(normalized);
           setResources(parsed.resources ?? []);
-          setNotes(parsed.notes ?? []);
+          setNotes(
+            (parsed.notes ?? []).map((n) => ({
+              ...n,
+              attachments: Array.isArray(n.attachments) ? n.attachments : [],
+            }))
+          );
           setStudySessions(parsed.study_sessions ?? []);
           setCourseGrades(parsed.course_grades ?? []);
           setWeeklySchedule(
@@ -313,6 +353,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
               group_name: w.group_name || "all",
             }))
           );
+          setAiConversations(parsed.ai_conversations ?? []);
+          setAiMessages(parsed.ai_messages ?? []);
           if (changedIds.length > 0 || !parsed.demo_profile) {
             saveDemoStore({
               ...parsed,
@@ -336,10 +378,14 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           setStudySessions(sample.study_sessions);
           setCourseGrades(sample.course_grades);
           setWeeklySchedule([]);
+          setAiConversations([]);
+          setAiMessages([]);
           saveDemoStore({
             ...sample,
             assignments: normalized,
             weekly_schedule: [],
+            ai_conversations: [],
+            ai_messages: [],
             demo_profile: defaultAdminProfile,
             demo_profiles: defaultDemoProfiles,
           });
@@ -418,6 +464,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         weeklyRes,
         aiRes,
         allProfilesRes,
+        aiConvsRes,
+        aiMsgsRes,
       ] = await Promise.all([
         supabase.from("courses").select("*").order("created_at", { ascending: true }),
         supabase.from("lectures").select("*").order("day_of_week").order("start_time"),
@@ -444,12 +492,25 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
               .select("*")
               .order("created_at", { ascending: false })
           : Promise.resolve({ data: [] }),
+        supabase
+          .from("ai_conversations")
+          .select("*")
+          .order("updated_at", { ascending: false }),
+        supabase
+          .from("ai_messages")
+          .select("*")
+          .order("created_at", { ascending: true }),
       ]);
 
       setAllProfiles((allProfilesRes.data as Profile[]) ?? []);
 
       setCourses((coursesRes.data as Course[]) ?? []);
-      setLectures((lecturesRes.data as Lecture[]) ?? []);
+      setLectures(
+        ((lecturesRes.data as Lecture[]) ?? []).map((l) => ({
+          ...l,
+          attachments: Array.isArray(l.attachments) ? l.attachments : [],
+        }))
+      );
 
       const loadedAssignments = (assignmentsRes.data as Assignment[]) ?? [];
       const { normalized, changedIds } = normalizeAssignmentsOverdue(loadedAssignments);
@@ -463,13 +524,25 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       }
 
       setResources((resourcesRes.data as Resource[]) ?? []);
-      setNotes((notesRes.data as Note[]) ?? []);
+      setNotes(
+        ((notesRes.data as Note[]) ?? []).map((n) => ({
+          ...n,
+          attachments: Array.isArray(n.attachments) ? n.attachments : [],
+        }))
+      );
       setStudySessions((sessionsRes.data as StudySession[]) ?? []);
       setCourseGrades((gradesRes.data as CourseGrade[]) ?? []);
       setWeeklySchedule(
         ((weeklyRes.data as WeeklyScheduleItem[]) ?? []).map((w) => ({
           ...w,
           group_name: w.group_name || "all",
+        }))
+      );
+      setAiConversations((aiConvsRes.data as AiConversation[]) ?? []);
+      setAiMessages(
+        ((aiMsgsRes.data as AiMessage[]) ?? []).map((m) => ({
+          ...m,
+          attachments: Array.isArray(m.attachments) ? m.attachments : [],
         }))
       );
 
@@ -1038,6 +1111,261 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     [persistDemoPatch, supabase, supabaseReady]
   );
 
+  // --- وسائط الملاحظات (الصور والتسجيلات الصوتية) ---
+  const uploadNoteMedia = useCallback(
+    async (
+      file: File | Blob,
+      meta: { type: "image" | "audio"; name: string; duration?: number; mimeType?: string }
+    ): Promise<NoteAttachment> => {
+      const id = generateId();
+      const resolvedMime =
+        meta.mimeType ||
+        file.type ||
+        (meta.type === "audio" ? "audio/webm" : "image/jpeg");
+      const rawExt =
+        meta.name.split(".").pop()?.toLowerCase() ||
+        resolvedMime.split("/").pop()?.split(";")[0] ||
+        (meta.type === "audio" ? "webm" : "jpg");
+      const cleanExt = rawExt.replace(/[^a-z0-9]/g, "") || "bin";
+
+      if (supabaseReady && supabase && userId) {
+        const filePath = `${userId}/${meta.type}/${id}.${cleanExt}`;
+        const { error: uploadError } = await supabase.storage
+          .from("notes-media")
+          .upload(filePath, file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: resolvedMime,
+          });
+        if (uploadError) throw uploadError;
+
+        return {
+          id,
+          type: meta.type,
+          path: filePath,
+          name: meta.name,
+          mime_type: resolvedMime,
+          duration: meta.duration,
+          size: file.size,
+        };
+      }
+
+      let localUrl = "";
+      try {
+        if (file.size <= 3_500_000) {
+          localUrl = await blobToDataUrl(file);
+        } else {
+          localUrl = URL.createObjectURL(file);
+        }
+      } catch {
+        localUrl = URL.createObjectURL(file);
+      }
+
+      return {
+        id,
+        type: meta.type,
+        path: `demo-${meta.type}/${id}.${cleanExt}`,
+        name: meta.name,
+        mime_type: resolvedMime,
+        duration: meta.duration,
+        size: file.size,
+        local_url: localUrl,
+      };
+    },
+    [supabase, supabaseReady, userId]
+  );
+
+  const getNoteMediaUrl = useCallback(
+    async (attachment: NoteAttachment): Promise<string | null> => {
+      if (attachment.local_url) return attachment.local_url;
+      if (supabaseReady && supabase && attachment.path) {
+        const { data, error } = await supabase.storage
+          .from("notes-media")
+          .createSignedUrl(attachment.path, 3600);
+        if (error) return null;
+        return data.signedUrl;
+      }
+      return null;
+    },
+    [supabase, supabaseReady]
+  );
+
+  const deleteNoteMedia = useCallback(
+    async (path: string) => {
+      if (
+        supabaseReady &&
+        supabase &&
+        path &&
+        !path.startsWith("demo-") &&
+        !path.startsWith("data:")
+      ) {
+        await supabase.storage.from("notes-media").remove([path]);
+      }
+    },
+    [supabase, supabaseReady]
+  );
+
+  // --- محادثات ورسائل المساعد الذكي ---
+  const createAiConversation = useCallback(
+    async (input?: {
+      title?: string;
+      course_id?: string | null;
+      note_id?: string | null;
+      model?: string;
+    }): Promise<AiConversation> => {
+      const nowIso = new Date().toISOString();
+      const title = input?.title?.trim() || "محادثة جديدة";
+      const model = input?.model || aiSettings.model || "gemini-4-hydrogen";
+
+      if (supabaseReady && supabase && userId) {
+        const { data, error } = await supabase
+          .from("ai_conversations")
+          .insert({
+            user_id: userId,
+            title,
+            course_id: input?.course_id || null,
+            note_id: input?.note_id || null,
+            model,
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as AiConversation;
+        setAiConversations((prev) => [created, ...prev]);
+        return created;
+      }
+
+      const created: AiConversation = {
+        id: generateId(),
+        user_id: userId ?? "demo-student",
+        title,
+        course_id: input?.course_id || null,
+        note_id: input?.note_id || null,
+        model,
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+      setAiConversations((prev) => {
+        const next = [created, ...prev];
+        persistDemoPatch({ ai_conversations: next });
+        return next;
+      });
+      return created;
+    },
+    [aiSettings.model, persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
+  const updateAiConversation = useCallback(
+    async (id: string, updates: Partial<AiConversation>) => {
+      const nowIso = new Date().toISOString();
+      if (supabaseReady && supabase) {
+        const { data, error } = await supabase
+          .from("ai_conversations")
+          .update({ ...updates, updated_at: nowIso })
+          .eq("id", id)
+          .select()
+          .single();
+        if (error) throw error;
+        setAiConversations((prev) =>
+          prev.map((c) => (c.id === id ? (data as AiConversation) : c))
+        );
+        return;
+      }
+      setAiConversations((prev) => {
+        const next = prev.map((c) =>
+          c.id === id ? { ...c, ...updates, updated_at: nowIso } : c
+        );
+        persistDemoPatch({ ai_conversations: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  const deleteAiConversation = useCallback(
+    async (id: string) => {
+      if (supabaseReady && supabase) {
+        const { error } = await supabase
+          .from("ai_conversations")
+          .delete()
+          .eq("id", id);
+        if (error) throw error;
+      }
+      setAiConversations((prev) => {
+        const next = prev.filter((c) => c.id !== id);
+        if (!supabaseReady) persistDemoPatch({ ai_conversations: next });
+        return next;
+      });
+      setAiMessages((prev) => {
+        const next = prev.filter((m) => m.conversation_id !== id);
+        if (!supabaseReady) persistDemoPatch({ ai_messages: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  const appendAiMessage = useCallback(
+    async (input: {
+      conversation_id: string;
+      role: "user" | "assistant";
+      content: string;
+      attachments?: NoteAttachment[];
+    }): Promise<AiMessage> => {
+      const nowIso = new Date().toISOString();
+      if (supabaseReady && supabase && userId) {
+        const { data, error } = await supabase
+          .from("ai_messages")
+          .insert({
+            conversation_id: input.conversation_id,
+            user_id: userId,
+            role: input.role,
+            content: input.content,
+            attachments: input.attachments ?? [],
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        await supabase
+          .from("ai_conversations")
+          .update({ updated_at: nowIso })
+          .eq("id", input.conversation_id);
+        const created = data as AiMessage;
+        setAiMessages((prev) => [...prev, created]);
+        setAiConversations((prev) =>
+          prev.map((c) =>
+            c.id === input.conversation_id ? { ...c, updated_at: nowIso } : c
+          )
+        );
+        return created;
+      }
+
+      const created: AiMessage = {
+        id: generateId(),
+        conversation_id: input.conversation_id,
+        user_id: userId ?? "demo-student",
+        role: input.role,
+        content: input.content,
+        attachments: input.attachments ?? [],
+        created_at: nowIso,
+      };
+      setAiMessages((prev) => {
+        const next = [...prev, created];
+        persistDemoPatch({ ai_messages: next });
+        return next;
+      });
+      setAiConversations((prev) => {
+        const next = prev.map((c) =>
+          c.id === input.conversation_id ? { ...c, updated_at: nowIso } : c
+        );
+        persistDemoPatch({ ai_conversations: next });
+        return next;
+      });
+      return created;
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
   // --- جلسات المذاكرة (Pomodoro) ---
   const addStudySession = useCallback(
     async (input: Omit<StudySession, "id" | "created_at" | "user_id">) => {
@@ -1421,6 +1749,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       study_sessions: studySessions,
       course_grades: courseGrades,
       weekly_schedule: weeklySchedule,
+      ai_conversations: aiConversations,
+      ai_messages: aiMessages,
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], {
       type: "application/json",
@@ -1432,6 +1762,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     a.click();
     URL.revokeObjectURL(url);
   }, [
+    aiConversations,
+    aiMessages,
     assignments,
     courseGrades,
     courses,
@@ -1473,6 +1805,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     studySessions,
     courseGrades,
     weeklySchedule,
+    aiConversations,
+    aiMessages,
     aiSettings,
     refreshAll,
     addCourse,
@@ -1492,6 +1826,13 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     addNote,
     updateNote,
     deleteNote,
+    uploadNoteMedia,
+    getNoteMediaUrl,
+    deleteNoteMedia,
+    createAiConversation,
+    updateAiConversation,
+    deleteAiConversation,
+    appendAiMessage,
     addStudySession,
     upsertCourseGrade,
     addWeeklyScheduleItem,

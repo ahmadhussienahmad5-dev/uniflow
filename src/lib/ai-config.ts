@@ -14,7 +14,12 @@ export const AI_PROVIDER_META: Record<
   gemini: {
     label: "Gemini API",
     defaultModel: "gemini-4-hydrogen",
-    suggestedModels: ["gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-4-neon"],
+    suggestedModels: [
+      "gemini-4-hydrogen",
+      "gemini-4-carbon",
+      "gemini-4-neon",
+      "gemini-3.5-flash-lite",
+    ],
     placeholderKey: "AIzaSy...",
   },
   openrouter: {
@@ -39,6 +44,24 @@ export const AI_PROVIDER_META: Record<
   },
 };
 
+export function normalizeGeminiModel(model?: string | null): string {
+  const clean = (model || "").trim();
+  if (!clean) return AI_PROVIDER_META.gemini.defaultModel;
+  const lower = clean.toLowerCase();
+  // ترقية النماذج القديمة المتوقفة تلقائياً إلى عائلة Gemini 4 الحالية
+  if (lower.includes("pro") && (lower.includes("2.5") || lower.includes("2.0") || lower.includes("1.5"))) {
+    return "gemini-4-carbon";
+  }
+  if (
+    lower.includes("gemini-2.5") ||
+    lower.includes("gemini-2.0") ||
+    lower.includes("gemini-1.5")
+  ) {
+    return "gemini-4-hydrogen";
+  }
+  return clean;
+}
+
 export function getDefaultAiSettings(provider: AiProvider = "gemini"): AiSettings {
   return {
     provider,
@@ -59,13 +82,16 @@ export function loadAiSettings(): AiSettings {
       parsed.provider === "openrouter" || parsed.provider === "groq"
         ? parsed.provider
         : "gemini";
+    const resolvedModel =
+      typeof parsed.model === "string" && parsed.model.trim()
+        ? provider === "gemini"
+          ? normalizeGeminiModel(parsed.model)
+          : parsed.model.trim()
+        : AI_PROVIDER_META[provider].defaultModel;
     return {
       provider,
       apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey : "",
-      model:
-        typeof parsed.model === "string" && parsed.model.trim()
-          ? parsed.model.trim()
-          : AI_PROVIDER_META[provider].defaultModel,
+      model: resolvedModel,
     };
   } catch {
     return getDefaultAiSettings();

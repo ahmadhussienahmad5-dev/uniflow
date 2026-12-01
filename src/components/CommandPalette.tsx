@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   Award,
   BookOpen,
+  Bot,
   CalendarClock,
   CalendarDays,
   CheckSquare,
@@ -130,6 +131,14 @@ export function CommandPalette() {
         subtitle: "حساب المعدل ومحاكي الاختبار النهائي",
         href: "/grades",
         icon: <Award className="w-4 h-4 text-emerald-400" />,
+      },
+      {
+        id: "nav-assistant",
+        group: "انتقال سريع",
+        title: "المساعد الذكي الشخصي",
+        subtitle: "الدردشة مع Gemini وتحليل الصور والصوت",
+        href: "/assistant",
+        icon: <Bot className="w-4 h-4 text-indigo-400" />,
       },
       ...(isAdmin
         ? [

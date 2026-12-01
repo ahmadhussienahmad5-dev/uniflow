@@ -30,6 +30,17 @@ export interface Course {
   updated_at?: string;
 }
 
+export interface NoteAttachment {
+  id: string;
+  type: "image" | "audio";
+  path: string;
+  name: string;
+  mime_type: string;
+  duration?: number;
+  size?: number;
+  local_url?: string;
+}
+
 export interface Lecture {
   id: string;
   user_id?: string;
@@ -40,6 +51,7 @@ export interface Lecture {
   end_time: string;
   location: string;
   lecture_type: LectureType;
+  attachments?: NoteAttachment[];
   created_at: string;
   updated_at?: string;
 }
@@ -83,6 +95,7 @@ export interface Note {
   lecture_id?: string | null;
   title: string;
   content: string;
+  attachments?: NoteAttachment[];
   created_at: string;
   updated_at: string;
 }
@@ -144,6 +157,8 @@ export interface UniFlowBackup {
   study_sessions: StudySession[];
   course_grades?: CourseGrade[];
   weekly_schedule?: WeeklyScheduleItem[];
+  ai_conversations?: AiConversation[];
+  ai_messages?: AiMessage[];
 }
 
 export type AiProvider = "gemini" | "openrouter" | "groq";
@@ -159,4 +174,25 @@ export interface QuizQuestion {
   options: string[];
   correctIndex: number;
   explanation: string;
+}
+
+export interface AiConversation {
+  id: string;
+  user_id?: string;
+  course_id?: string | null;
+  note_id?: string | null;
+  title: string;
+  model: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AiMessage {
+  id: string;
+  conversation_id: string;
+  user_id?: string;
+  role: "user" | "assistant";
+  content: string;
+  attachments?: NoteAttachment[];
+  created_at: string;
 }

@@ -18,6 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import { GeminiConnectCard } from "@/components/GeminiConnectCard";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
   AI_PROVIDER_META,
@@ -531,6 +532,9 @@ export default function SettingsPage() {
           </div>
         </form>
       </div>
+
+      {/* بطاقة الربط المباشر مع Gemini */}
+      <GeminiConnectCard />
     </div>
   );
 }
