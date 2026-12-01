@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -27,7 +28,11 @@ import {
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
-import { CommandPalette } from "./CommandPalette";
+
+const CommandPalette = dynamic(
+  () => import("./CommandPalette").then((m) => m.CommandPalette),
+  { ssr: false }
+);
 
 const NAV_ITEMS = [
   { href: "/", label: "الرئيسية", fullLabel: "لوحة التحكم", icon: LayoutDashboard },

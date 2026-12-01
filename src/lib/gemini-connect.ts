@@ -1,4 +1,5 @@
 import type { Course, Lecture, Note } from "@/types/uniflow";
+import { openExternalUrl } from "@/lib/capacitor-native";
 
 export const GOOGLE_AI_STUDIO_KEY_URL = "https://aistudio.google.com/apikey";
 export const GEMINI_WEB_APP_URL = "https://gemini.google.com/app";
@@ -73,8 +74,6 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
 
 export async function openInGeminiWithPrompt(text: string): Promise<boolean> {
   const copied = await copyTextToClipboard(text);
-  if (typeof window !== "undefined") {
-    window.open(GEMINI_WEB_APP_URL, "_blank", "noopener,noreferrer");
-  }
+  await openExternalUrl(GEMINI_WEB_APP_URL);
   return copied;
 }

@@ -3,6 +3,7 @@ import { Cairo } from "next/font/google";
 import "./globals.css";
 import { UniFlowProvider } from "@/context/UniFlowContext";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
+import { CapacitorBridge } from "@/components/CapacitorBridge";
 import { AppShell } from "@/components/AppShell";
 
 const cairo = Cairo({
@@ -50,6 +51,7 @@ export default function RootLayout({
       <body className="min-h-screen antialiased bg-[#f8fafc] text-zinc-900 dark:bg-[#09090B] dark:text-zinc-100 selection:bg-indigo-500/30">
         <UniFlowProvider>
           <PwaRegistrar />
+          <CapacitorBridge />
           <AppShell>{children}</AppShell>
         </UniFlowProvider>
       </body>

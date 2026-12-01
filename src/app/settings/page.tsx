@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   Bot,
   CheckCircle2,
@@ -23,8 +24,17 @@ import {
   Wifi,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
-import { GeminiConnectCard } from "@/components/GeminiConnectCard";
 import { formatBytesArabic } from "@/lib/offline-db";
+
+const GeminiConnectCard = dynamic(
+  () =>
+    import("@/components/GeminiConnectCard").then((m) => m.GeminiConnectCard),
+  {
+    loading: () => (
+      <div className="h-60 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
   AI_PROVIDER_META,

@@ -14,6 +14,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import { resolveApiEndpoint } from "@/lib/capacitor-native";
 import {
   GOOGLE_AI_STUDIO_KEY_URL,
   buildNoteGeminiPrompt,
@@ -56,7 +57,7 @@ export function GeminiConnectCard({
     setIsTesting(true);
     setTestResult(null);
     try {
-      const res = await fetch("/api/assistant/test", {
+      const res = await fetch(resolveApiEndpoint("/api/assistant/test"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ apiKey: apiKey.trim(), model }),

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   BookOpen,
@@ -19,9 +20,28 @@ import {
   Users,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
-import { AdminAnnouncementsTab } from "@/components/AdminAnnouncementsTab";
-import { AdminExamsTab } from "@/components/AdminExamsTab";
 import { COURSE_COLORS } from "@/lib/utils";
+
+const AdminAnnouncementsTab = dynamic(
+  () =>
+    import("@/components/AdminAnnouncementsTab").then(
+      (m) => m.AdminAnnouncementsTab
+    ),
+  {
+    loading: () => (
+      <div className="h-64 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
+
+const AdminExamsTab = dynamic(
+  () => import("@/components/AdminExamsTab").then((m) => m.AdminExamsTab),
+  {
+    loading: () => (
+      <div className="h-64 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
 
 const PRIMARY_ADMIN_EMAIL = "ahmadhussienahmad5@gmail.com";
 

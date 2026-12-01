@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
@@ -27,9 +28,38 @@ import {
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
-import { MarkdownRenderer } from "@/components/MarkdownRenderer";
-import { GeminiConnectCard } from "@/components/GeminiConnectCard";
-import { NoteMediaAttachments } from "@/components/NoteMediaAttachments";
+import { resolveApiEndpoint } from "@/lib/capacitor-native";
+
+const MarkdownRenderer = dynamic(
+  () => import("@/components/MarkdownRenderer").then((m) => m.MarkdownRenderer),
+  {
+    loading: () => (
+      <div className="h-16 rounded-xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
+
+const GeminiConnectCard = dynamic(
+  () =>
+    import("@/components/GeminiConnectCard").then((m) => m.GeminiConnectCard),
+  {
+    loading: () => (
+      <div className="h-48 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
+
+const NoteMediaAttachments = dynamic(
+  () =>
+    import("@/components/NoteMediaAttachments").then(
+      (m) => m.NoteMediaAttachments
+    ),
+  {
+    loading: () => (
+      <div className="h-16 rounded-xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
 import {
   buildNoteGeminiPrompt,
   copyTextToClipboard,
@@ -423,7 +453,7 @@ function AssistantWorkspace() {
         ? `عنوان الملاحظة: ${selectedNote.title}\n${selectedNote.content}`
         : "";
 
-      const res = await fetch("/api/assistant/chat", {
+      const res = await fetch(resolveApiEndpoint("/api/assistant/chat"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -25,8 +26,21 @@ import {
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
-import { MarkdownRenderer } from "@/components/MarkdownRenderer";
-import { QuizModal } from "@/components/QuizModal";
+import { openExternalUrl, resolveApiEndpoint } from "@/lib/capacitor-native";
+
+const MarkdownRenderer = dynamic(
+  () => import("@/components/MarkdownRenderer").then((m) => m.MarkdownRenderer),
+  {
+    loading: () => (
+      <div className="h-28 rounded-xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
+
+const QuizModal = dynamic(
+  () => import("@/components/QuizModal").then((m) => m.QuizModal),
+  { ssr: false }
+);
 import { loadAiSettings } from "@/lib/ai-config";
 import { parseGoogleDriveUrl } from "@/lib/google-drive";
 import { formatFileSize, RESOURCE_CATEGORY_LABELS } from "@/lib/utils";
@@ -213,7 +227,7 @@ export default function ResourcesPage() {
     if (!url) return;
     if (resource.source_type === "link" || resource.source_type === "gdrive") {
       const parsed = parseGoogleDriveUrl(url);
-      window.open(parsed.downloadUrl || url, "_blank", "noopener,noreferrer");
+      await openExternalUrl(parsed.downloadUrl || url);
       return;
     }
     const a = document.createElement("a");
@@ -267,7 +281,7 @@ export default function ResourcesPage() {
         formData.append("pdfUrl", url);
       }
 
-      const res = await fetch("/api/resources/ai", {
+      const res = await fetch(resolveApiEndpoint("/api/resources/ai"), {
         method: "POST",
         body: formData,
       });

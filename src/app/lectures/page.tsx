@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Bot,
@@ -28,9 +29,39 @@ import {
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
-import { MarkdownRenderer } from "@/components/MarkdownRenderer";
-import { OfficialTimetableCard } from "@/components/OfficialTimetableCard";
-import { NoteMediaAttachments } from "@/components/NoteMediaAttachments";
+
+const MarkdownRenderer = dynamic(
+  () => import("@/components/MarkdownRenderer").then((m) => m.MarkdownRenderer),
+  {
+    loading: () => (
+      <div className="h-28 rounded-xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
+
+const OfficialTimetableCard = dynamic(
+  () =>
+    import("@/components/OfficialTimetableCard").then(
+      (m) => m.OfficialTimetableCard
+    ),
+  {
+    loading: () => (
+      <div className="h-44 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse mb-6" />
+    ),
+  }
+);
+
+const NoteMediaAttachments = dynamic(
+  () =>
+    import("@/components/NoteMediaAttachments").then(
+      (m) => m.NoteMediaAttachments
+    ),
+  {
+    loading: () => (
+      <div className="h-20 rounded-xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
 import { exportLecturesToIcs } from "@/lib/ics-export";
 import {
   buildNoteGeminiPrompt,

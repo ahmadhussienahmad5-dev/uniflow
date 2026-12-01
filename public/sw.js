@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "uniflow-pwa-";
-const SHELL_CACHE = `${CACHE_PREFIX}shell-v2`;
-const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-v2`;
+const SHELL_CACHE = `${CACHE_PREFIX}shell-v3`;
+const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-v3`;
 const NAVIGATE_FALLBACK = "/";
 
 const CORE_ROUTES = [
@@ -18,16 +18,29 @@ const CORE_ROUTES = [
 ];
 
 const CORE_ASSETS = [
+  "/",
   "/manifest.json",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon.svg",
 ];
 
-async function precacheAppShell() {
+async function precacheLightweightCore() {
   const shellCache = await caches.open(SHELL_CACHE);
+  await Promise.all(
+    CORE_ASSETS.map(async (url) => {
+      try {
+        const res = await fetch(url, { credentials: "same-origin" });
+        if (res && res.ok) await shellCache.put(url, res);
+      } catch {
+        // تجاهل إذا تعذّر مورد عند التثبيت
+      }
+    })
+  );
+}
 
-  // 1. تحميل ملفات الحزمة الثابتة الناتجة عن البناء (JS / CSS / الخطوط)
+async function precacheAppRoutesAndAssetsInBackground() {
+  const shellCache = await caches.open(SHELL_CACHE);
   let urlsToCache = [...CORE_ASSETS, ...CORE_ROUTES];
   try {
     const manifestRes = await fetch("/sw-precache.json", { cache: "no-store" });
@@ -41,23 +54,23 @@ async function precacheAppShell() {
     // استخدام المسارات الأساسية عند عدم توفر ملف الجرد
   }
 
-  // تخزين متسامح لا يتوقف إذا فشل مورد فردي (مثل صفحة admin لمستخدم غير مسجّل)
-  await Promise.all(
-    urlsToCache.map(async (url) => {
-      try {
-        const res = await fetch(url, { credentials: "same-origin" });
-        if (res && res.ok) {
-          await shellCache.put(url, res);
-        }
-      } catch {
-        // تجاهل الأخطاء العابرة أثناء التثبيت
+  for (const url of urlsToCache) {
+    try {
+      const existing = await shellCache.match(url);
+      if (existing) continue;
+      const res = await fetch(url, { credentials: "same-origin" });
+      if (res && res.ok) {
+        await shellCache.put(url, res);
       }
-    })
-  );
+    } catch {
+      // تجاهل الأخطاء العابرة حتى لا يحجب الخلفية
+    }
+  }
 }
 
+// التثبيت الفوري بدون حجب الإقلاع الأول
 self.addEventListener("install", (event) => {
-  event.waitUntil(precacheAppShell().then(() => self.skipWaiting()));
+  event.waitUntil(precacheLightweightCore().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -81,7 +94,7 @@ self.addEventListener("message", (event) => {
     self.skipWaiting();
   }
   if (event.data.type === "PRECACHE_ROUTES") {
-    event.waitUntil(precacheAppShell());
+    event.waitUntil(precacheAppRoutesAndAssetsInBackground());
   }
 });
 
@@ -109,7 +122,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 1. طلبات الملاحة (صفحات التطبيق) مع navigateFallback
+  // 1. الملاحة: الشبكة مع تراجع فوري إلى الكاش وnavigateFallback
   if (request.mode === "navigate" || request.destination === "document") {
     event.respondWith(
       fetch(request)
@@ -138,27 +151,24 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 2. الملفات الثابتة (JS, CSS, الخطوط, الأيقونات): Cache-First + تحديث بالخلفية
+  // 2. الخطوط والملفات الثابتة: CacheFirst لتسريع الإقلاع الفوري
   if (isStaticAsset(url.pathname)) {
     event.respondWith(
       caches.match(request).then((cached) => {
-        const networkFetch = fetch(request)
-          .then((response) => {
-            if (response && response.ok) {
-              const clone = response.clone();
-              caches.open(SHELL_CACHE).then((cache) => cache.put(request, clone));
-            }
-            return response;
-          })
-          .catch(() => cached);
-
-        return cached || networkFetch;
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response && response.ok) {
+            const clone = response.clone();
+            caches.open(SHELL_CACHE).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        });
       })
     );
     return;
   }
 
-  // 3. طلبات التنقل الداخلي Next.js RSC (?_rsc=...) وغيرها: Network-First مع كاش احتياطي
+  // 3. طلبات التنقل الداخلي Next.js RSC وغيرها: Network-First مع كاش احتياطي
   event.respondWith(
     fetch(request)
       .then((response) => {

@@ -548,12 +548,16 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
 
       const browserOffline =
         typeof navigator !== "undefined" && !navigator.onLine;
+      const hydrated = await hydrateFromIndexedDb();
+      if (hydrated) {
+        // عرض فوري من الكاش بدون حجب الواجهة بـ Loading Spinner (Cache-First / SWR)
+        setIsDemoMode(false);
+        setAiSettings(loadAiSettings());
+        setIsLoading(false);
+      }
+
       if (meta.manualOfflineMode || browserOffline) {
-        const hydrated = await hydrateFromIndexedDb();
-        if (hydrated) {
-          setAiSettings(loadAiSettings());
-          return;
-        }
+        if (hydrated) return;
       }
 
       const {
@@ -2350,13 +2354,32 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     return syncedCount;
   }, [manualOfflineMode, refreshAll, supabase, supabaseReady, userId]);
 
-  // مزامنة تلقائية عند عودة الاتصال أو إيقاف وضع الأوفلاين اليدوي
+  // مزامنة تلقائية مؤجلة لما بعد الرسم الأول للواجهة عند عودة الاتصال أو إيقاف الأوفلاين
   useEffect(() => {
     if (!isOfflineActive && pendingSyncCount > 0) {
-      const timer = window.setTimeout(() => {
+      let idleId: number | null = null;
+      let timerId: ReturnType<typeof setTimeout> | null = null;
+      const runFlush = () => {
         void flushOfflineSyncQueue();
-      }, 0);
-      return () => window.clearTimeout(timer);
+      };
+      if (
+        typeof window !== "undefined" &&
+        typeof window.requestIdleCallback === "function"
+      ) {
+        idleId = window.requestIdleCallback(runFlush, { timeout: 2000 });
+      } else {
+        timerId = globalThis.setTimeout(runFlush, 600);
+      }
+      return () => {
+        if (
+          idleId !== null &&
+          typeof window !== "undefined" &&
+          typeof window.cancelIdleCallback === "function"
+        ) {
+          window.cancelIdleCallback(idleId);
+        }
+        if (timerId !== null) globalThis.clearTimeout(timerId);
+      };
     }
   }, [flushOfflineSyncQueue, isOfflineActive, pendingSyncCount]);
 

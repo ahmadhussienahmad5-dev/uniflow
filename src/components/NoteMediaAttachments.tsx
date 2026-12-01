@@ -12,6 +12,11 @@ interface NoteMediaAttachmentsProps {
   compact?: boolean;
 }
 
+const signedUrlMemoryCache = new Map<
+  string,
+  { url: string; expiresAt: number }
+>();
+
 export function NoteMediaAttachments({
   attachments = [],
   onRemove,
@@ -34,8 +39,20 @@ export function NoteMediaAttachments({
             updates[att.id] = att.local_url;
             return;
           }
+          const now = Date.now();
+          const cached = signedUrlMemoryCache.get(att.path);
+          if (cached && cached.expiresAt > now) {
+            updates[att.id] = cached.url;
+            return;
+          }
           const url = await getNoteMediaUrl(att);
-          if (url) updates[att.id] = url;
+          if (url) {
+            signedUrlMemoryCache.set(att.path, {
+              url,
+              expiresAt: now + 45 * 60 * 1000,
+            });
+            updates[att.id] = url;
+          }
         })
       );
       if (!cancelled) {
@@ -83,6 +100,8 @@ export function NoteMediaAttachments({
                     <img
                       src={src}
                       alt={img.name}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                     />
                     <span className="absolute bottom-1.5 left-1.5 rounded-lg bg-black/60 p-1 text-white opacity-0 group-hover:opacity-100 transition-opacity">

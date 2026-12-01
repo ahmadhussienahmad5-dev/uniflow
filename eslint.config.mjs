@@ -10,7 +10,10 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
+    "dist/**",
     "build/**",
+    "android/**",
+    ".cap-backup/**",
     "next-env.d.ts",
     "promo-video/**",
   ]),

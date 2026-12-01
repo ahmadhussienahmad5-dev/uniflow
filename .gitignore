@@ -46,3 +46,10 @@ promo-video/
 
 # generated PWA precache manifest (rebuilt on npm run build)
 public/sw-precache.json
+
+# capacitor static export & build staging
+dist/
+out/
+.cap-backup/
+apk-output/
+android/app/release.keystore
