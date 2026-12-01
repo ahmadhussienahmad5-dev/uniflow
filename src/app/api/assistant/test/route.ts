@@ -1,9 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { normalizeGeminiModel } from "@/lib/ai-config";
+import { corsOptionsResponse, jsonWithCors } from "@/lib/cors";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
+
+export async function OPTIONS(request: Request) {
+  return corsOptionsResponse(request);
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,9 +17,15 @@ export async function POST(req: NextRequest) {
       model?: string;
     };
 
-    const apiKey = body.apiKey?.trim() || process.env.GEMINI_API_KEY?.trim() || "";
+    const apiKey =
+      body.apiKey?.trim() ||
+      req.headers.get("x-gemini-api-key")?.trim() ||
+      process.env.GEMINI_API_KEY?.trim() ||
+      "";
+
     if (!apiKey) {
-      return NextResponse.json(
+      return jsonWithCors(
+        req,
         { ok: false, error: "يرجى إدخال مفتاح Gemini API أولاً." },
         { status: 400 }
       );
@@ -31,7 +42,7 @@ export async function POST(req: NextRequest) {
 
     const text = interaction.output_text?.trim() || "متصل";
 
-    return NextResponse.json({
+    return jsonWithCors(req, {
       ok: true,
       model: targetModel,
       reply: text,
@@ -41,10 +52,12 @@ export async function POST(req: NextRequest) {
     const raw =
       error instanceof Error ? error.message : "تعذّر الاتصال بـ Gemini API.";
     const friendly =
-      raw.toLowerCase().includes("api_key") || raw.includes("401") || raw.includes("403")
+      raw.toLowerCase().includes("api_key") ||
+      raw.includes("401") ||
+      raw.includes("403")
         ? "مفتاح Gemini API غير صالح أو لا يملك صلاحية الوصول."
         : raw;
 
-    return NextResponse.json({ ok: false, error: friendly }, { status: 400 });
+    return jsonWithCors(req, { ok: false, error: friendly }, { status: 400 });
   }
 }

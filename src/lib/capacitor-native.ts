@@ -27,15 +27,17 @@ export async function openExternalUrl(url: string): Promise<void> {
   }
 }
 
+const DEFAULT_PRODUCTION_API_BASE = "https://uniflow-blond.vercel.app";
+
 export function resolveApiEndpoint(path: string): string {
   if (!path.startsWith("/")) return path;
   if (!isNativePlatform()) return path;
   const configuredBase = (
     process.env.NEXT_PUBLIC_APP_URL ||
     process.env.NEXT_PUBLIC_SITE_URL ||
-    ""
+    DEFAULT_PRODUCTION_API_BASE
   )
     .trim()
     .replace(/\/+$/, "");
-  return configuredBase ? `${configuredBase}${path}` : path;
+  return `${configuredBase}${path}`;
 }

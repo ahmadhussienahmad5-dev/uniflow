@@ -1,13 +1,18 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { extractText } from "unpdf";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { corsOptionsResponse, jsonWithCors } from "@/lib/cors";
 import type { AiProvider, QuizQuestion } from "@/types/uniflow";
 import { normalizeGeminiModel } from "@/lib/ai-config";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+
+export async function OPTIONS(request: Request) {
+  return corsOptionsResponse(request);
+}
 
 const MAX_CONTEXT_CHARS = 75_000;
 
@@ -182,14 +187,21 @@ async function callOpenAICompatibleProvider(params: {
 
 export async function POST(request: NextRequest) {
   try {
-    // حماية المسار عند تفعيل Supabase
+    // حماية المسار عند تفعيل Supabase (يدعم كوكيز الويب أو Bearer token من تطبيق أندرويد)
     if (isSupabaseConfigured()) {
       const supabase = await createServerSupabaseClient();
+      const authHeader = request.headers.get("authorization") ?? "";
+      const bearerToken = authHeader.toLowerCase().startsWith("bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
       const {
         data: { user },
-      } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
+      } = bearerToken
+        ? (await supabase?.auth.getUser(bearerToken)) ?? { data: { user: null } }
+        : (await supabase?.auth.getUser()) ?? { data: { user: null } };
       if (!user) {
-        return NextResponse.json(
+        return jsonWithCors(
+          request,
           { error: "يجب تسجيل الدخول أولاً لاستخدام المساعد الذكي." },
           { status: 401 }
         );
@@ -200,7 +212,8 @@ export async function POST(request: NextRequest) {
     const actionRaw = String(formData.get("action") ?? "");
     const action = actionRaw === "quiz" ? "quiz" : actionRaw === "summarize" ? "summarize" : null;
     if (!action) {
-      return NextResponse.json(
+      return jsonWithCors(
+        request,
         { error: "نوع العملية غير صالح." },
         { status: 400 }
       );
@@ -211,13 +224,17 @@ export async function POST(request: NextRequest) {
       providerRaw === "openrouter" || providerRaw === "groq"
         ? providerRaw
         : "gemini";
-    const apiKey = String(formData.get("apiKey") ?? "").trim();
+    const apiKey =
+      String(formData.get("apiKey") ?? "").trim() ||
+      request.headers.get("x-gemini-api-key")?.trim() ||
+      "";
     const model = String(formData.get("model") ?? "").trim();
     const title = String(formData.get("title") ?? "مرجع دراسي").trim();
     const courseName = String(formData.get("courseName") ?? "").trim();
 
     if (!apiKey) {
-      return NextResponse.json(
+      return jsonWithCors(
+        request,
         {
           error:
             "لم يتم ضبط مفتاح API بعد. يرجى إدخال المفتاح من صفحة الإعدادات.",
@@ -235,14 +252,16 @@ export async function POST(request: NextRequest) {
       pdfBuffer = await uploadedFile.arrayBuffer();
     } else if (pdfUrl) {
       if (!isAllowedSupabaseUrl(pdfUrl)) {
-        return NextResponse.json(
+        return jsonWithCors(
+          request,
           { error: "رابط الملف غير مصرح به." },
           { status: 403 }
         );
       }
       const fileRes = await fetch(pdfUrl);
       if (!fileRes.ok) {
-        return NextResponse.json(
+        return jsonWithCors(
+          request,
           { error: "تعذر تنزيل ملف PDF من التخزين السحابي." },
           { status: 400 }
         );
@@ -251,7 +270,8 @@ export async function POST(request: NextRequest) {
     }
 
     if (!pdfBuffer) {
-      return NextResponse.json(
+      return jsonWithCors(
+        request,
         { error: "لم يتم العثور على ملف PDF لتحليله." },
         { status: 400 }
       );
@@ -263,7 +283,8 @@ export async function POST(request: NextRequest) {
 
     const extractedText = (text ?? "").replace(/\s+\n/g, "\n").trim();
     if (extractedText.length < 20) {
-      return NextResponse.json(
+      return jsonWithCors(
+        request,
         {
           error:
             "لم يُعثر على نص قابل للاستخراج داخل ملف PDF (قد يكون الملف عبارة عن صور ممسوحة ضوئياً).",
@@ -327,14 +348,14 @@ ${clippedText}
           });
 
     if (action === "summarize") {
-      return NextResponse.json({
+      return jsonWithCors(request, {
         summary: rawOutput.trim(),
         totalPages,
       });
     }
 
     const questions = parseQuizPayload(rawOutput);
-    return NextResponse.json({
+    return jsonWithCors(request, {
       questions,
       totalPages,
     });
@@ -343,6 +364,6 @@ ${clippedText}
       err instanceof Error
         ? err.message
         : "حدث خطأ غير متوقع أثناء معالجة الملف بالذكاء الاصطناعي.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return jsonWithCors(request, { error: message }, { status: 500 });
   }
 }

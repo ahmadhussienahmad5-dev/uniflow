@@ -8,7 +8,12 @@ const ASSET_PREFIXES = ["/_next", "/icons", "/manifest.json", "/sw.js", "/favico
 export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+  if (
+    request.method === "OPTIONS" ||
+    pathname.startsWith("/api/") ||
+    pathname === "/api" ||
+    ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  ) {
     return NextResponse.next();
   }
 

@@ -1,10 +1,15 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { normalizeGeminiModel } from "@/lib/ai-config";
+import { corsOptionsResponse, jsonWithCors } from "@/lib/cors";
 import type { AiProvider } from "@/types/uniflow";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+
+export async function OPTIONS(request: Request) {
+  return corsOptionsResponse(request);
+}
 
 interface IncomingMediaPart {
   type: "image" | "audio";
@@ -38,10 +43,12 @@ export async function POST(req: NextRequest) {
 
     const apiKey =
       body.apiKey?.trim() ||
+      req.headers.get("x-gemini-api-key")?.trim() ||
       (provider === "gemini" ? process.env.GEMINI_API_KEY?.trim() || "" : "");
 
     if (!apiKey) {
-      return NextResponse.json(
+      return jsonWithCors(
+        req,
         {
           error:
             "لم يتم ضبط مفتاح API بعد. افتح «الربط مع Gemini» لإدخال المفتاح أو استخدم خيار «فتح في تطبيق Gemini» مجاناً.",
@@ -53,7 +60,8 @@ export async function POST(req: NextRequest) {
     const userPrompt = (body.prompt || "").trim();
     const attachments = Array.isArray(body.attachments) ? body.attachments : [];
     if (!userPrompt && attachments.length === 0) {
-      return NextResponse.json(
+      return jsonWithCors(
+        req,
         { error: "أدخل سؤالك أو أرفق صورة / تسجيلاً صوتياً قبل الإرسال." },
         { status: 400 }
       );
@@ -132,12 +140,13 @@ export async function POST(req: NextRequest) {
         throw new Error("لم يتم استلام رد نصي من نموذج Gemini.");
       }
 
-      return NextResponse.json({ reply, model: targetModel });
+      return jsonWithCors(req, { reply, model: targetModel });
     }
 
     // مزودا OpenRouter / Groq (دعم نصي)
     if (attachments.length > 0) {
-      return NextResponse.json(
+      return jsonWithCors(
+        req,
         {
           error:
             "تحليل الصور والتسجيلات الصوتية مباشرة متاح عبر مزوّد Gemini API. يرجى التبديل إلى Gemini في «الربط مع Gemini».",
@@ -192,9 +201,10 @@ export async function POST(req: NextRequest) {
       throw new Error("لم يرجع النموذج أي نص.");
     }
 
-    return NextResponse.json({ reply, model: body.model });
+    return jsonWithCors(req, { reply, model: body.model });
   } catch (error) {
-    return NextResponse.json(
+    return jsonWithCors(
+      req,
       {
         error:
           error instanceof Error ? error.message : "حدث خطأ غير متوقع في المساعد الذكي.",

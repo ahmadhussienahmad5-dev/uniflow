@@ -42,6 +42,7 @@ const QuizModal = dynamic(
   { ssr: false }
 );
 import { loadAiSettings } from "@/lib/ai-config";
+import { createClient } from "@/lib/supabase/client";
 import { parseGoogleDriveUrl } from "@/lib/google-drive";
 import { formatFileSize, RESOURCE_CATEGORY_LABELS } from "@/lib/utils";
 import type { QuizQuestion, Resource, ResourceCategory } from "@/types/uniflow";
@@ -281,8 +282,17 @@ export default function ResourcesPage() {
         formData.append("pdfUrl", url);
       }
 
+      const supabaseClient = createClient();
+      const sessionData = supabaseClient
+        ? await supabaseClient.auth.getSession()
+        : null;
+      const accessToken = sessionData?.data.session?.access_token;
+
       const res = await fetch(resolveApiEndpoint("/api/resources/ai"), {
         method: "POST",
+        headers: accessToken
+          ? { Authorization: `Bearer ${accessToken}` }
+          : undefined,
         body: formData,
       });
 
