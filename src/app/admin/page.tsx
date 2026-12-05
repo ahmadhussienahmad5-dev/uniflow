@@ -4,23 +4,31 @@ import React, { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
+  AlertTriangle,
   BookOpen,
   CalendarCheck2,
   CalendarDays,
   CheckCircle2,
   FolderGit2,
   FolderOpen,
+  Loader2,
   Lock,
   Megaphone,
   Plus,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Trash2,
   UserCheck,
   Users,
+  X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import { resolveApiEndpoint } from "@/lib/capacitor-native";
+import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { COURSE_COLORS } from "@/lib/utils";
+import type { Profile } from "@/types/uniflow";
 
 const AdminAnnouncementsTab = dynamic(
   () =>
@@ -72,6 +80,9 @@ const PRIMARY_ADMIN_EMAIL = "ahmadhussienahmad5@gmail.com";
 export default function AdminPanelPage() {
   const {
     isAdmin,
+    userEmail,
+    userProfile,
+    isDemoMode,
     allProfiles,
     courses,
     resources,
@@ -79,10 +90,16 @@ export default function AdminPanelPage() {
     announcements,
     exams,
     updateUserRole,
+    removeProfileLocally,
     addCourse,
     updateCourse,
     importSemester8Courses,
   } = useUniFlow();
+
+  const isPrimaryAdmin =
+    (userEmail ?? userProfile?.email ?? "").toLowerCase() ===
+    PRIMARY_ADMIN_EMAIL;
+  const supabaseReady = isSupabaseConfigured();
 
   const [adminTab, setAdminTab] = useState<
     "overview" | "announcements" | "exams"
@@ -95,6 +112,9 @@ export default function AdminPanelPage() {
   const [quickCourseInstructor, setQuickCourseInstructor] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Profile | null>(null);
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const effectiveDriveCourseId =
     driveCourseId && courses.some((c) => c.id === driveCourseId)
@@ -163,6 +183,70 @@ export default function AdminPanelPage() {
       );
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handleConfirmDeleteAccount = async () => {
+    if (!deleteTarget || !isPrimaryAdmin) return;
+    const target = deleteTarget;
+    setDeletingUserId(target.id);
+    setDeleteError(null);
+
+    try {
+      if (!supabaseReady || isDemoMode) {
+        removeProfileLocally(target.id);
+        setDeleteTarget(null);
+        showNotice(
+          `تم حذف حساب «${target.full_name || target.email}» في وضع المعاينة.`
+        );
+        return;
+      }
+
+      const supabase = createClient();
+      let accessToken = supabase
+        ? (await supabase.auth.getSession()).data.session?.access_token
+        : null;
+      if (!accessToken && supabase) {
+        accessToken =
+          (await supabase.auth.refreshSession()).data.session?.access_token ??
+          null;
+      }
+
+      if (!accessToken) {
+        throw new Error(
+          "تعذّر العثور على توكن جلسة المسؤول الرئيسي؛ يرجى إعادة تسجيل الدخول."
+        );
+      }
+
+      const res = await fetch(resolveApiEndpoint("/api/admin/delete-user"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ userId: target.id }),
+      });
+
+      const data = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        error?: string;
+      };
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "تعذّر حذف الحساب من الخادم.");
+      }
+
+      removeProfileLocally(target.id);
+      setDeleteTarget(null);
+      showNotice(
+        `تم حذف حساب «${target.full_name || target.email}» وجميع بياناته نهائياً.`
+      );
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : "حدث خطأ غير متوقع أثناء الحذف."
+      );
+    } finally {
+      setDeletingUserId(null);
     }
   };
 
@@ -417,8 +501,8 @@ export default function AdminPanelPage() {
         </form>
       </div>
 
-      {/* إدارة حسابات الطلاب (البحث والحذف النهائي) */}
-      <AdminStudentAccountsCard onNotice={showNotice} />
+      {/* إدارة حسابات الطلاب (حصري للمسؤول الرئيسي فقط) */}
+      {isPrimaryAdmin && <AdminStudentAccountsCard onNotice={showNotice} />}
 
       {/* قائمة الطلاب المسجلين */}
       <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden">
@@ -437,7 +521,7 @@ export default function AdminPanelPage() {
         ) : (
           <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
             {allProfiles.map((p) => {
-              const isPrimaryAdmin =
+              const isRowPrimaryAdmin =
                 p.email.toLowerCase() === PRIMARY_ADMIN_EMAIL;
               return (
                 <div
@@ -476,29 +560,46 @@ export default function AdminPanelPage() {
                     </p>
                   </div>
 
-                  {!isPrimaryAdmin ? (
-                    <button
-                      type="button"
-                      disabled={busyId === p.id}
-                      onClick={() => void handleToggleRole(p.id, p.role)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 self-start sm:self-center transition-colors ${
-                        p.role === "admin"
-                          ? "border border-amber-500/35 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20"
-                          : "border border-indigo-500/35 bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500/20"
-                      }`}
-                    >
-                      {p.role === "admin" ? (
-                        <>
-                          <ShieldAlert className="w-3.5 h-3.5" />
-                          <span>إزالة الإشراف</span>
-                        </>
-                      ) : (
-                        <>
-                          <UserCheck className="w-3.5 h-3.5" />
-                          <span>ترقية لمسؤول مساعد</span>
-                        </>
+                  {!isRowPrimaryAdmin ? (
+                    <div className="flex items-center gap-2 flex-wrap shrink-0 self-start sm:self-center">
+                      <button
+                        type="button"
+                        disabled={busyId === p.id || deletingUserId === p.id}
+                        onClick={() => void handleToggleRole(p.id, p.role)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                          p.role === "admin"
+                            ? "border border-amber-500/35 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20"
+                            : "border border-indigo-500/35 bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500/20"
+                        }`}
+                      >
+                        {p.role === "admin" ? (
+                          <>
+                            <ShieldAlert className="w-3.5 h-3.5" />
+                            <span>إزالة الإشراف</span>
+                          </>
+                        ) : (
+                          <>
+                            <UserCheck className="w-3.5 h-3.5" />
+                            <span>ترقية لمسؤول مساعد</span>
+                          </>
+                        )}
+                      </button>
+
+                      {isPrimaryAdmin && (
+                        <button
+                          type="button"
+                          disabled={busyId === p.id || deletingUserId === p.id}
+                          onClick={() => {
+                            setDeleteError(null);
+                            setDeleteTarget(p);
+                          }}
+                          className="px-3 py-1.5 rounded-xl border border-rose-500/40 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>حذف الحساب</span>
+                        </button>
                       )}
-                    </button>
+                    </div>
                   ) : (
                     <span className="text-[11px] font-bold text-indigo-400 shrink-0">
                       المسؤول الرئيسي
@@ -510,6 +611,93 @@ export default function AdminPanelPage() {
           </div>
         )}
       </div>
+
+      {/* نافذة تأكيد حذف الحساب (للمسؤول الرئيسي فقط) */}
+      {isPrimaryAdmin && deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="تأكيد حذف الحساب نهائياً"
+          onClick={() => {
+            if (!deletingUserId) setDeleteTarget(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-rose-500/35 bg-white dark:bg-[#18181B] p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold">
+                    تأكيد حذف الحساب نهائياً
+                  </h3>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    هذا الإجراء نهائي ولا يمكن التراجع عنه.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={Boolean(deletingUserId)}
+                onClick={() => setDeleteTarget(null)}
+                className="p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+                aria-label="إغلاق"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-3 space-y-1 text-xs">
+              <p className="font-bold">
+                {deleteTarget.full_name || "بدون اسم"}
+              </p>
+              <p className="text-zinc-500 dark:text-zinc-400" dir="ltr">
+                {deleteTarget.email}
+              </p>
+              <p className="text-[11px] text-rose-500 pt-1">
+                تحذير: سيتم حذف الحساب نهائياً من نظام المصادقة وجميع بياناته وملاحظاته وتكاليفه ورسائله المرتبطة.
+              </p>
+            </div>
+
+            {deleteError && (
+              <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-500">
+                {deleteError}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={Boolean(deletingUserId)}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(deletingUserId)}
+                onClick={() => void handleConfirmDeleteAccount()}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                {deletingUserId ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {deletingUserId ? "جارٍ الحذف..." : "تأكيد الحذف النهائي"}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
         </>
       )}
     </div>

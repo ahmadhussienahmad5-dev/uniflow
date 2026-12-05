@@ -34,7 +34,8 @@ type AdminVerificationResult =
     };
 
 export async function verifyAdminRequest(
-  request: NextRequest
+  request: NextRequest,
+  options?: { primaryAdminOnly?: boolean }
 ): Promise<AdminVerificationResult> {
   if (!isSupabaseConfigured()) {
     return {
@@ -97,6 +98,20 @@ export async function verifyAdminRequest(
 
   const isPrimaryAdmin =
     (user.email ?? "").toLowerCase() === PRIMARY_ADMIN_EMAIL;
+
+  if (options?.primaryAdminOnly) {
+    if (!isPrimaryAdmin) {
+      return {
+        ok: false,
+        response: jsonWithCors(
+          request,
+          { error: "هذه الصلاحية حصرية للمسؤول الرئيسي فقط" },
+          { status: 403 }
+        ),
+      };
+    }
+    return { ok: true, adminClient, user };
+  }
 
   let isAdminRole = isPrimaryAdmin;
 

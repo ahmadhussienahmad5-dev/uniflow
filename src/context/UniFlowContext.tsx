@@ -221,6 +221,7 @@ interface UniFlowContextValue {
   ) => Promise<{ added: number; skipped: number }>;
   updateStudentGroup: (group: StudentGroup) => Promise<void>;
   updateUserRole: (targetUserId: string, role: UserRole) => Promise<void>;
+  removeProfileLocally: (targetUserId: string) => void;
   setDemoRole: (role: UserRole) => void;
   saveUserAiSettings: (settings: AiSettings) => Promise<void>;
   clearUserAiSettings: () => Promise<void>;
@@ -2148,6 +2149,19 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     [isAdmin, persistDemoPatch, supabase, supabaseReady]
   );
 
+  const removeProfileLocally = useCallback(
+    (targetUserId: string) => {
+      setAllProfiles((prev) => {
+        const next = prev.filter((p) => p.id !== targetUserId);
+        if (!supabaseReady) {
+          persistDemoPatch({ demo_profiles: next });
+        }
+        return next;
+      });
+    },
+    [persistDemoPatch, supabaseReady]
+  );
+
   const setDemoRole = useCallback(
     (role: UserRole) => {
       if (supabaseReady) return;
@@ -2931,6 +2945,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     importBatchSchedule,
     updateStudentGroup,
     updateUserRole,
+    removeProfileLocally,
     setDemoRole,
     saveUserAiSettings,
     clearUserAiSettings,

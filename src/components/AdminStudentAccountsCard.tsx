@@ -24,7 +24,10 @@ export function AdminStudentAccountsCard({
 }: {
   onNotice: (msg: string) => void;
 }) {
-  const { userId, allProfiles, isDemoMode, refreshAll } = useUniFlow();
+  const { userId, userEmail, allProfiles, isDemoMode, removeProfileLocally } =
+    useUniFlow();
+  const isPrimaryAdmin =
+    (userEmail ?? "").toLowerCase() === PRIMARY_ADMIN_EMAIL;
   const supabaseReady = isSupabaseConfigured();
 
   const [users, setUsers] = useState<Profile[]>(allProfiles);
@@ -119,6 +122,7 @@ export function AdminStudentAccountsCard({
     try {
       if (!supabaseReady || isDemoMode) {
         setUsers((prev) => prev.filter((u) => u.id !== target.id));
+        removeProfileLocally(target.id);
         setConfirmTarget(null);
         onNotice(`تم حذف حساب الطالب «${target.full_name || target.email}» في وضع المعاينة.`);
         return;
@@ -150,8 +154,8 @@ export function AdminStudentAccountsCard({
       }
 
       setUsers((prev) => prev.filter((u) => u.id !== target.id));
+      removeProfileLocally(target.id);
       setConfirmTarget(null);
-      await refreshAll();
       onNotice(
         `تم حذف حساب الطالب «${target.full_name || target.email}» وجميع بياناته نهائياً.`
       );
@@ -259,18 +263,20 @@ export function AdminStudentAccountsCard({
                 </p>
               </div>
 
-              <button
-                type="button"
-                disabled={deletingId === student.id}
-                onClick={() => {
-                  setErrorMsg(null);
-                  setConfirmTarget(student);
-                }}
-                className="px-3 py-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-xs font-bold flex items-center gap-1.5 shrink-0 self-start sm:self-center transition-colors"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>حذف الحساب</span>
-              </button>
+              {isPrimaryAdmin && (
+                <button
+                  type="button"
+                  disabled={deletingId === student.id}
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setConfirmTarget(student);
+                  }}
+                  className="px-3 py-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-xs font-bold flex items-center gap-1.5 shrink-0 self-start sm:self-center transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>حذف الحساب</span>
+                </button>
+              )}
             </div>
           ))}
         </div>

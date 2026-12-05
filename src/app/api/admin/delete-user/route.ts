@@ -49,7 +49,9 @@ function isMissingTableError(error: {
 
 export async function POST(request: NextRequest) {
   try {
-    const verification = await verifyAdminRequest(request);
+    const verification = await verifyAdminRequest(request, {
+      primaryAdminOnly: true,
+    });
     if (!verification.ok) {
       return verification.response;
     }
@@ -73,7 +75,7 @@ export async function POST(request: NextRequest) {
     if (targetUserId === adminUser.id) {
       return jsonWithCors(
         request,
-        { error: "لا يمكنك حذف حسابك الشخصي بالخطأ من لوحة المسؤول." },
+        { error: "لا يمكن حذف حساب المسؤول الرئيسي نفسه." },
         { status: 400 }
       );
     }
@@ -106,8 +108,8 @@ export async function POST(request: NextRequest) {
     if (targetEmail === PRIMARY_ADMIN_EMAIL) {
       return jsonWithCors(
         request,
-        { error: "لا يمكن حذف حساب المسؤول الرئيسي." },
-        { status: 403 }
+        { error: "لا يمكن حذف حساب المسؤول الرئيسي نفسه." },
+        { status: 400 }
       );
     }
 
