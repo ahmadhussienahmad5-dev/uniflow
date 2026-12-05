@@ -12,6 +12,7 @@ import {
   FileText,
   FolderOpen,
   LayoutDashboard,
+  MessageSquare,
   Search,
   Settings,
   ShieldCheck,
@@ -139,6 +140,14 @@ export function CommandPalette() {
         subtitle: "الدردشة مع Gemini وتحليل الصور والصوت",
         href: "/assistant",
         icon: <Bot className="w-4 h-4 text-indigo-400" />,
+      },
+      {
+        id: "nav-chat",
+        group: "انتقال سريع",
+        title: "دردشة الدفعة الذكية",
+        subtitle: "غرف النقاش الثلاث (عام، A، B) ومشاركة الأكواد",
+        href: "/chat",
+        icon: <MessageSquare className="w-4 h-4 text-indigo-400" />,
       },
       ...(isAdmin
         ? [

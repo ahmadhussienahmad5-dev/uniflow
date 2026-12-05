@@ -20,6 +20,7 @@ import {
   saveAiSettings,
 } from "@/lib/ai-config";
 import {
+  clearOfflineSnapshots,
   enqueueOfflineOp,
   estimateOfflineStorageBytes,
   getOfflineMeta,
@@ -230,6 +231,28 @@ interface UniFlowContextValue {
 
 const UniFlowContext = createContext<UniFlowContextValue | null>(null);
 
+function isNetworkAuthError(error: unknown): boolean {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return true;
+  if (!error || typeof error !== "object") return false;
+  const errObj = error as { name?: string; message?: string; status?: number };
+  if (errObj.name === "AuthRetryableFetchError") return true;
+  if (errObj.status === 0) return true;
+  const msg = (errObj.message ?? "").toLowerCase();
+  return (
+    msg.includes("fetch") ||
+    msg.includes("network") ||
+    msg.includes("timeout") ||
+    msg.includes("offline")
+  );
+}
+
+function hasDemoPreviewCookie(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.cookie
+    .split(";")
+    .some((part) => part.trim() === `${DEMO_PREVIEW_COOKIE}=1`);
+}
+
 function normalizeAssignmentsOverdue(list: Assignment[]): {
   normalized: Assignment[];
   changedIds: string[];
@@ -377,6 +400,14 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     try {
       if (!supabaseReady || !supabase) {
         setIsDemoMode(true);
+        if (!hasDemoPreviewCookie()) {
+          setUserId(null);
+          setUserEmail(null);
+          setUserProfile(null);
+          setAllProfiles([]);
+          setAiSettings(loadAiSettings());
+          return;
+        }
         const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
         const nowIso = new Date().toISOString();
         const defaultAdminProfile: Profile = {
@@ -544,13 +575,18 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       setPendingSyncCount(queue.length);
       setLastSyncedAt(meta.lastSyncedAt);
 
-      const hydrateFromIndexedDb = async () => {
+      const hydrateFromIndexedDb = async (): Promise<{
+        hydrated: boolean;
+        hasUser: boolean;
+      }> => {
         const snap = await loadOfflineSnapshot("supabase-user");
-        if (!snap) return false;
-        if (snap.user_profile) {
+        if (!snap) return { hydrated: false, hasUser: false };
+        let hasUser = false;
+        if (snap.user_profile && snap.user_profile.id) {
           setUserId(snap.user_profile.id);
           setUserEmail(snap.user_profile.email);
           setUserProfile(snap.user_profile);
+          hasUser = true;
         }
         setAllProfiles(snap.all_profiles ?? []);
         setCourses(snap.courses ?? []);
@@ -569,32 +605,59 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         setLastSyncedAt(snap.synced_at);
         const bytes = await estimateOfflineStorageBytes();
         setOfflineStorageBytes(bytes);
-        return true;
+        return { hydrated: true, hasUser };
       };
 
       const browserOffline =
         typeof navigator !== "undefined" && !navigator.onLine;
-      const hydrated = await hydrateFromIndexedDb();
-      if (hydrated) {
+      const { hydrated, hasUser: hasCachedUser } = await hydrateFromIndexedDb();
+      const { data: localSessionData } = await supabase.auth.getSession();
+      const localSessionUser = localSessionData?.session?.user ?? null;
+
+      if (hydrated && hasCachedUser) {
         // عرض فوري من الكاش بدون حجب الواجهة بـ Loading Spinner (Cache-First / SWR)
         setIsDemoMode(false);
         setAiSettings(loadAiSettings());
         setIsLoading(false);
+      } else if (localSessionUser) {
+        // الحفاظ على الجلسة المحفوظة محلياً حتى لو لم يكتمل كاش IndexedDB بعد
+        setIsDemoMode(false);
+        setUserId(localSessionUser.id);
+        setUserEmail(localSessionUser.email ?? null);
+        setAiSettings(loadAiSettings());
+        if (meta.manualOfflineMode || browserOffline) {
+          setIsLoading(false);
+        }
       }
 
       if (meta.manualOfflineMode || browserOffline) {
-        if (hydrated) return;
+        if ((hydrated && hasCachedUser) || localSessionUser) return;
+        setUserId(null);
+        setUserEmail(null);
+        setUserProfile(null);
+        setAllProfiles([]);
+        return;
       }
 
       const {
         data: { user },
+        error: userError,
       } = await supabase.auth.getUser();
+
+      if (userError && isNetworkAuthError(userError)) {
+        if ((hydrated && hasCachedUser) || localSessionUser) {
+          return;
+        }
+      }
 
       if (!user) {
         setUserId(null);
         setUserEmail(null);
         setUserProfile(null);
         setAllProfiles([]);
+        if (hydrated) {
+          await clearOfflineSnapshots();
+        }
         return;
       }
 
@@ -2775,7 +2838,12 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     } else {
       document.cookie = `${DEMO_PREVIEW_COOKIE}=; path=/; max-age=0`;
     }
-    router.push("/login");
+    await clearOfflineSnapshots();
+    setUserId(null);
+    setUserEmail(null);
+    setUserProfile(null);
+    setAllProfiles([]);
+    router.replace("/login");
     router.refresh();
   }, [router, supabase, supabaseReady]);
 

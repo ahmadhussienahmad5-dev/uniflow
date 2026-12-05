@@ -260,3 +260,25 @@ export interface StudentNotification {
   created_by?: string | null;
   created_at: string;
 }
+
+export type ChatRoomId = "general" | "group_a" | "group_b";
+
+export interface ChatRoom {
+  id: ChatRoomId;
+  name: string;
+  description?: string;
+  is_locked: boolean;
+  updated_at?: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  room_id: ChatRoomId;
+  user_id: string;
+  sender_name: string;
+  sender_group: StudentGroup;
+  content: string;
+  course_tag?: string | null;
+  is_pinned: boolean;
+  created_at: string;
+}

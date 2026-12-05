@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
@@ -18,8 +18,15 @@ import { useUniFlow } from "@/context/UniFlowContext";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { theme, toggleTheme, refreshAll } = useUniFlow();
+  const pathname = usePathname();
+  const { theme, toggleTheme, refreshAll, userId, isLoading } = useUniFlow();
   const supabaseReady = isSupabaseConfigured();
+
+  useEffect(() => {
+    if (!isLoading && userId && pathname === "/login") {
+      router.replace("/");
+    }
+  }, [isLoading, pathname, router, userId]);
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");

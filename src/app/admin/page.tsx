@@ -55,6 +55,18 @@ const AdminAiBroadcasterCard = dynamic(
   }
 );
 
+const AdminStudentAccountsCard = dynamic(
+  () =>
+    import("@/components/AdminStudentAccountsCard").then(
+      (m) => m.AdminStudentAccountsCard
+    ),
+  {
+    loading: () => (
+      <div className="h-56 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
+
 const PRIMARY_ADMIN_EMAIL = "ahmadhussienahmad5@gmail.com";
 
 export default function AdminPanelPage() {
@@ -404,6 +416,9 @@ export default function AdminPanelPage() {
           </div>
         </form>
       </div>
+
+      {/* إدارة حسابات الطلاب (البحث والحذف النهائي) */}
+      <AdminStudentAccountsCard onNotice={showNotice} />
 
       {/* قائمة الطلاب المسجلين */}
       <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden">

@@ -17,6 +17,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  MessageSquare,
   Moon,
   PanelRightClose,
   PanelRightOpen,
@@ -28,6 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import LoginPage from "@/app/login/page";
 import { NotificationBell } from "./NotificationBell";
 
 const CommandPalette = dynamic(
@@ -35,7 +37,7 @@ const CommandPalette = dynamic(
   { ssr: false }
 );
 
-const NAV_ITEMS = [
+const MOBILE_BOTTOM_NAV_ITEMS = [
   { href: "/", label: "الرئيسية", fullLabel: "لوحة التحكم", icon: LayoutDashboard },
   { href: "/courses", label: "المواد", fullLabel: "المواد الدراسية", icon: BookOpen },
   { href: "/assignments", label: "التكاليف", fullLabel: "التكاليف والمهام", icon: CheckSquare },
@@ -46,16 +48,23 @@ const NAV_ITEMS = [
   { href: "/assistant", label: "المساعد", fullLabel: "المساعد الذكي", icon: Bot },
 ];
 
+const DESKTOP_NAV_ITEMS = [
+  ...MOBILE_BOTTOM_NAV_ITEMS,
+  { href: "/chat", label: "الدردشة", fullLabel: "دردشة الدفعة", icon: MessageSquare },
+];
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const {
     theme,
     toggleTheme,
     setCommandPaletteOpen,
+    userId,
     userEmail,
     isAdmin,
     studentGroup,
     isDemoMode,
+    isLoading,
     isOfflineActive,
     manualOfflineMode,
     pendingSyncCount,
@@ -67,6 +76,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (pathname === "/login" || pathname.startsWith("/auth")) {
     return <>{children}</>;
+  }
+
+  // بوابة التحقق الأولية: لا يتم عرض أي شريط أو محتوى رئيسي قبل التحقق من الجلسة
+  if (isLoading && !userId) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#f8fafc] dark:bg-[#09090B] text-zinc-900 dark:text-zinc-100">
+        <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/25 animate-pulse">
+          <GraduationCap className="w-6 h-6" />
+        </div>
+        <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+          جارٍ التحقق من الجلسة...
+        </p>
+      </div>
+    );
+  }
+
+  // بوابة تسجيل الدخول الإجبارية (للويب وCapacitor Android): إخفاء الأشرطة والصفحة الرئيسية بالكامل
+  if (!userId) {
+    return <LoginPage />;
   }
 
   return (
@@ -133,7 +161,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* روابط التنقل */}
         <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
-          {NAV_ITEMS.map((item) => {
+          {DESKTOP_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active =
               item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -282,7 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="hidden md:flex sticky top-0 z-30 h-14 px-6 items-center justify-between border-b border-zinc-200 dark:border-zinc-800/80 bg-white/85 dark:bg-[#09090B]/85 backdrop-blur-md">
           <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
             <span className="font-bold text-zinc-800 dark:text-zinc-200">
-              {NAV_ITEMS.find((i) =>
+              {DESKTOP_NAV_ITEMS.find((i) =>
                 i.href === "/" ? pathname === "/" : pathname.startsWith(i.href)
               )?.fullLabel ??
                 (pathname.startsWith("/admin")
@@ -343,6 +371,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {pendingSyncCount}
                 </span>
               )}
+            </Link>
+
+            <Link
+              href="/chat"
+              className={`inline-flex items-center gap-1 p-2 sm:px-2.5 rounded-xl border transition-colors ${
+                pathname.startsWith("/chat")
+                  ? "border-indigo-500/40 bg-indigo-500/15 text-indigo-500"
+                  : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300"
+              }`}
+              aria-label="دردشة الدفعة"
+              title="دردشة الدفعة"
+            >
+              <MessageSquare className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline text-[11px] font-bold">
+                الدردشة
+              </span>
             </Link>
 
             <NotificationBell />
@@ -420,7 +464,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="md:hidden fixed bottom-0 inset-x-0 z-40 h-16 border-t border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-[#111114]/95 backdrop-blur-md px-1 flex items-center justify-between"
         aria-label="التنقل السفلي"
       >
-        {NAV_ITEMS.map((item) => {
+        {MOBILE_BOTTOM_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active =
             item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);

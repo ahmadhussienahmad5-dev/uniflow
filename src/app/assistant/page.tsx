@@ -110,6 +110,8 @@ const SUGGESTION_CHIPS = [
 function AssistantWorkspace() {
   const searchParams = useSearchParams();
   const noteIdParam = searchParams.get("noteId");
+  const promptParam = searchParams.get("prompt");
+  const courseParam = searchParams.get("course");
 
   const {
     courses,
@@ -171,6 +173,30 @@ function AssistantWorkspace() {
       );
     });
   }, [noteIdParam, notes]);
+
+  // استلام سؤال مسبق التعبئة من غرفة الدردشة (?prompt=...&course=...)
+  useEffect(() => {
+    if (!promptParam) return;
+    queueMicrotask(() => {
+      setActiveConvId(null);
+      setPromptInput(promptParam);
+      if (courseParam && courses.length > 0) {
+        const lowerCourse = courseParam.trim().toLowerCase();
+        const matchedCourse = courses.find(
+          (c) =>
+            c.id === courseParam ||
+            `${c.code} - ${c.name}`.toLowerCase() === lowerCourse ||
+            c.name.toLowerCase() === lowerCourse ||
+            c.code.toLowerCase() === lowerCourse ||
+            lowerCourse.includes(c.name.toLowerCase()) ||
+            lowerCourse.includes(c.code.toLowerCase())
+        );
+        if (matchedCourse) {
+          setSelectedCourseId(matchedCourse.id);
+        }
+      }
+    });
+  }, [courseParam, courses, promptParam]);
 
   // مزامنة نموذج المحادثة مع إعدادات المستخدم
   useEffect(() => {

@@ -52,6 +52,7 @@ const appShellRoutes = [
   "/resources",
   "/grades",
   "/assistant",
+  "/chat",
   "/settings",
   "/admin",
   "/login",

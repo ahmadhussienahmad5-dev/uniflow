@@ -160,6 +160,12 @@ export async function clearOfflineQueue(): Promise<void> {
   await db.clear("syncQueue");
 }
 
+export async function clearOfflineSnapshots(): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db.clear("snapshots");
+}
+
 export async function estimateOfflineStorageBytes(): Promise<number> {
   if (typeof window === "undefined") return 0;
   try {
