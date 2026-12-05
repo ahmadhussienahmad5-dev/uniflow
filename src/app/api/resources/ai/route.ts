@@ -4,6 +4,11 @@ import { extractText } from "unpdf";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { corsOptionsResponse, jsonWithCors } from "@/lib/cors";
+import {
+  SHARED_KEY_RATE_LIMIT_MESSAGE,
+  isGeminiRateLimitError,
+  resolveAiServerApiKey,
+} from "@/lib/gemini-server";
 import type { AiProvider, QuizQuestion } from "@/types/uniflow";
 import { normalizeGeminiModel } from "@/lib/ai-config";
 
@@ -186,6 +191,7 @@ async function callOpenAICompatibleProvider(params: {
 }
 
 export async function POST(request: NextRequest) {
+  let isSharedKey = false;
   try {
     // حماية المسار عند تفعيل Supabase (يدعم كوكيز الويب أو Bearer token من تطبيق أندرويد)
     if (isSupabaseConfigured()) {
@@ -224,10 +230,13 @@ export async function POST(request: NextRequest) {
       providerRaw === "openrouter" || providerRaw === "groq"
         ? providerRaw
         : "gemini";
-    const apiKey =
-      String(formData.get("apiKey") ?? "").trim() ||
-      request.headers.get("x-gemini-api-key")?.trim() ||
-      "";
+    const resolvedKey = resolveAiServerApiKey({
+      headerKey: request.headers.get("x-gemini-api-key"),
+      bodyKey: String(formData.get("apiKey") ?? ""),
+      provider,
+    });
+    const apiKey = resolvedKey.apiKey;
+    isSharedKey = resolvedKey.isSharedKey;
     const model = String(formData.get("model") ?? "").trim();
     const title = String(formData.get("title") ?? "مرجع دراسي").trim();
     const courseName = String(formData.get("courseName") ?? "").trim();
@@ -360,6 +369,17 @@ ${clippedText}
       totalPages,
     });
   } catch (err) {
+    if (isGeminiRateLimitError(err)) {
+      return jsonWithCors(
+        request,
+        {
+          error: isSharedKey
+            ? SHARED_KEY_RATE_LIMIT_MESSAGE
+            : "تم تجاوز حد الطلبات لمفتاح Gemini الحالي (429). انتظر دقيقة وأعد المحاولة.",
+        },
+        { status: 429 }
+      );
+    }
     const message =
       err instanceof Error
         ? err.message

@@ -2,6 +2,11 @@ import { NextRequest } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { normalizeGeminiModel } from "@/lib/ai-config";
 import { corsOptionsResponse, jsonWithCors } from "@/lib/cors";
+import {
+  SHARED_KEY_RATE_LIMIT_MESSAGE,
+  isGeminiRateLimitError,
+  resolveAiServerApiKey,
+} from "@/lib/gemini-server";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -11,17 +16,20 @@ export async function OPTIONS(request: Request) {
 }
 
 export async function POST(req: NextRequest) {
+  let isSharedKey = false;
   try {
-    const body = (await req.json()) as {
+    const body = (await req.json().catch(() => ({}))) as {
       apiKey?: string;
       model?: string;
     };
 
-    const apiKey =
-      body.apiKey?.trim() ||
-      req.headers.get("x-gemini-api-key")?.trim() ||
-      process.env.GEMINI_API_KEY?.trim() ||
-      "";
+    const resolvedKey = resolveAiServerApiKey({
+      headerKey: req.headers.get("x-gemini-api-key"),
+      bodyKey: body.apiKey,
+      provider: "gemini",
+    });
+    const apiKey = resolvedKey.apiKey;
+    isSharedKey = resolvedKey.isSharedKey;
 
     if (!apiKey) {
       return jsonWithCors(
@@ -46,9 +54,23 @@ export async function POST(req: NextRequest) {
       ok: true,
       model: targetModel,
       reply: text,
-      message: `تم الاتصال بنجاح عبر النموذج ${targetModel}.`,
+      message: isSharedKey
+        ? `تم الاتصال بنجاح عبر المفتاح المشترك للدفعة (${targetModel}).`
+        : `تم الاتصال بنجاح عبر النموذج ${targetModel}.`,
     });
   } catch (error) {
+    if (isGeminiRateLimitError(error)) {
+      return jsonWithCors(
+        req,
+        {
+          ok: false,
+          error: isSharedKey
+            ? SHARED_KEY_RATE_LIMIT_MESSAGE
+            : "تم تجاوز حد الطلبات لمفتاح Gemini الحالي (429). انتظر دقيقة وأعد المحاولة.",
+        },
+        { status: 429 }
+      );
+    }
     const raw =
       error instanceof Error ? error.message : "تعذّر الاتصال بـ Gemini API.";
     const friendly =

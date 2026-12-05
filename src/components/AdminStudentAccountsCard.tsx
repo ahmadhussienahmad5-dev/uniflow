@@ -38,7 +38,11 @@ export function AdminStudentAccountsCard({
     const supabase = createClient();
     if (!supabase) return null;
     const { data } = await supabase.auth.getSession();
-    return data.session?.access_token ?? null;
+    if (data.session?.access_token) {
+      return data.session.access_token;
+    }
+    const { data: refreshed } = await supabase.auth.refreshSession();
+    return refreshed.session?.access_token ?? null;
   }, []);
 
   const fetchStudents = useCallback(async () => {
@@ -51,14 +55,17 @@ export function AdminStudentAccountsCard({
     setErrorMsg(null);
     try {
       const token = await getAccessToken();
-      const headers: Record<string, string> = {};
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
+      if (!token) {
+        throw new Error(
+          "تعذّر العثور على توكن جلسة المسؤول؛ يرجى إعادة تسجيل الدخول."
+        );
       }
 
       const res = await fetch(resolveApiEndpoint("/api/admin/users"), {
         method: "GET",
-        headers,
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
       const data = (await res.json()) as {
         users?: Profile[];
@@ -118,16 +125,18 @@ export function AdminStudentAccountsCard({
       }
 
       const token = await getAccessToken();
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
+      if (!token) {
+        throw new Error(
+          "تعذّر العثور على توكن جلسة المسؤول؛ يرجى إعادة تسجيل الدخول."
+        );
       }
 
       const res = await fetch(resolveApiEndpoint("/api/admin/delete-user"), {
         method: "POST",
-        headers,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ userId: target.id }),
       });
 
@@ -253,7 +262,10 @@ export function AdminStudentAccountsCard({
               <button
                 type="button"
                 disabled={deletingId === student.id}
-                onClick={() => setConfirmTarget(student)}
+                onClick={() => {
+                  setErrorMsg(null);
+                  setConfirmTarget(student);
+                }}
                 className="px-3 py-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-xs font-bold flex items-center gap-1.5 shrink-0 self-start sm:self-center transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -315,6 +327,12 @@ export function AdminStudentAccountsCard({
                 سيتم حذف الحساب من نظام المصادقة، ومن جدول الملفات الشخصية، وجميع بيانات الطالب وملاحظاته وتكاليفه المرتبطة.
               </p>
             </div>
+
+            {errorMsg && (
+              <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-500">
+                {errorMsg}
+              </div>
+            )}
 
             <div className="flex items-center justify-end gap-2 pt-1">
               <button

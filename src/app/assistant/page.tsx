@@ -479,12 +479,19 @@ function AssistantWorkspace() {
         ? `عنوان الملاحظة: ${selectedNote.title}\n${selectedNote.content}`
         : "";
 
+      const reqHeaders: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (aiSettings.apiKey?.trim()) {
+        reqHeaders["x-gemini-api-key"] = aiSettings.apiKey.trim();
+      }
+
       const res = await fetch(resolveApiEndpoint("/api/assistant/chat"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: reqHeaders,
         body: JSON.stringify({
           provider: aiSettings.provider,
-          apiKey: aiSettings.apiKey,
+          apiKey: aiSettings.apiKey?.trim() || undefined,
           model: selectedModel,
           prompt: textToSend,
           history: activeMessages.map((m) => ({
@@ -754,6 +761,25 @@ function AssistantWorkspace() {
             )}
           </div>
 
+          {/* شارة جاهزية المفتاح المشترك للدفعة */}
+          {aiSettings.provider === "gemini" && !aiSettings.apiKey?.trim() && (
+            <div className="px-3.5 py-2 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-emerald-500/[0.06] text-[11px] text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
+                <span>
+                  المساعد الذكي جاهز عبر المفتاح المشترك للدفعة (ويمكنك إضافة مفتاحك الخاص اختيارياً)
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setConnectModalOpen(true)}
+                className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline shrink-0"
+              >
+                إضافة مفتاح خاص
+              </button>
+            </div>
+          )}
+
           {/* الرسائل */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {activeMessages.length === 0 ? (
@@ -769,19 +795,6 @@ function AssistantWorkspace() {
                     اختر مادة أو ملاحظة من الأعلى، أو ارفع صورة سبورة أو تسجيلاً صوتياً للمحاضرة، أو جرّب أحد الاقتراحات السريعة:
                   </p>
                 </div>
-
-                {!aiSettings.apiKey && (
-                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-300 max-w-lg flex flex-wrap items-center justify-center gap-2">
-                    <span>لم تضبط مفتاح Gemini API بعد.</span>
-                    <button
-                      type="button"
-                      onClick={() => setConnectModalOpen(true)}
-                      className="underline font-bold"
-                    >
-                      افتح «الربط مع Gemini»
-                    </button>
-                  </div>
-                )}
 
                 <div className="flex flex-wrap items-center justify-center gap-2 max-w-xl">
                   {SUGGESTION_CHIPS.map((chip) => (

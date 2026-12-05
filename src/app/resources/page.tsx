@@ -245,9 +245,9 @@ export default function ResourcesPage() {
   ) => {
     setAiError(null);
     const ai = loadAiSettings();
-    if (!ai.apiKey) {
+    if (ai.provider !== "gemini" && !ai.apiKey) {
       setAiError(
-        "لم يتم ضبط مفتاح API بعد. انتقل إلى صفحة الإعدادات لإدخال المفتاح واختيار المزوّد."
+        "لم يتم ضبط مفتاح API لهذا المزوّد بعد. انتقل إلى صفحة الإعدادات لإدخال المفتاح أو اختر Gemini."
       );
       return;
     }
@@ -288,11 +288,17 @@ export default function ResourcesPage() {
         : null;
       const accessToken = sessionData?.data.session?.access_token;
 
+      const headers: Record<string, string> = {};
+      if (accessToken) {
+        headers.Authorization = `Bearer ${accessToken}`;
+      }
+      if (ai.apiKey?.trim()) {
+        headers["x-gemini-api-key"] = ai.apiKey.trim();
+      }
+
       const res = await fetch(resolveApiEndpoint("/api/resources/ai"), {
         method: "POST",
-        headers: accessToken
-          ? { Authorization: `Bearer ${accessToken}` }
-          : undefined,
+        headers: Object.keys(headers).length > 0 ? headers : undefined,
         body: formData,
       });
 

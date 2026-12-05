@@ -2,6 +2,11 @@ import { NextRequest } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { normalizeGeminiModel } from "@/lib/ai-config";
 import { corsOptionsResponse, jsonWithCors } from "@/lib/cors";
+import {
+  SHARED_KEY_RATE_LIMIT_MESSAGE,
+  isGeminiRateLimitError,
+  resolveAiServerApiKey,
+} from "@/lib/gemini-server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { ScheduleGroup, StudentNotificationType } from "@/types/uniflow";
@@ -91,6 +96,7 @@ function parseDraftJson(rawText: string, fallbackMessage: string): BroadcastDraf
 }
 
 export async function POST(request: NextRequest) {
+  let isSharedKey = false;
   try {
     if (isSupabaseConfigured()) {
       const supabase = await createServerSupabaseClient();
@@ -148,11 +154,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const apiKey =
-      body.apiKey?.trim() ||
-      request.headers.get("x-gemini-api-key")?.trim() ||
-      process.env.GEMINI_API_KEY?.trim() ||
-      "";
+    const resolvedKey = resolveAiServerApiKey({
+      headerKey: request.headers.get("x-gemini-api-key"),
+      bodyKey: body.apiKey,
+      provider: "gemini",
+    });
+    const apiKey = resolvedKey.apiKey;
+    isSharedKey = resolvedKey.isSharedKey;
 
     if (!apiKey) {
       return jsonWithCors(
@@ -225,6 +233,17 @@ ${coursesContext}`;
     const draft = parseDraftJson(rawText, rawMessage);
     return jsonWithCors(request, { draft, model: targetModel });
   } catch (error) {
+    if (isGeminiRateLimitError(error)) {
+      return jsonWithCors(
+        request,
+        {
+          error: isSharedKey
+            ? SHARED_KEY_RATE_LIMIT_MESSAGE
+            : "تم تجاوز حد الطلبات لمفتاح Gemini الحالي (429). انتظر دقيقة وأعد المحاولة.",
+        },
+        { status: 429 }
+      );
+    }
     const message =
       error instanceof Error
         ? error.message
