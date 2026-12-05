@@ -28,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import { NotificationBell } from "./NotificationBell";
 
 const CommandPalette = dynamic(
   () => import("./CommandPalette").then((m) => m.CommandPalette),
@@ -277,6 +278,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* المحتوى الرئيسي + شريط الجوال */}
       <div className="flex-1 flex flex-col min-w-0">
+        {/* شريط علوي لسطح المكتب */}
+        <header className="hidden md:flex sticky top-0 z-30 h-14 px-6 items-center justify-between border-b border-zinc-200 dark:border-zinc-800/80 bg-white/85 dark:bg-[#09090B]/85 backdrop-blur-md">
+          <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <span className="font-bold text-zinc-800 dark:text-zinc-200">
+              {NAV_ITEMS.find((i) =>
+                i.href === "/" ? pathname === "/" : pathname.startsWith(i.href)
+              )?.fullLabel ??
+                (pathname.startsWith("/admin")
+                  ? "لوحة المسؤول"
+                  : pathname.startsWith("/settings")
+                    ? "الإعدادات"
+                    : "UniFlow")}
+            </span>
+            <span>•</span>
+            <span className="text-[11px] font-semibold text-indigo-500">
+              مجموعة {studentGroup}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <NotificationBell />
+            <button
+              type="button"
+              onClick={() => setCommandPaletteOpen(true)}
+              className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300 hover:border-indigo-500/50 transition-colors"
+              aria-label="بحث"
+              title="بحث شامل (Ctrl+K)"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+
         {/* شريط علوي للهواتف */}
         <header className="md:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800/80 bg-white/90 dark:bg-[#09090B]/90 backdrop-blur-md">
           <Link href="/" className="flex items-center gap-2">
@@ -310,6 +344,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </span>
               )}
             </Link>
+
+            <NotificationBell />
 
             {isAdmin && (
               <Link

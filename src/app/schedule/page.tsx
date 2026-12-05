@@ -47,7 +47,17 @@ export default function WeeklySchedulePage() {
   const todayDay = useMemo(() => new Date().getDay(), []);
   const [selectedMobileDay, setSelectedMobileDay] = useState<number>(todayDay);
   const [showAllMobileDays, setShowAllMobileDays] = useState(false);
-  const [adminShowBothGroups, setAdminShowBothGroups] = useState(false);
+  const [selectedViewGroup, setSelectedViewGroup] = useState<ScheduleGroup | null>(
+    null
+  );
+  const viewGroup: ScheduleGroup = selectedViewGroup ?? studentGroup;
+
+  const handleSelectViewGroup = (nextGroup: ScheduleGroup) => {
+    setSelectedViewGroup(nextGroup);
+    if (nextGroup === "A" || nextGroup === "B") {
+      void updateStudentGroup(nextGroup);
+    }
+  };
 
   const [importingMode, setImportingMode] = useState<"A" | "B" | "full" | null>(
     null
@@ -69,14 +79,14 @@ export default function WeeklySchedulePage() {
   const [saving, setSaving] = useState(false);
 
   const filteredSchedule = useMemo(() => {
-    if (isAdmin && adminShowBothGroups) {
+    if (viewGroup === "all") {
       return weeklySchedule;
     }
     return weeklySchedule.filter((item) => {
       const grp = item.group_name || "all";
-      return grp === "all" || grp === studentGroup;
+      return grp === "all" || grp === viewGroup;
     });
-  }, [adminShowBothGroups, isAdmin, studentGroup, weeklySchedule]);
+  }, [viewGroup, weeklySchedule]);
 
   const scheduleByDay = useMemo(() => {
     return UNIVERSITY_WEEK_DAYS.map((day) => ({
@@ -208,55 +218,54 @@ export default function WeeklySchedulePage() {
             </p>
           </div>
 
-          {/* محول اختيار المجموعة A / B لجميع المستخدمين */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1 p-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B]">
-              <span className="px-2 text-[11px] font-semibold text-zinc-500 flex items-center gap-1">
+          {/* محول اختيار المجموعة A / B / A + B لجميع المستخدمين */}
+          <div className="relative z-20 flex items-center gap-2 flex-wrap pointer-events-auto">
+            <div
+              role="group"
+              aria-label="اختيار المجموعة الدراسية"
+              className="relative z-20 flex items-center gap-1 p-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] pointer-events-auto"
+            >
+              <span className="px-2 text-[11px] font-semibold text-zinc-500 flex items-center gap-1 select-none">
                 <Users className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">مجموعتك:</span>
               </span>
               <button
                 type="button"
-                onClick={() => {
-                  setAdminShowBothGroups(false);
-                  void updateStudentGroup("A");
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  !adminShowBothGroups && studentGroup === "A"
-                    ? "bg-indigo-600 text-white"
-                    : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                aria-pressed={viewGroup === "A"}
+                onClick={() => handleSelectViewGroup("A")}
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors touch-manipulation cursor-pointer select-none active:scale-[0.98] ${
+                  viewGroup === "A"
+                    ? "bg-indigo-600 text-white shadow-sm"
+                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
                 }`}
               >
                 مجموعة A
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setAdminShowBothGroups(false);
-                  void updateStudentGroup("B");
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  !adminShowBothGroups && studentGroup === "B"
-                    ? "bg-indigo-600 text-white"
-                    : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                aria-pressed={viewGroup === "B"}
+                onClick={() => handleSelectViewGroup("B")}
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors touch-manipulation cursor-pointer select-none active:scale-[0.98] ${
+                  viewGroup === "B"
+                    ? "bg-indigo-600 text-white shadow-sm"
+                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
                 }`}
               >
                 مجموعة B
               </button>
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setAdminShowBothGroups((v) => !v)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 ${
-                    adminShowBothGroups
-                      ? "bg-amber-500 text-white"
-                      : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
-                  }`}
-                >
-                  <Layers className="w-3.5 h-3.5" />
-                  <span>A + B</span>
-                </button>
-              )}
+              <button
+                type="button"
+                aria-pressed={viewGroup === "all"}
+                onClick={() => handleSelectViewGroup("all")}
+                className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 touch-manipulation cursor-pointer select-none active:scale-[0.98] ${
+                  viewGroup === "all"
+                    ? "bg-amber-500 text-white shadow-sm"
+                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>A + B</span>
+              </button>
             </div>
 
             {isAdmin && (
@@ -328,7 +337,9 @@ export default function WeeklySchedulePage() {
           <div>
             <h2 className="text-sm font-bold">
               محاضرات اليوم ({getDayLabel(todayDay)}) •{" "}
-              {adminShowBothGroups ? "جميع المجموعات" : `مجموعة ${studentGroup}`}
+              {viewGroup === "all"
+                ? "جميع المجموعات (A + B)"
+                : `مجموعة ${viewGroup}`}
             </h2>
             <p className="text-xs text-zinc-600 dark:text-zinc-300">
               {todayItems.length > 0

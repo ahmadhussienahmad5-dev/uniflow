@@ -12,6 +12,7 @@ import type {
   OfflineSyncQueueItem,
   Profile,
   Resource,
+  StudentNotification,
   StudySession,
   WeeklyScheduleItem,
 } from "@/types/uniflow";
@@ -33,6 +34,7 @@ export interface OfflineDataSnapshot {
   weekly_schedule: WeeklyScheduleItem[];
   announcements: Announcement[];
   exams: Exam[];
+  student_notifications?: StudentNotification[];
   ai_conversations: AiConversation[];
   ai_messages: AiMessage[];
   synced_at: string;

@@ -38,6 +38,10 @@ import {
 } from "@/lib/group-a-schedule";
 import { SEMESTER_8_COURSES } from "@/lib/semester-courses";
 import { blobToDataUrl } from "@/lib/media-utils";
+import {
+  sendImmediateNotification,
+  syncLectureNotifications,
+} from "@/lib/notifications";
 import { generateId, resolveEffectiveStatus } from "@/lib/utils";
 import type {
   AiConversation,
@@ -55,6 +59,7 @@ import type {
   Profile,
   Resource,
   StudentGroup,
+  StudentNotification,
   StudySession,
   UniFlowBackup,
   UserRole,
@@ -63,6 +68,7 @@ import type {
 
 const DEMO_STORAGE_KEY = "uniflow_demo_store_v1";
 const THEME_STORAGE_KEY = "uniflow_theme";
+const READ_NOTIFICATIONS_KEY = "uniflow_read_notifications_v1";
 const PRIMARY_ADMIN_EMAIL = "ahmadhussienahmad5@gmail.com";
 
 interface DemoStoreState {
@@ -76,6 +82,7 @@ interface DemoStoreState {
   weekly_schedule?: WeeklyScheduleItem[];
   announcements?: Announcement[];
   exams?: Exam[];
+  student_notifications?: StudentNotification[];
   ai_conversations?: AiConversation[];
   ai_messages?: AiMessage[];
   demo_profile?: Profile;
@@ -105,6 +112,15 @@ interface UniFlowContextValue {
   weeklySchedule: WeeklyScheduleItem[];
   announcements: Announcement[];
   exams: Exam[];
+  studentNotifications: StudentNotification[];
+  unreadNotificationsCount: number;
+  readNotificationIds: string[];
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
+  sendStudentNotification: (
+    input: Omit<StudentNotification, "id" | "created_at" | "created_by">
+  ) => Promise<StudentNotification | null>;
+  deleteStudentNotification: (id: string) => Promise<void>;
   aiConversations: AiConversation[];
   aiMessages: AiMessage[];
   aiSettings: AiSettings;
@@ -255,6 +271,10 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
   const [weeklySchedule, setWeeklySchedule] = useState<WeeklyScheduleItem[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
+  const [allStudentNotifications, setAllStudentNotifications] = useState<
+    StudentNotification[]
+  >([]);
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [aiConversations, setAiConversations] = useState<AiConversation[]>([]);
   const [aiMessages, setAiMessages] = useState<AiMessage[]>([]);
   const [aiSettings, setAiSettings] = useState<AiSettings>(() =>
@@ -423,8 +443,10 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           );
           const loadedAnnouncements = parsed.announcements ?? [];
           const loadedExams = parsed.exams ?? [];
+          const loadedStudentNotifications = parsed.student_notifications ?? [];
           setAnnouncements(loadedAnnouncements);
           setExams(loadedExams);
+          setAllStudentNotifications(loadedStudentNotifications);
           setAiConversations(parsed.ai_conversations ?? []);
           setAiMessages(parsed.ai_messages ?? []);
           if (changedIds.length > 0 || !parsed.demo_profile) {
@@ -433,6 +455,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
               assignments: normalized,
               announcements: loadedAnnouncements,
               exams: loadedExams,
+              student_notifications: loadedStudentNotifications,
               demo_profile: activeProfile,
               demo_profiles: profilesList,
             });
@@ -451,6 +474,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
             weekly_schedule: parsed.weekly_schedule ?? [],
             announcements: loadedAnnouncements,
             exams: loadedExams,
+            student_notifications: loadedStudentNotifications,
             ai_conversations: parsed.ai_conversations ?? [],
             ai_messages: parsed.ai_messages ?? [],
             synced_at: nowIso,
@@ -472,6 +496,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           setWeeklySchedule([]);
           setAnnouncements(sample.announcements);
           setExams(sample.exams);
+          setAllStudentNotifications([]);
           setAiConversations([]);
           setAiMessages([]);
           saveDemoStore({
@@ -538,6 +563,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         setWeeklySchedule(snap.weekly_schedule ?? []);
         setAnnouncements(snap.announcements ?? []);
         setExams(snap.exams ?? []);
+        setAllStudentNotifications(snap.student_notifications ?? []);
         setAiConversations(snap.ai_conversations ?? []);
         setAiMessages(snap.ai_messages ?? []);
         setLastSyncedAt(snap.synced_at);
@@ -634,6 +660,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         aiMsgsRes,
         announcementsRes,
         examsRes,
+        studentNotificationsRes,
       ] = await Promise.all([
         supabase.from("courses").select("*").order("created_at", { ascending: true }),
         supabase.from("lectures").select("*").order("day_of_week").order("start_time"),
@@ -674,6 +701,12 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           .order("is_pinned", { ascending: false })
           .order("created_at", { ascending: false }),
         supabase.from("exams").select("*").order("exam_date", { ascending: true }),
+        supabase
+          .from("student_notifications")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(50)
+          .then((res) => (res.error ? { data: [] } : res)),
       ]);
 
       setAllProfiles((allProfilesRes.data as Profile[]) ?? []);
@@ -712,6 +745,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       }));
       const nextAnnouncements = (announcementsRes.data as Announcement[]) ?? [];
       const nextExams = (examsRes.data as Exam[]) ?? [];
+      const nextStudentNotifications =
+        (studentNotificationsRes.data as StudentNotification[]) ?? [];
       const nextConvs = (aiConvsRes.data as AiConversation[]) ?? [];
       const nextMsgs = ((aiMsgsRes.data as AiMessage[]) ?? []).map((m) => ({
         ...m,
@@ -734,6 +769,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       setWeeklySchedule(nextWeekly);
       setAnnouncements(nextAnnouncements);
       setExams(nextExams);
+      setAllStudentNotifications(nextStudentNotifications);
       setAiConversations(nextConvs);
       setAiMessages(nextMsgs);
 
@@ -752,6 +788,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         weekly_schedule: nextWeekly,
         announcements: nextAnnouncements,
         exams: nextExams,
+        student_notifications: nextStudentNotifications,
         ai_conversations: nextConvs,
         ai_messages: nextMsgs,
         synced_at: syncedAt,
@@ -796,6 +833,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         setWeeklySchedule(snap.weekly_schedule ?? []);
         setAnnouncements(snap.announcements ?? []);
         setExams(snap.exams ?? []);
+        setAllStudentNotifications(snap.student_notifications ?? []);
         setAiConversations(snap.ai_conversations ?? []);
         setAiMessages(snap.ai_messages ?? []);
         setLastSyncedAt(snap.synced_at);
@@ -1992,25 +2030,31 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
 
   const updateStudentGroup = useCallback(
     async (group: StudentGroup) => {
-      if (supabaseReady && supabase && userId) {
-        const { data, error } = await supabase
-          .from("profiles")
-          .update({ student_group: group })
-          .eq("id", userId)
-          .select()
-          .single();
-        if (error) throw error;
-        setUserProfile(data as Profile);
-        return;
-      }
       setUserProfile((prev) => {
         if (!prev) return prev;
         const updated = { ...prev, student_group: group };
-        persistDemoPatch({ demo_profile: updated });
+        if (!supabaseReady) {
+          persistDemoPatch({ demo_profile: updated });
+        }
         return updated;
       });
+      if (supabaseReady && supabase && userId && !isOfflineActive) {
+        try {
+          const { data, error } = await supabase
+            .from("profiles")
+            .update({ student_group: group })
+            .eq("id", userId)
+            .select()
+            .single();
+          if (!error && data) {
+            setUserProfile(data as Profile);
+          }
+        } catch {
+          // الإبقاء على التحديث المحلي إذا تعذر الوصول للسحابة مؤقتاً
+        }
+      }
     },
-    [persistDemoPatch, supabase, supabaseReady, userId]
+    [isOfflineActive, persistDemoPatch, supabase, supabaseReady, userId]
   );
 
   const updateUserRole = useCallback(
@@ -2277,6 +2321,210 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     [persistDemoPatch, supabase, supabaseReady]
   );
 
+  // --- إشعارات المذيع الذكي + المزامنة الفورية + جدولة إشعارات الجدول ---
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    queueMicrotask(() => {
+      try {
+        const raw = window.localStorage.getItem(READ_NOTIFICATIONS_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setReadNotificationIds(parsed.filter((x) => typeof x === "string"));
+        }
+      } catch {
+        // تجاهل
+      }
+    });
+  }, []);
+
+  const persistReadIds = useCallback((ids: string[]) => {
+    try {
+      window.localStorage.setItem(
+        READ_NOTIFICATIONS_KEY,
+        JSON.stringify(ids.slice(-200))
+      );
+    } catch {
+      // تجاهل
+    }
+  }, []);
+
+  const studentNotifications = useMemo(() => {
+    if (isAdmin) return allStudentNotifications;
+    return allStudentNotifications.filter(
+      (n) => n.target_group === "all" || n.target_group === studentGroup
+    );
+  }, [allStudentNotifications, isAdmin, studentGroup]);
+
+  const unreadNotificationsCount = useMemo(() => {
+    if (studentNotifications.length === 0) return 0;
+    const readSet = new Set(readNotificationIds);
+    return studentNotifications.filter((n) => !readSet.has(n.id)).length;
+  }, [readNotificationIds, studentNotifications]);
+
+  const markNotificationRead = useCallback(
+    (id: string) => {
+      setReadNotificationIds((prev) => {
+        if (prev.includes(id)) return prev;
+        const next = [...prev, id];
+        persistReadIds(next);
+        return next;
+      });
+    },
+    [persistReadIds]
+  );
+
+  const markAllNotificationsRead = useCallback(() => {
+    const allIds = studentNotifications.map((n) => n.id);
+    setReadNotificationIds((prev) => {
+      const merged = Array.from(new Set([...prev, ...allIds]));
+      persistReadIds(merged);
+      return merged;
+    });
+  }, [persistReadIds, studentNotifications]);
+
+  const sendStudentNotification = useCallback(
+    async (
+      input: Omit<StudentNotification, "id" | "created_at" | "created_by">
+    ): Promise<StudentNotification | null> => {
+      const nowIso = new Date().toISOString();
+      if (supabaseReady && supabase && userId) {
+        const { data, error } = await supabase
+          .from("student_notifications")
+          .insert({
+            ...input,
+            created_by: userId,
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as StudentNotification;
+        setAllStudentNotifications((prev) =>
+          prev.some((n) => n.id === created.id) ? prev : [created, ...prev]
+        );
+        return created;
+      }
+
+      const created: StudentNotification = {
+        ...input,
+        id: generateId(),
+        created_by: userId ?? "demo-admin",
+        created_at: nowIso,
+      };
+      setAllStudentNotifications((prev) => {
+        const next = [created, ...prev];
+        persistDemoPatch({ student_notifications: next });
+        return next;
+      });
+      if (isAdmin || created.target_group === "all" || created.target_group === studentGroup) {
+        void sendImmediateNotification({
+          title: created.title,
+          body: created.body,
+          channel: "broadcasts",
+        });
+      }
+      return created;
+    },
+    [isAdmin, persistDemoPatch, studentGroup, supabase, supabaseReady, userId]
+  );
+
+  const deleteStudentNotification = useCallback(
+    async (id: string) => {
+      if (supabaseReady && supabase) {
+        const { error } = await supabase
+          .from("student_notifications")
+          .delete()
+          .eq("id", id);
+        if (error) throw error;
+      }
+      setAllStudentNotifications((prev) => {
+        const next = prev.filter((n) => n.id !== id);
+        if (!supabaseReady) persistDemoPatch({ student_notifications: next });
+        return next;
+      });
+    },
+    [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  // الاشتراك اللحظي عبر Supabase Realtime في إشعارات المسؤول الجديدة
+  useEffect(() => {
+    if (!supabaseReady || !supabase || !userId || isOfflineActive) return;
+
+    const channel = supabase
+      .channel("student-notifications-realtime")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "student_notifications",
+        },
+        (payload) => {
+          const incoming = payload.new as StudentNotification | undefined;
+          if (!incoming || !incoming.id) return;
+
+          setAllStudentNotifications((prev) =>
+            prev.some((n) => n.id === incoming.id) ? prev : [incoming, ...prev]
+          );
+
+          const isRelevant =
+            incoming.target_group === "all" ||
+            incoming.target_group === studentGroup;
+          if (isRelevant) {
+            setSyncToast(`🔔 ${incoming.title}`);
+            window.setTimeout(() => setSyncToast(null), 5000);
+            void sendImmediateNotification({
+              title: incoming.title,
+              body: incoming.body,
+              channel: "broadcasts",
+              extra: { kind: "broadcast", notificationId: incoming.id },
+            });
+          }
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "DELETE",
+          schema: "public",
+          table: "student_notifications",
+        },
+        (payload) => {
+          const oldRow = payload.old as { id?: string } | undefined;
+          if (!oldRow?.id) return;
+          setAllStudentNotifications((prev) =>
+            prev.filter((n) => n.id !== oldRow.id)
+          );
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [isOfflineActive, studentGroup, supabase, supabaseReady, userId]);
+
+  // جدولة إشعارات الجدول الأسبوعي تلقائياً عند تسجيل الدخول أو تعديل الجدول أو المجموعة
+  useEffect(() => {
+    if (isLoading) return;
+    const timer = window.setTimeout(() => {
+      void syncLectureNotifications(weeklySchedule, studentGroup);
+    }, 450);
+
+    const onPrefsChanged = () => {
+      void syncLectureNotifications(weeklySchedule, studentGroup);
+    };
+    window.addEventListener("uniflow:notification-prefs-changed", onPrefsChanged);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(
+        "uniflow:notification-prefs-changed",
+        onPrefsChanged
+      );
+    };
+  }, [isLoading, studentGroup, weeklySchedule]);
+
   // --- مزامنة طابور الأوفلاين والبيانات المحلية ---
   const flushOfflineSyncQueue = useCallback(async (): Promise<number> => {
     if (isFlushingQueueRef.current) return 0;
@@ -2403,6 +2651,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         weekly_schedule: weeklySchedule,
         announcements,
         exams,
+        student_notifications: allStudentNotifications,
         ai_conversations: aiConversations,
         ai_messages: aiMessages,
         synced_at: syncedAt,
@@ -2415,6 +2664,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     aiConversations,
     aiMessages,
     allProfiles,
+    allStudentNotifications,
     announcements,
     assignments,
     courseGrades,
@@ -2552,6 +2802,13 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     weeklySchedule,
     announcements,
     exams,
+    studentNotifications,
+    unreadNotificationsCount,
+    readNotificationIds,
+    markNotificationRead,
+    markAllNotificationsRead,
+    sendStudentNotification,
+    deleteStudentNotification,
     aiConversations,
     aiMessages,
     aiSettings,

@@ -3,6 +3,9 @@
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
+  Bell,
+  BellOff,
+  BellRing,
   Bot,
   CheckCircle2,
   CloudOff,
@@ -25,6 +28,17 @@ import {
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { formatBytesArabic } from "@/lib/offline-db";
+import {
+  clearScheduledLectureNotifications,
+  getNotificationPermissionStatus,
+  getNotificationPrefs,
+  requestNotificationPermissions,
+  saveNotificationPrefs,
+  sendImmediateNotification,
+  syncLectureNotifications,
+  type NotificationPermissionState,
+  type NotificationPrefs,
+} from "@/lib/notifications";
 
 const GeminiConnectCard = dynamic(
   () =>
@@ -64,6 +78,7 @@ export default function SettingsPage() {
     notes,
     resources,
     studySessions,
+    weeklySchedule,
     aiSettings: syncedAiSettings,
     saveUserAiSettings,
     clearUserAiSettings,
@@ -92,6 +107,129 @@ export default function SettingsPage() {
   );
   const [showApiKey, setShowApiKey] = useState(false);
   const [aiSaved, setAiSaved] = useState(false);
+
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(() =>
+    getNotificationPrefs()
+  );
+  const [notifPerm, setNotifPerm] =
+    useState<NotificationPermissionState>("prompt");
+  const [notifFeedback, setNotifFeedback] = useState<string | null>(null);
+  const [notifBusy, setNotifBusy] = useState(false);
+
+  useEffect(() => {
+    void getNotificationPermissionStatus().then(setNotifPerm);
+  }, []);
+
+  const handleToggleNotifications = async () => {
+    setNotifBusy(true);
+    setNotifFeedback(null);
+    try {
+      const nextEnabled = !notifPrefs.enabled;
+      if (nextEnabled) {
+        const granted = await requestNotificationPermissions();
+        const latestPerm = await getNotificationPermissionStatus();
+        setNotifPerm(latestPerm);
+        if (!granted) {
+          setNotifFeedback(
+            "يرجى السماح بصلاحية الإشعارات من إعدادات الجهاز أو المتصفح لتفعيل التنبيهات."
+          );
+          return;
+        }
+        const nextPrefs = { ...notifPrefs, enabled: true };
+        saveNotificationPrefs(nextPrefs);
+        setNotifPrefs(nextPrefs);
+        const { scheduledCount } = await syncLectureNotifications(
+          weeklySchedule,
+          studentGroup
+        );
+        setNotifFeedback(
+          `تم تفعيل الإشعارات بنجاح وجدولة ${scheduledCount} تنبيه لمحاضرات مجموعة ${studentGroup}.`
+        );
+      } else {
+        const nextPrefs = { ...notifPrefs, enabled: false };
+        saveNotificationPrefs(nextPrefs);
+        setNotifPrefs(nextPrefs);
+        await clearScheduledLectureNotifications();
+        setNotifFeedback("تم إيقاف الإشعارات وإلغاء التنبيهات المجدولة.");
+      }
+    } finally {
+      setNotifBusy(false);
+    }
+  };
+
+  const handleTogglePreLectureReminder = async () => {
+    const nextPrefs = {
+      ...notifPrefs,
+      preLectureReminder: !notifPrefs.preLectureReminder,
+    };
+    saveNotificationPrefs(nextPrefs);
+    setNotifPrefs(nextPrefs);
+    if (nextPrefs.enabled) {
+      const { scheduledCount } = await syncLectureNotifications(
+        weeklySchedule,
+        studentGroup
+      );
+      setNotifFeedback(
+        `تم تحديث التنبيهات (${scheduledCount} إشعار مجدول لمجموعة ${studentGroup}).`
+      );
+    }
+  };
+
+  const handleResyncLectureNotifications = async () => {
+    setNotifBusy(true);
+    setNotifFeedback(null);
+    try {
+      const granted =
+        notifPerm === "granted" ? true : await requestNotificationPermissions();
+      setNotifPerm(await getNotificationPermissionStatus());
+      if (!granted) {
+        setNotifFeedback("لم يتم منح إذن الإشعارات بعد.");
+        return;
+      }
+      const { scheduledCount } = await syncLectureNotifications(
+        weeklySchedule,
+        studentGroup
+      );
+      setNotifFeedback(
+        `تمت إعادة جدولة ${scheduledCount} إشعار (بدء/انتهاء${
+          notifPrefs.preLectureReminder ? "/قبل 10 دقائق" : ""
+        }) لمجموعة ${studentGroup}.`
+      );
+    } finally {
+      setNotifBusy(false);
+    }
+  };
+
+  const handleSendTestNotification = async () => {
+    setNotifBusy(true);
+    setNotifFeedback(null);
+    try {
+      const granted =
+        notifPerm === "granted" ? true : await requestNotificationPermissions();
+      setNotifPerm(await getNotificationPermissionStatus());
+      if (!granted) {
+        setNotifFeedback("يرجى منح إذن الإشعارات أولاً لتجربة التنبيه.");
+        return;
+      }
+      if (!notifPrefs.enabled) {
+        const nextPrefs = { ...notifPrefs, enabled: true };
+        saveNotificationPrefs(nextPrefs);
+        setNotifPrefs(nextPrefs);
+      }
+      const sent = await sendImmediateNotification({
+        title: "🔔 إشعار تجريبي من UniFlow",
+        body: `الإشعارات تعمل بنجاح على جهازك (مجموعة ${studentGroup}).`,
+        channel: "lectures",
+      });
+      setNotifFeedback(
+        sent
+          ? "تم إرسال الإشعار التجريبي بنجاح!"
+          : "تعذّر إرسال الإشعار في هذا المتصفح أو الجهاز."
+      );
+    } finally {
+      setNotifBusy(false);
+    }
+  };
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -315,6 +453,147 @@ export default function SettingsPage() {
           {offlineFeedback && (
             <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs font-medium text-indigo-600 dark:text-indigo-200">
               {offlineFeedback}
+            </div>
+          )}
+        </section>
+
+        {/* بطاقة الإشعارات والتنبيهات التلقائية */}
+        <section
+          id="notifications"
+          className="md:col-span-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                  notifPrefs.enabled && notifPerm === "granted"
+                    ? "bg-indigo-500/15 text-indigo-500"
+                    : "bg-zinc-500/15 text-zinc-400"
+                }`}
+              >
+                {notifPrefs.enabled && notifPerm === "granted" ? (
+                  <BellRing className="w-5 h-5" />
+                ) : (
+                  <BellOff className="w-5 h-5" />
+                )}
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-sm sm:text-base font-bold">
+                    إشعارات المحاضرات والمذيع الذكي
+                  </h2>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      notifPerm === "granted"
+                        ? "bg-emerald-500/15 text-emerald-500"
+                        : notifPerm === "denied"
+                          ? "bg-rose-500/15 text-rose-500"
+                          : "bg-amber-500/15 text-amber-500"
+                    }`}
+                  >
+                    {notifPerm === "granted"
+                      ? "الإذن ممنوح"
+                      : notifPerm === "denied"
+                        ? "الإذن مرفوض"
+                        : notifPerm === "unsupported"
+                          ? "غير مدعوم"
+                          : "بانتظار الإذن"}
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  تنبيهات أسبوعية تلقائية عند بدء وانتهاء محاضرات مجموعة {studentGroup}، بالإضافة إلى التنبيهات الفورية من المسؤول.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={notifPrefs.enabled && notifPerm === "granted"}
+              disabled={notifBusy || notifPerm === "unsupported"}
+              onClick={() => void handleToggleNotifications()}
+              className={`inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors shrink-0 ${
+                notifPrefs.enabled && notifPerm === "granted"
+                  ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-600 dark:text-indigo-300"
+                  : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300"
+              }`}
+            >
+              <span>
+                {notifPrefs.enabled && notifPerm === "granted"
+                  ? "الإشعارات مفعّلة"
+                  : "تفعيل الإشعارات"}
+              </span>
+              <span
+                className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+                  notifPrefs.enabled && notifPerm === "granted"
+                    ? "bg-indigo-600 justify-start"
+                    : "bg-zinc-400 dark:bg-zinc-700 justify-end"
+                }`}
+              >
+                <span className="w-4 h-4 rounded-full bg-white shadow" />
+              </span>
+            </button>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3.5">
+            <div>
+              <p className="text-xs font-bold">تنبيه قبل بدء المحاضرة بـ 10 دقائق</p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                إرسال تذكير تحضيري قبل موعد كل حصة بـ 10 دقائق إلى جانب إشعاري البدء والانتهاء.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={notifPrefs.preLectureReminder}
+              onClick={() => void handleTogglePreLectureReminder()}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold shrink-0 ${
+                notifPrefs.preLectureReminder
+                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                  : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
+              }`}
+            >
+              <span>{notifPrefs.preLectureReminder ? "مفعّل" : "معطّل"}</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {notifPerm !== "granted" && notifPerm !== "unsupported" && (
+              <button
+                type="button"
+                disabled={notifBusy}
+                onClick={() => void handleToggleNotifications()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-xs font-bold text-white transition-colors"
+              >
+                <Bell className="w-4 h-4" />
+                <span>طلب إذن الإشعارات وتفعيلها</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={notifBusy || notifPerm === "unsupported"}
+              onClick={() => void handleResyncLectureNotifications()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-indigo-600 dark:text-indigo-300 transition-colors"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>تحديث جدولة محاضرات مجموعة {studentGroup}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={notifBusy || notifPerm === "unsupported"}
+              onClick={() => void handleSendTestNotification()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 hover:border-indigo-500/40 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-zinc-700 dark:text-zinc-300 transition-colors"
+            >
+              <BellRing className="w-3.5 h-3.5 text-amber-400" />
+              <span>إرسال إشعار تجريبي</span>
+            </button>
+          </div>
+
+          {notifFeedback && (
+            <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs font-medium text-indigo-600 dark:text-indigo-200">
+              {notifFeedback}
             </div>
           )}
         </section>

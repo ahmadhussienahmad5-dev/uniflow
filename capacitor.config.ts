@@ -19,6 +19,9 @@ const config: CapacitorConfig = {
       backgroundColor: "#09090B",
       overlaysWebView: false,
     },
+    LocalNotifications: {
+      iconColor: "#6366F1",
+    },
   },
 };
 

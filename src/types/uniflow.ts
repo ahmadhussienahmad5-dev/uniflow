@@ -241,3 +241,22 @@ export interface OfflineSyncQueueItem {
   payload: Record<string, unknown>;
   createdAt: string;
 }
+
+export type StudentNotificationType =
+  | "assignment"
+  | "announcement"
+  | "exam"
+  | "lecture";
+
+export interface StudentNotification {
+  id: string;
+  title: string;
+  body: string;
+  type: StudentNotificationType;
+  target_group: ScheduleGroup;
+  course_name: string;
+  doctor_name: string;
+  due_date: string;
+  created_by?: string | null;
+  created_at: string;
+}
