@@ -349,6 +349,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
   const [offlineStorageBytes, setOfflineStorageBytes] = useState<number>(0);
   const [syncToast, setSyncToast] = useState<string | null>(null);
   const isFlushingQueueRef = useRef<boolean>(false);
+  const hasAutoSyncedLoginRef = useRef<boolean>(false);
+  const wasOfflineRef = useRef<boolean>(false);
 
   const [chatUnreadByRoom, setChatUnreadByRoom] = useState<
     Record<ChatRoomId, number>
@@ -3044,6 +3046,63 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
 
     return syncedCount;
   }, [manualOfflineMode, refreshAll, supabase, supabaseReady, userId]);
+
+  // مزامنة تلقائية صامتة فور تسجيل الدخول أو عند عودة اتصال الإنترنت
+  useEffect(() => {
+    if (!userId) {
+      hasAutoSyncedLoginRef.current = false;
+      return;
+    }
+
+    if (isOfflineActive) {
+      wasOfflineRef.current = true;
+      return;
+    }
+
+    if (isLoading) return;
+
+    const runSilentBackgroundSync = async () => {
+      try {
+        if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          reg.active?.postMessage({ type: "PRECACHE_ROUTES" });
+        }
+      } catch {
+        // تجاهل
+      }
+
+      if (wasOfflineRef.current) {
+        wasOfflineRef.current = false;
+        await flushOfflineSyncQueue();
+        await refreshAll();
+        setLastSyncedAt(new Date().toISOString());
+        setSyncToast("تم تحديث بيانات الأوفلاين");
+        window.setTimeout(() => {
+          setSyncToast((cur) =>
+            cur === "تم تحديث بيانات الأوفلاين" ? null : cur
+          );
+        }, 3200);
+        return;
+      }
+
+      if (!hasAutoSyncedLoginRef.current) {
+        hasAutoSyncedLoginRef.current = true;
+        setLastSyncedAt(new Date().toISOString());
+        setSyncToast("تم تحديث بيانات الأوفلاين");
+        window.setTimeout(() => {
+          setSyncToast((cur) =>
+            cur === "تم تحديث بيانات الأوفلاين" ? null : cur
+          );
+        }, 3000);
+      }
+    };
+
+    const timer = window.setTimeout(() => {
+      void runSilentBackgroundSync();
+    }, 650);
+
+    return () => window.clearTimeout(timer);
+  }, [flushOfflineSyncQueue, isLoading, isOfflineActive, refreshAll, userId]);
 
   // مزامنة تلقائية مؤجلة لما بعد الرسم الأول للواجهة عند عودة الاتصال أو إيقاف الأوفلاين
   useEffect(() => {

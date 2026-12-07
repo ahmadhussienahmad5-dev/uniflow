@@ -7,6 +7,8 @@ import type {
   Lecture,
   LectureType,
   ResourceCategory,
+  StudentGroup,
+  WeeklyScheduleItem,
 } from "@/types/uniflow";
 
 export function cn(...inputs: ClassValue[]) {
@@ -225,6 +227,112 @@ export function findNextLecture(lectures: Lecture[], now = new Date()): NextLect
   }
 
   return null;
+}
+
+export type SmartScheduleStatus =
+  | { status: "empty" }
+  | {
+      status: "ongoing";
+      item: WeeklyScheduleItem;
+      minutesRemaining: number;
+      progressPct: number;
+    }
+  | {
+      status: "upcoming_today";
+      item: WeeklyScheduleItem;
+      minutesUntilStart: number;
+    }
+  | {
+      status: "ended_tomorrow";
+      item: WeeklyScheduleItem;
+    }
+  | {
+      status: "ended_later";
+      item: WeeklyScheduleItem;
+      dayLabel: string;
+    };
+
+/**
+ * تحديد حالة المحاضرة الحالية / القادمة من الجدول الأسبوعي حسب مجموعة الطالب
+ */
+export function findSmartWeeklyScheduleStatus(
+  weeklySchedule: WeeklyScheduleItem[],
+  studentGroup: StudentGroup,
+  now = new Date()
+): SmartScheduleStatus {
+  const groupItems = weeklySchedule.filter((item) => {
+    const grp = item.group_name || "all";
+    return grp === "all" || grp === studentGroup;
+  });
+
+  if (groupItems.length === 0) {
+    return { status: "empty" };
+  }
+
+  const today = now.getDay();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+  const todayItems = groupItems
+    .filter((item) => item.day_of_week === today)
+    .sort((a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time));
+
+  for (const item of todayItems) {
+    const startM = timeToMinutes(item.start_time);
+    const endM = timeToMinutes(item.end_time);
+    if (nowMinutes >= startM && nowMinutes < endM) {
+      const totalDuration = Math.max(1, endM - startM);
+      const elapsed = Math.max(0, nowMinutes - startM);
+      const progressPct = Math.min(
+        100,
+        Math.max(0, Math.round((elapsed / totalDuration) * 100))
+      );
+      return {
+        status: "ongoing",
+        item,
+        minutesRemaining: Math.max(1, endM - nowMinutes),
+        progressPct,
+      };
+    }
+  }
+
+  for (const item of todayItems) {
+    const startM = timeToMinutes(item.start_time);
+    if (startM > nowMinutes) {
+      return {
+        status: "upcoming_today",
+        item,
+        minutesUntilStart: startM - nowMinutes,
+      };
+    }
+  }
+
+  const tomorrowDay = (today + 1) % 7;
+  const tomorrowItems = groupItems
+    .filter((item) => item.day_of_week === tomorrowDay)
+    .sort((a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time));
+
+  if (tomorrowItems.length > 0) {
+    return {
+      status: "ended_tomorrow",
+      item: tomorrowItems[0],
+    };
+  }
+
+  for (let offset = 2; offset <= 7; offset++) {
+    const targetDay = (today + offset) % 7;
+    const nextItems = groupItems
+      .filter((item) => item.day_of_week === targetDay)
+      .sort((a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time));
+    if (nextItems.length > 0) {
+      return {
+        status: "ended_later",
+        item: nextItems[0],
+        dayLabel: getDayLabel(targetDay),
+      };
+    }
+  }
+
+  return { status: "empty" };
 }
 
 export function generateId(): string {

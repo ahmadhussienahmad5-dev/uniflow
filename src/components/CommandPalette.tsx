@@ -10,6 +10,7 @@ import {
   CalendarDays,
   CheckSquare,
   FileText,
+  FolderGit2,
   FolderOpen,
   Layers,
   LayoutDashboard,
@@ -17,9 +18,13 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Users,
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import type { ChatMessage, ChatRoomId } from "@/types/uniflow";
 import {
   formatTime12Ar,
   getDayLabel,
@@ -37,6 +42,12 @@ interface SearchResultItem {
   icon: React.ReactNode;
 }
 
+const ROOM_LABELS: Record<ChatRoomId, string> = {
+  general: "عام للدفعة",
+  group_a: "مجموعة A",
+  group_b: "مجموعة B",
+};
+
 export function CommandPalette() {
   const router = useRouter();
   const {
@@ -47,20 +58,55 @@ export function CommandPalette() {
     lectures,
     notes,
     resources,
+    sharedSummaries,
     weeklySchedule,
     isAdmin,
+    isDemoMode,
+    isOfflineActive,
   } = useUniFlow();
 
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [chatSearchMessages, setChatSearchMessages] = useState<ChatMessage[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (commandPaletteOpen) {
-      const id = window.setTimeout(() => inputRef.current?.focus(), 30);
-      return () => window.clearTimeout(id);
+    if (!commandPaletteOpen) return;
+    const id = window.setTimeout(() => inputRef.current?.focus(), 30);
+
+    // تحميل رسائل الدردشة من الكاش المحلي ثم تحديثها من Supabase إن أمكن
+    try {
+      const raw = window.localStorage.getItem(
+        isDemoMode ? "uniflow_demo_chat_v2" : "uniflow_chat_cache_v2"
+      );
+      if (raw) {
+        const parsed = JSON.parse(raw) as { messages?: ChatMessage[] };
+        if (Array.isArray(parsed.messages)) {
+          setChatSearchMessages(parsed.messages);
+        }
+      }
+    } catch {
+      // تجاهل
     }
-  }, [commandPaletteOpen]);
+
+    if (isSupabaseConfigured() && !isDemoMode && !isOfflineActive) {
+      const supabase = createClient();
+      if (supabase) {
+        void supabase
+          .from("chat_messages")
+          .select("id, room_id, user_id, sender_name, sender_group, content, course_tag, is_pinned, created_at")
+          .order("created_at", { ascending: false })
+          .limit(200)
+          .then(({ data }) => {
+            if (Array.isArray(data)) {
+              setChatSearchMessages(data as ChatMessage[]);
+            }
+          });
+      }
+    }
+
+    return () => window.clearTimeout(id);
+  }, [commandPaletteOpen, isDemoMode, isOfflineActive]);
 
   const closePalette = () => {
     setQuery("");
@@ -235,15 +281,51 @@ export function CommandPalette() {
       })),
       ...resources.map((r) => {
         const course = courseMap.get(r.course_id);
+        const isDrive =
+          r.source_type === "gdrive" ||
+          (r.external_url ?? "").includes("drive.google.com") ||
+          (r.external_url ?? "").includes("docs.google.com");
         return {
           id: `resource-${r.id}`,
-          group: "المراجع والملفات",
+          group: isDrive ? "مراجع Google Drive" : "المراجع والملفات",
           title: r.title,
-          subtitle: `${course?.code ?? ""} • ${RESOURCE_CATEGORY_LABELS[r.category]}`,
+          subtitle: `${course?.code ?? ""} • ${RESOURCE_CATEGORY_LABELS[r.category]}${r.external_url ? ` • ${r.external_url}` : ""}`,
           href: "/resources",
-          icon: <FolderOpen className="w-4 h-4 text-cyan-400" />,
+          icon: isDrive ? (
+            <FolderGit2 className="w-4 h-4 text-emerald-400" />
+          ) : (
+            <FolderOpen className="w-4 h-4 text-cyan-400" />
+          ),
         };
       }),
+      ...courses
+        .filter((c) => Boolean(c.drive_folder_url?.trim()))
+        .map((c) => ({
+          id: `course-drive-${c.id}`,
+          group: "مراجع Google Drive",
+          title: `مجلد Drive: ${c.name} (${c.code})`,
+          subtitle: c.drive_folder_url ?? "",
+          href: "/courses",
+          icon: <FolderGit2 className="w-4 h-4 text-emerald-400" />,
+        })),
+      ...sharedSummaries
+        .filter((s) => s.status === "approved")
+        .map((s) => ({
+          id: `summary-${s.id}`,
+          group: "بنك ملخصات الدفعة",
+          title: s.title,
+          subtitle: `${s.course_name || "مادة"} • إعداد ${s.author_name || "طالب"} • ${s.content.slice(0, 40).replace(/\n/g, " ")}`,
+          href: `/resources?tab=summaries&summaryId=${encodeURIComponent(s.id)}`,
+          icon: <Users className="w-4 h-4 text-indigo-400" />,
+        })),
+      ...chatSearchMessages.map((m) => ({
+        id: `chat-${m.id}`,
+        group: "رسائل الدردشة",
+        title: `${m.sender_name || "طالب"}: ${m.content.slice(0, 55).replace(/\n/g, " ")}`,
+        subtitle: `${ROOM_LABELS[m.room_id] ?? "الدردشة"}${m.course_tag ? ` • ${m.course_tag}` : ""}`,
+        href: `/chat?room=${encodeURIComponent(m.room_id)}&msg=${encodeURIComponent(m.id)}`,
+        icon: <MessageSquare className="w-4 h-4 text-violet-400" />,
+      })),
     ];
 
     if (!q) {
@@ -256,7 +338,7 @@ export function CommandPalette() {
         item.subtitle.toLowerCase().includes(q) ||
         item.group.toLowerCase().includes(q)
     );
-  }, [assignments, courseMap, courses, isAdmin, lectures, notes, query, resources, weeklySchedule]);
+  }, [assignments, chatSearchMessages, courseMap, courses, isAdmin, lectures, notes, query, resources, sharedSummaries, weeklySchedule]);
 
   const handleSelect = (href: string) => {
     closePalette();
@@ -305,7 +387,7 @@ export function CommandPalette() {
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder="ابحث في المواد، التكاليف، المحاضرات، الملاحظات، والمراجع..."
+            placeholder="ابحث في المواد، الملاحظات، التكاليف، Drive، الملخصات، والدردشة..."
             className="w-full bg-transparent text-sm sm:text-base outline-none text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400"
           />
           <button

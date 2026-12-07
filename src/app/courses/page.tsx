@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   BookOpen,
   CalendarClock,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
   FileText,
   FolderGit2,
   FolderOpen,
+  Minus,
   Plus,
   Sparkles,
   Trash2,
@@ -22,8 +24,16 @@ import { parseGoogleDriveUrl } from "@/lib/google-drive";
 import { COURSE_COLORS } from "@/lib/utils";
 import type { Course } from "@/types/uniflow";
 
+interface CourseAbsenceRecord {
+  count: number;
+  max: number;
+}
+
+const DEFAULT_MAX_ABSENCES = 4;
+
 export default function CoursesPage() {
   const {
+    userId,
     courses,
     assignments,
     lectures,
@@ -35,6 +45,65 @@ export default function CoursesPage() {
     deleteCourse,
     importSemester8Courses,
   } = useUniFlow();
+
+  const absenceStorageKey = `uniflow_course_absences_v1_${userId ?? "guest"}`;
+  const [absencesByCourse, setAbsencesByCourse] = useState<
+    Record<string, CourseAbsenceRecord>
+  >({});
+  const [editingMaxCourseId, setEditingMaxCourseId] = useState<string | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem(absenceStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<
+          string,
+          Partial<CourseAbsenceRecord>
+        >;
+        const normalized: Record<string, CourseAbsenceRecord> = {};
+        for (const [k, v] of Object.entries(parsed)) {
+          normalized[k] = {
+            count: Math.max(0, Number(v?.count) || 0),
+            max: Math.max(1, Number(v?.max) || DEFAULT_MAX_ABSENCES),
+          };
+        }
+        queueMicrotask(() => setAbsencesByCourse(normalized));
+      } else {
+        queueMicrotask(() => setAbsencesByCourse({}));
+      }
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
+    }
+  }, [absenceStorageKey]);
+
+  const updateCourseAbsence = (
+    courseId: string,
+    updater: (cur: CourseAbsenceRecord) => CourseAbsenceRecord
+  ) => {
+    setAbsencesByCourse((prev) => {
+      const current = prev[courseId] ?? {
+        count: 0,
+        max: DEFAULT_MAX_ABSENCES,
+      };
+      const updated = updater(current);
+      const next = {
+        ...prev,
+        [courseId]: {
+          count: Math.max(0, updated.count),
+          max: Math.min(30, Math.max(1, updated.max)),
+        },
+      };
+      try {
+        window.localStorage.setItem(absenceStorageKey, JSON.stringify(next));
+      } catch {
+        // تجاهل
+      }
+      return next;
+    });
+  };
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
@@ -314,6 +383,137 @@ export default function CoursesPage() {
                       />
                     </div>
                   </div>
+
+                  {/* عدّاد الغياب الشخصي (localStorage) */}
+                  {(() => {
+                    const abs = absencesByCourse[course.id] ?? {
+                      count: 0,
+                      max: DEFAULT_MAX_ABSENCES,
+                    };
+                    const ratio = abs.max > 0 ? abs.count / abs.max : 0;
+                    const zone: "safe" | "warning" | "danger" =
+                      abs.count >= abs.max
+                        ? "danger"
+                        : abs.count === abs.max - 1 || ratio >= 0.7
+                          ? "warning"
+                          : "safe";
+                    const barColor =
+                      zone === "danger"
+                        ? "bg-rose-500"
+                        : zone === "warning"
+                          ? "bg-amber-500"
+                          : "bg-emerald-500";
+                    const badgeStyle =
+                      zone === "danger"
+                        ? "bg-rose-500/15 text-rose-500 border-rose-500/35"
+                        : zone === "warning"
+                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/35"
+                          : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30";
+                    const statusLabel =
+                      zone === "danger"
+                        ? "خطر الحرمان!"
+                        : zone === "warning"
+                          ? "اقتربت من الحد"
+                          : "آمن";
+
+                    return (
+                      <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                              الغياب الشخصي
+                            </span>
+                            <span
+                              className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeStyle}`}
+                            >
+                              {zone !== "safe" && (
+                                <AlertTriangle className="w-2.5 h-2.5" />
+                              )}
+                              <span>{statusLabel}</span>
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateCourseAbsence(course.id, (cur) => ({
+                                  ...cur,
+                                  count: Math.max(0, cur.count - 1),
+                                }))
+                              }
+                              disabled={abs.count <= 0}
+                              aria-label={`إنقاص غياب ${course.name}`}
+                              className="w-6 h-6 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:border-indigo-500/50 disabled:opacity-40"
+                            >
+                              <Minus className="w-3 h-3" />
+                            </button>
+                            <span className="text-xs font-extrabold tabular-nums px-1.5 min-w-[38px] text-center">
+                              {abs.count} / {abs.max}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateCourseAbsence(course.id, (cur) => ({
+                                  ...cur,
+                                  count: cur.count + 1,
+                                }))
+                              }
+                              aria-label={`تسجيل غياب ${course.name}`}
+                              className="w-6 h-6 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:border-rose-500/50 hover:text-rose-500"
+                            >
+                              <Plus className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                            style={{
+                              width: `${Math.min(100, Math.round(ratio * 100))}%`,
+                            }}
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                          <span>
+                            {zone === "danger"
+                              ? "تنبيه: بلغت الحد الأقصى للغياب في هذه المادة."
+                              : `متبقي ${Math.max(0, abs.max - abs.count)} غيابات قبل الحد`}
+                          </span>
+                          {editingMaxCourseId === course.id ? (
+                            <div className="flex items-center gap-1">
+                              <span>الحد:</span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={30}
+                                value={abs.max}
+                                onChange={(e) =>
+                                  updateCourseAbsence(course.id, (cur) => ({
+                                    ...cur,
+                                    max: Math.max(1, Number(e.target.value) || 1),
+                                  }))
+                                }
+                                onBlur={() => setEditingMaxCourseId(null)}
+                                autoFocus
+                                className="w-11 px-1.5 py-0.5 rounded border border-indigo-500 bg-white dark:bg-slate-950 text-center text-[10px] font-bold outline-none"
+                              />
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setEditingMaxCourseId(course.id)}
+                              className="text-indigo-500 hover:underline font-semibold"
+                            >
+                              تعديل الحد ({abs.max})
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* ملخص العناصر المرتبطة */}

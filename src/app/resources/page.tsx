@@ -32,6 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import { PullToRefresh } from "@/components/PullToRefresh";
 import { openExternalUrl, resolveApiEndpoint } from "@/lib/capacitor-native";
 import { saveFlashcardDraft } from "@/lib/flashcards";
 
@@ -72,6 +73,8 @@ export default function ResourcesPage() {
     getResourcePreviewUrl,
     deleteResource,
     addNote,
+    refreshAll,
+    refreshSharedSummaries,
   } = useUniFlow();
 
   const [activeSection, setActiveSection] = useState<"resources" | "summaries">(
@@ -88,7 +91,17 @@ export default function ResourcesPage() {
     if (params.get("tab") === "summaries") {
       setActiveSection("summaries");
     }
-  }, []);
+    const summaryId = params.get("summaryId");
+    if (summaryId && sharedSummaries.length > 0) {
+      const target = sharedSummaries.find(
+        (s) => s.id === summaryId && s.status === "approved"
+      );
+      if (target) {
+        setActiveSection("summaries");
+        setActiveSummaryModal(target);
+      }
+    }
+  }, [sharedSummaries]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCourse, setFilterCourse] = useState("all");
@@ -425,6 +438,11 @@ export default function ResourcesPage() {
   };
 
   return (
+    <PullToRefresh
+      onRefresh={async () => {
+        await Promise.all([refreshAll(), refreshSharedSummaries()]);
+      }}
+    >
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
@@ -1272,5 +1290,6 @@ export default function ResourcesPage() {
         </div>
       )}
     </div>
+    </PullToRefresh>
   );
 }

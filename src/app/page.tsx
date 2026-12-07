@@ -27,6 +27,8 @@ import { useUniFlow } from "@/context/UniFlowContext";
 import { PomodoroTimer } from "@/components/PomodoroTimer";
 import { AnnouncementsStrip } from "@/components/AnnouncementsStrip";
 import { ExamCountdownCard } from "@/components/ExamCountdownCard";
+import { PullToRefresh } from "@/components/PullToRefresh";
+import { SmartCurrentLectureCard } from "@/components/SmartCurrentLectureCard";
 import { GROUP_LABELS, SESSION_TYPE_STYLES } from "@/lib/group-a-schedule";
 import {
   findNextLecture,
@@ -50,6 +52,7 @@ export default function DashboardPage() {
     isAdmin,
     unreadChatCount,
     updateAssignment,
+    refreshAll,
     isLoading,
   } = useUniFlow();
 
@@ -180,6 +183,7 @@ export default function DashboardPage() {
   }
 
   return (
+    <PullToRefresh onRefresh={refreshAll}>
     <div className="space-y-6">
       {/* الترويسة */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -207,6 +211,9 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* بطاقة المحاضرة الحالية / القادمة الذكية */}
+      <SmartCurrentLectureCard now={now} />
 
       {/* شريط الإعلانات الرسمية */}
       <AnnouncementsStrip />
@@ -679,5 +686,6 @@ export default function DashboardPage() {
         </div>
       </div>
     </div>
+    </PullToRefresh>
   );
 }

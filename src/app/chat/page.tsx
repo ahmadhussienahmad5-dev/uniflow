@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import { PullToRefresh } from "@/components/PullToRefresh";
 import { SEMESTER_8_COURSES } from "@/lib/semester-courses";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -146,6 +147,33 @@ export default function BatchChatPage() {
       setActiveChatRoomId(null);
     };
   }, [activeRoomId, clearRoomUnread, setActiveChatRoomId]);
+
+  // دعم الانتقال المباشر من البحث الشامل (?room=...&msg=...)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const roomParam = params.get("room");
+    const msgParam = params.get("msg");
+    if (
+      roomParam === "general" ||
+      roomParam === "group_a" ||
+      roomParam === "group_b"
+    ) {
+      setActiveRoomId(roomParam);
+    }
+    if (msgParam && !loading) {
+      window.setTimeout(() => {
+        const el = document.getElementById(`chat-msg-${msgParam}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          setHighlightedMsgId(msgParam);
+          window.setTimeout(() => {
+            setHighlightedMsgId((cur) => (cur === msgParam ? null : cur));
+          }, 2200);
+        }
+      }, 150);
+    }
+  }, [loading]);
 
   const courseTagOptions = useMemo(() => {
     const source = courses.length > 0 ? courses : SEMESTER_8_COURSES;
@@ -847,6 +875,7 @@ export default function BatchChatPage() {
   };
 
   return (
+    <PullToRefresh onRefresh={loadChatData}>
     <div className="space-y-4">
       {/* الترويسة + تبويبات الغرف الثلاث */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -1416,5 +1445,6 @@ export default function BatchChatPage() {
         </form>
       </div>
     </div>
+    </PullToRefresh>
   );
 }

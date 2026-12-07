@@ -18,12 +18,16 @@ import {
   computeCourseGradeSummary,
   computeSemesterAndCumulativeGpa,
   createDefaultGradeForCourse,
-  GRADE_BANDS,
   type GpaScale,
-  type LetterGrade,
-  simulateFinalExamTarget,
 } from "@/lib/grades";
 import type { Course, CourseGrade } from "@/types/uniflow";
+
+const WHAT_IF_TARGETS = [
+  { label: "ناجح", percent: 50 },
+  { label: "جيد", percent: 65 },
+  { label: "جيد جداً", percent: 75 },
+  { label: "ممتاز", percent: 85 },
+] as const;
 
 const GPA_PREFS_KEY = "uniflow_gpa_prefs_v1";
 
@@ -108,24 +112,66 @@ export default function GradesPage() {
     [courseGrades, courses, prefs.priorCredits, prefs.priorGpa, prefs.scale]
   );
 
-  // محاكي الاختبار النهائي
-  const [simCourseId, setSimCourseId] = useState<string>("");
-  const [simTargetLetter, setSimTargetLetter] = useState<LetterGrade>("A");
+  // محاكي الدرجات «كم أحتاج؟»
+  const [simCourseId, setSimCourseId] = useState<string>("custom");
+  const [whatIfCoursework, setWhatIfCoursework] = useState<string>("18");
+  const [whatIfMidterm, setWhatIfMidterm] = useState<string>("15");
+  const [whatIfFinalMax, setWhatIfFinalMax] = useState<string>("50");
+  const [whatIfTotalMax, setWhatIfTotalMax] = useState<string>("100");
+  const [whatIfTargetPercent, setWhatIfTargetPercent] = useState<number>(85);
 
-  const activeSimCourseId =
-    simCourseId && courses.some((c) => c.id === simCourseId)
-      ? simCourseId
-      : (courses[0]?.id ?? "");
+  const handleSelectSimCourse = (selectedId: string) => {
+    setSimCourseId(selectedId);
+    if (selectedId === "custom") return;
+    const found = effectiveGrades.find((e) => e.course.id === selectedId);
+    if (!found) return;
+    const cwAndLab =
+      (found.grade.coursework_score ?? 0) + (found.grade.lab_score ?? 0);
+    setWhatIfCoursework(String(cwAndLab));
+    setWhatIfMidterm(String(found.grade.midterm_score ?? 0));
+    setWhatIfFinalMax(String(found.grade.final_max || 50));
+    setWhatIfTotalMax(String(found.summary.totalMax || 100));
+  };
 
-  const simEntry = useMemo(
-    () => effectiveGrades.find((e) => e.course.id === activeSimCourseId) ?? null,
-    [activeSimCourseId, effectiveGrades]
-  );
+  const whatIfResult = useMemo(() => {
+    const cw = Math.max(0, Number(whatIfCoursework) || 0);
+    const mid = Math.max(0, Number(whatIfMidterm) || 0);
+    const finalMax = Math.max(1, Number(whatIfFinalMax) || 50);
+    const totalMax = Math.max(finalMax, Number(whatIfTotalMax) || 100);
+    const currentEarned = cw + mid;
+    const requiredTotal = (whatIfTargetPercent / 100) * totalMax;
+    const rawNeeded = requiredTotal - currentEarned;
+    const neededFinal = Math.max(0, Math.round(rawNeeded * 100) / 100);
+    const neededPercentOfFinal = Math.round((neededFinal / finalMax) * 1000) / 10;
+    const maxPossibleTotal = currentEarned + finalMax;
+    const maxPossiblePercent =
+      Math.round(Math.min(100, (maxPossibleTotal / totalMax) * 100) * 10) / 10;
 
-  const simulation = useMemo(() => {
-    if (!simEntry) return null;
-    return simulateFinalExamTarget(simEntry.grade, simTargetLetter, prefs.scale);
-  }, [prefs.scale, simEntry, simTargetLetter]);
+    const status: "already_achieved" | "achievable" | "impossible" =
+      rawNeeded <= 0
+        ? "already_achieved"
+        : rawNeeded <= finalMax
+          ? "achievable"
+          : "impossible";
+
+    return {
+      currentEarned: Math.round(currentEarned * 100) / 100,
+      finalMax,
+      totalMax,
+      requiredTotal: Math.round(requiredTotal * 100) / 100,
+      neededFinal,
+      neededPercentOfFinal,
+      maxPossibleTotal: Math.round(maxPossibleTotal * 100) / 100,
+      maxPossiblePercent,
+      status,
+    };
+  }, [
+    whatIfCoursework,
+    whatIfFinalMax,
+    whatIfMidterm,
+    whatIfTargetPercent,
+    whatIfTotalMax,
+  ]);
 
   // نافذة تعديل توزيع ودرجات المادة
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
@@ -428,132 +474,200 @@ export default function GradesPage() {
             </div>
           </div>
 
-          {/* العمود الأيسر: محاكي الاختبار النهائي + الرسم البياني للأداء */}
+          {/* العمود الأيسر: محاكي الدرجات «كم أحتاج؟» + الرسم البياني للأداء */}
           <div className="space-y-4">
-            {/* محاكي الاختبار النهائي */}
-            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4">
+            {/* محاكي الدرجات «كم أحتاج؟» */}
+            <div className="rounded-2xl border glass-card p-5 space-y-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl gradient-accent-bg text-white flex items-center justify-center shadow-sm">
                   <Calculator className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold">محاكي الاختبار النهائي</h2>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    اعرف أقل درجة تحتاجها في النهائي لتحقيق التقدير المستهدف
+                  <h2 className="text-sm font-bold">محاكي الدرجات «كم أحتاج؟»</h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    أدخل درجاتك الحالية وحدد التقدير المستهدف لمعرفة المطلوب في النهائي
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
-                <div>
-                  <label className="block text-xs font-semibold mb-1">المادة</label>
-                  <select
-                    value={activeSimCourseId}
-                    onChange={(e) => setSimCourseId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
-                  >
-                    {courses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.code} - {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div>
+                <label className="block text-[11px] font-semibold mb-1 text-slate-600 dark:text-slate-300">
+                  استيراد سريع من مادة (اختياري)
+                </label>
+                <select
+                  value={simCourseId}
+                  onChange={(e) => handleSelectSimCourse(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900 text-xs outline-none focus:border-indigo-500"
+                >
+                  <option value="custom">إدخال يدوي مخصص</option>
+                  {courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.code} - {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    التقدير المستهدف
+                  <label className="block text-[11px] font-semibold mb-1 text-slate-500">
+                    أعمال السنة
                   </label>
-                  <select
-                    value={simTargetLetter}
-                    onChange={(e) =>
-                      setSimTargetLetter(e.target.value as LetterGrade)
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
-                  >
-                    {GRADE_BANDS.filter((b) => b.letter !== "F").map((b) => (
-                      <option key={b.letter} value={b.letter}>
-                        {b.letter} (من {b.minPercent}% فأعلى)
-                      </option>
-                    ))}
-                  </select>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.5"
+                    dir="ltr"
+                    value={whatIfCoursework}
+                    onChange={(e) => {
+                      setSimCourseId("custom");
+                      setWhatIfCoursework(e.target.value);
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900 text-xs font-bold outline-none focus:border-indigo-500 text-left"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1 text-slate-500">
+                    النصفي
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.5"
+                    dir="ltr"
+                    value={whatIfMidterm}
+                    onChange={(e) => {
+                      setSimCourseId("custom");
+                      setWhatIfMidterm(e.target.value);
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900 text-xs font-bold outline-none focus:border-indigo-500 text-left"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1 text-slate-500">
+                    درجة النهائي الكلية
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    dir="ltr"
+                    value={whatIfFinalMax}
+                    onChange={(e) => {
+                      setSimCourseId("custom");
+                      setWhatIfFinalMax(e.target.value);
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900 text-xs font-bold outline-none focus:border-indigo-500 text-left"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1 text-slate-500">
+                    المجموع الكلي للمادة
+                  </label>
+                  <input
+                    type="number"
+                    min={10}
+                    max={200}
+                    dir="ltr"
+                    value={whatIfTotalMax}
+                    onChange={(e) => {
+                      setSimCourseId("custom");
+                      setWhatIfTotalMax(e.target.value);
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900 text-xs font-bold outline-none focus:border-indigo-500 text-left"
+                  />
                 </div>
               </div>
 
-              {simulation && simEntry && (
-                <div className="space-y-3">
-                  <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-zinc-500">المجموع قبل النهائي:</span>
-                      <span className="font-bold tabular-nums">
-                        {simEntry.summary.preFinalEarned.toFixed(1)} /{" "}
-                        {simEntry.summary.totalMax - simEntry.grade.final_max}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-zinc-500">
-                        الحد الأدنى للوصول إلى {simulation.targetLetter}:
-                      </span>
-                      <span className="font-bold tabular-nums">
-                        {simulation.requiredTotalPoints} / {simEntry.summary.totalMax}
-                      </span>
-                    </div>
-                  </div>
+              {/* اختيار التقدير المستهدف أو شريط التمرير */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold">التقدير المستهدف:</span>
+                  <span className="font-extrabold text-indigo-500 tabular-nums">
+                    {whatIfTargetPercent}% ({whatIfResult.requiredTotal} / {whatIfResult.totalMax})
+                  </span>
+                </div>
 
-                  {simulation.status === "already_achieved" ? (
-                    <div className="p-3.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-xs text-emerald-600 dark:text-emerald-300 flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                      <div>
-                        <p className="font-bold">مضمون مسبقاً!</p>
-                        <p>
-                          مجموعك قبل النهائي يكفي بالفعل لتحقيق تقدير{" "}
-                          <strong>{simulation.targetLetter}</strong>.
-                        </p>
-                      </div>
-                    </div>
-                  ) : simulation.status === "achievable" ? (
-                    <div className="p-3.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 text-xs space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-indigo-500 dark:text-indigo-300">
-                          الدرجة المطلوبة في النهائي:
-                        </span>
-                        <span className="text-lg font-extrabold text-indigo-500 dark:text-indigo-300 tabular-nums">
-                          {simulation.neededFinalScore} / {simulation.finalMax}
-                        </span>
-                      </div>
-                      <div className="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
-                        <div
-                          className="h-full bg-indigo-500 rounded-full transition-all"
-                          style={{
-                            width: `${Math.min(100, simulation.neededFinalPercent)}%`,
-                          }}
-                        />
-                      </div>
-                      <p className="text-[11px] text-zinc-600 dark:text-zinc-300">
-                        تحتاج لتحقيق <strong>{simulation.neededFinalPercent}%</strong>{" "}
-                        على الأقل من درجة الامتحان النهائي.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="p-3.5 rounded-xl border border-red-500/35 bg-red-500/10 text-xs text-red-600 dark:text-red-300 flex items-start gap-2">
-                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                      <div>
-                        <p className="font-bold">
-                          تقدير {simulation.targetLetter} غير متاح رياضياً
-                        </p>
-                        <p className="mt-0.5">
-                          حتى مع الدرجة الكاملة في النهائي ({simulation.finalMax})،
-                          أقصى مجموع ممكن هو{" "}
-                          <strong>
-                            {simulation.maxPossibleTotal} (
-                            {simulation.maxPossiblePercent}% •{" "}
-                            {simulation.maxPossibleBand.letter})
-                          </strong>
-                          .
-                        </p>
-                      </div>
-                    </div>
-                  )}
+                <div className="grid grid-cols-4 gap-1.5">
+                  {WHAT_IF_TARGETS.map((preset) => {
+                    const active = whatIfTargetPercent === preset.percent;
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => setWhatIfTargetPercent(preset.percent)}
+                        className={`py-1.5 px-1 rounded-xl border text-[10px] font-bold transition-colors ${
+                          active
+                            ? "border-indigo-500 bg-indigo-600 text-white"
+                            : "border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40"
+                        }`}
+                      >
+                        <div>{preset.label}</div>
+                        <div className="text-[9px] opacity-85">{preset.percent}%+</div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <input
+                  type="range"
+                  min={50}
+                  max={100}
+                  step={1}
+                  value={whatIfTargetPercent}
+                  onChange={(e) => setWhatIfTargetPercent(Number(e.target.value))}
+                  aria-label="النسبة المئوية المستهدفة"
+                  className="w-full accent-indigo-600 cursor-pointer"
+                />
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+                <span className="text-slate-500">مجموعك الحالي قبل النهائي:</span>
+                <span className="font-extrabold tabular-nums">
+                  {whatIfResult.currentEarned} / {whatIfResult.totalMax - whatIfResult.finalMax}
+                </span>
+              </div>
+
+              {whatIfResult.status === "already_achieved" ? (
+                <div className="p-3.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-xs text-emerald-600 dark:text-emerald-300 flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold">تحقق الهدف مسبقاً!</p>
+                    <p className="mt-0.5">
+                      درجاتك الحالية ({whatIfResult.currentEarned}) تكفي بالفعل للوصول إلى {whatIfTargetPercent}% دون الحاجة لدرجات إضافية.
+                    </p>
+                  </div>
+                </div>
+              ) : whatIfResult.status === "achievable" ? (
+                <div className="p-3.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 text-xs space-y-2">
+                  <p className="font-bold text-indigo-600 dark:text-indigo-300 text-sm">
+                    تحتاج {whatIfResult.neededFinal} من {whatIfResult.finalMax} في النهائي لتحقيق هذا التقدير
+                  </p>
+                  <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      className="h-full gradient-accent-bg rounded-full transition-all"
+                      style={{
+                        width: `${Math.min(100, whatIfResult.neededPercentOfFinal)}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                    يعادل <strong>{whatIfResult.neededPercentOfFinal}%</strong> من درجة الاختبار النهائي.
+                  </p>
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl border border-rose-500/35 bg-rose-500/10 text-xs text-rose-600 dark:text-rose-300 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold">الهدف غير ممكن حسابياً!</p>
+                    <p className="mt-0.5">
+                      تحتاج {whatIfResult.neededFinal} من {whatIfResult.finalMax}، وهو أعلى من الدرجة الكلية للنهائي. أقصى مجموع ممكن لك هو{" "}
+                      <strong>
+                        {whatIfResult.maxPossibleTotal} ({whatIfResult.maxPossiblePercent}%)
+                      </strong>
+                      .
+                    </p>
+                  </div>
                 </div>
               )}
             </div>

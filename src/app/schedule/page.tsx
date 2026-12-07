@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { ExamCountdownCard } from "@/components/ExamCountdownCard";
+import { PullToRefresh } from "@/components/PullToRefresh";
 import {
   GROUP_LABELS,
   SESSION_TYPE_STYLES,
@@ -42,6 +43,7 @@ export default function WeeklySchedulePage() {
     updateWeeklyScheduleItem,
     deleteWeeklyScheduleItem,
     importBatchSchedule,
+    refreshAll,
   } = useUniFlow();
 
   const todayDay = useMemo(() => new Date().getDay(), []);
@@ -205,6 +207,7 @@ export default function WeeklySchedulePage() {
   };
 
   return (
+    <PullToRefresh onRefresh={refreshAll}>
     <div className="space-y-6">
       {/* الترويسة ومحول المجموعة */}
       <div className="flex flex-col gap-4">
@@ -849,5 +852,6 @@ export default function WeeklySchedulePage() {
       {/* عرض الاختبارات القادمة وعدّادها داخل صفحة الجدول */}
       <ExamCountdownCard showListToggle />
     </div>
+    </PullToRefresh>
   );
 }

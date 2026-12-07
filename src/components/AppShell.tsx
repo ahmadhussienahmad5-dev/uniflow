@@ -183,7 +183,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex bg-transparent text-slate-900 dark:text-slate-100">
       {/* الشريط الجانبي لسطح المكتب (Desktop Sidebar) */}
       <aside
-        className={`hidden md:flex flex-col shrink-0 sticky top-0 h-screen border-e border-slate-200/80 dark:border-indigo-500/15 glass-card transition-all duration-200 ${
+        className={`hidden md:flex print:hidden flex-col shrink-0 sticky top-0 h-screen border-e border-slate-200/80 dark:border-indigo-500/15 glass-card transition-all duration-200 ${
           collapsed ? "w-20" : "w-64"
         }`}
       >
@@ -401,7 +401,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* المحتوى الرئيسي + شريط الجوال */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* شريط علوي لسطح المكتب */}
-        <header className="hidden md:flex sticky top-0 z-30 h-14 px-6 items-center justify-between border-b border-slate-200/70 dark:border-indigo-500/15 glass-card">
+        <header className="hidden md:flex print:hidden sticky top-0 z-30 h-14 px-6 items-center justify-between border-b border-slate-200/70 dark:border-indigo-500/15 glass-card">
           <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             <span className="font-bold text-slate-800 dark:text-slate-200">
               {DESKTOP_NAV_ITEMS.find((i) =>
@@ -434,7 +434,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* شريط علوي للهواتف */}
-        <header className="md:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between border-b border-slate-200/70 dark:border-indigo-500/15 glass-card">
+        <header className="md:hidden print:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between border-b border-slate-200/70 dark:border-indigo-500/15 glass-card">
           <Link href="/" className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl gradient-accent-bg flex items-center justify-center text-white shadow-sm shadow-indigo-600/25">
               <GraduationCap className="w-4 h-4" />
@@ -490,9 +490,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-8">
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-8 print:max-w-none print:p-0">
           {syncToast && (
-            <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
+            <div className="print:hidden mb-4 flex items-center justify-between gap-2 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
               <span className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{syncToast}</span>
@@ -544,7 +544,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* شريط تنقل سفلي ثابت على الهواتف — 5 تبويبات رئيسية مريحة فقط */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 h-16 border-t border-slate-200/80 dark:border-indigo-500/20 glass-card px-2 flex items-center justify-around gap-1"
+        className="md:hidden print:hidden fixed bottom-0 inset-x-0 z-40 h-16 border-t border-slate-200/80 dark:border-indigo-500/20 glass-card px-2 flex items-center justify-around gap-1"
         aria-label="التنقل السفلي"
       >
         {MOBILE_PRIMARY_TABS.map((item) => {
