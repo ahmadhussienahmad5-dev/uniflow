@@ -8,6 +8,8 @@ import {
   BellOff,
   BookOpen,
   Bot,
+  ChevronDown,
+  ChevronUp,
   CloudOff,
   Code2,
   CornerUpLeft,
@@ -28,6 +30,8 @@ import {
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { PullToRefresh } from "@/components/PullToRefresh";
+import { loadAiSettings } from "@/lib/ai-config";
+import { resolveApiEndpoint } from "@/lib/capacitor-native";
 import { SEMESTER_8_COURSES } from "@/lib/semester-courses";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -37,6 +41,7 @@ import type {
   ChatReaction,
   ChatRoom,
   ChatRoomId,
+  DailyChatSummary,
 } from "@/types/uniflow";
 
 const MarkdownRenderer = dynamic(
@@ -84,6 +89,21 @@ function formatChatMarkdown(raw: string): string {
     .join("");
 }
 
+function getLocalDayBounds() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const localDate = `${y}-${m}-${d}`;
+  const start = new Date(y, now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const end = new Date(y, now.getMonth(), now.getDate(), 23, 59, 59, 999);
+  return {
+    localDate,
+    dayStartIso: start.toISOString(),
+    dayEndIso: end.toISOString(),
+  };
+}
+
 function formatMessageTime(iso: string): string {
   try {
     return new Intl.DateTimeFormat("ar-SA", {
@@ -106,6 +126,7 @@ export default function BatchChatPage() {
     isAdmin,
     studentGroup,
     courses,
+    aiSettings,
     isDemoMode,
     isOfflineActive,
     chatUnreadByRoom,
@@ -135,6 +156,11 @@ export default function BatchChatPage() {
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [openReactionBarId, setOpenReactionBarId] = useState<string | null>(null);
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+  const [dailySummaries, setDailySummaries] = useState<
+    Partial<Record<ChatRoomId, DailyChatSummary>>
+  >({});
+  const [summaryExpanded, setSummaryExpanded] = useState(true);
+  const [generatingSummary, setGeneratingSummary] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -298,7 +324,8 @@ export default function BatchChatPage() {
     }
 
     try {
-      const [roomsRes, msgsRes, reactionsRes] = await Promise.all([
+      const { localDate } = getLocalDayBounds();
+      const [roomsRes, msgsRes, reactionsRes, summariesRes] = await Promise.all([
         supabase.from("chat_rooms").select("*"),
         supabase
           .from("chat_messages")
@@ -308,6 +335,11 @@ export default function BatchChatPage() {
         supabase
           .from("chat_reactions")
           .select("*")
+          .then((res) => (res.error ? { data: [] } : res)),
+        supabase
+          .from("daily_chat_summaries")
+          .select("*")
+          .eq("summary_date", localDate)
           .then((res) => (res.error ? { data: [] } : res)),
       ]);
 
@@ -323,10 +355,15 @@ export default function BatchChatPage() {
           : DEFAULT_ROOMS;
       const loadedMessages = (msgsRes.data as ChatMessage[]) ?? [];
       const loadedReactions = (reactionsRes.data as ChatReaction[]) ?? [];
+      const summariesMap: Partial<Record<ChatRoomId, DailyChatSummary>> = {};
+      for (const s of (summariesRes.data ?? []) as DailyChatSummary[]) {
+        summariesMap[s.room_id] = s;
+      }
 
       setRooms(loadedRooms);
       setMessages(loadedMessages);
       setReactions(loadedReactions);
+      setDailySummaries(summariesMap);
       persistCache(loadedRooms, loadedMessages, loadedReactions);
     } catch (err) {
       try {
@@ -874,6 +911,90 @@ export default function BatchChatPage() {
     router.push(`/assistant?${params.toString()}`);
   };
 
+  const activeDailySummary = dailySummaries[activeRoomId] ?? null;
+
+  const handleGenerateDailySummary = async () => {
+    if (!isAdmin || generatingSummary || isOfflineActive) return;
+    setGeneratingSummary(true);
+    setErrorMsg(null);
+
+    try {
+      const { localDate, dayStartIso, dayEndIso } = getLocalDayBounds();
+
+      if (!supabaseReady || !supabase || isDemoMode) {
+        const todaysMsgs = roomMessages.filter(
+          (m) => m.created_at >= dayStartIso && m.created_at <= dayEndIso
+        );
+        const demoSummary: DailyChatSummary = {
+          id: generateId(),
+          room_id: activeRoomId,
+          summary_date: localDate,
+          summary_text:
+            todaysMsgs.length > 0
+              ? `- نوقشت اليوم ${todaysMsgs.length} رسالة في غرفة ${activeRoom.name}.\n- استمرار التنسيق حول المحاضرات والتكاليف القادمة.\n- تفاعل الطلاب مع التوجيهات والمصادر المشتركة.`
+              : "- لا توجد رسائل كافية اليوم في وضع المعاينة لتلخيصها.",
+          messages_count: todaysMsgs.length,
+          created_by: userId,
+          created_at: new Date().toISOString(),
+        };
+        setDailySummaries((prev) => ({ ...prev, [activeRoomId]: demoSummary }));
+        setSummaryExpanded(true);
+        return;
+      }
+
+      const localAi = loadAiSettings();
+      const apiKey = aiSettings.apiKey?.trim() || localAi.apiKey?.trim() || "";
+      const model = aiSettings.model || localAi.model;
+
+      const sessionData = await supabase.auth.getSession();
+      const accessToken = sessionData.data.session?.access_token;
+
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (apiKey) {
+        headers["x-gemini-api-key"] = apiKey;
+      }
+      if (accessToken) {
+        headers.Authorization = `Bearer ${accessToken}`;
+      }
+
+      const res = await fetch(resolveApiEndpoint("/api/admin/chat-summary"), {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          roomId: activeRoomId,
+          localDate,
+          dayStartIso,
+          dayEndIso,
+          apiKey: apiKey || undefined,
+          model,
+        }),
+      });
+
+      const data = (await res.json()) as {
+        summary?: DailyChatSummary;
+        error?: string;
+      };
+
+      if (!res.ok || !data.summary) {
+        throw new Error(data.error || "تعذّر توليد ملخص اليوم للدردشة.");
+      }
+
+      setDailySummaries((prev) => ({
+        ...prev,
+        [activeRoomId]: data.summary!,
+      }));
+      setSummaryExpanded(true);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "تعذّر توليد ملخص اليوم."
+      );
+    } finally {
+      setGeneratingSummary(false);
+    }
+  };
+
   return (
     <PullToRefresh onRefresh={loadChatData}>
     <div className="space-y-4">
@@ -1061,6 +1182,77 @@ export default function BatchChatPage() {
       {errorMsg && (
         <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-500">
           {errorMsg}
+        </div>
+      )}
+
+      {/* بطاقة ملخص اليوم بالذكاء الاصطناعي */}
+      {(activeDailySummary || isAdmin) && (
+        <div className="rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-500/10 via-indigo-500/5 to-transparent p-3.5 sm:p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (activeDailySummary) setSummaryExpanded((v) => !v);
+              }}
+              className="flex items-center gap-2 text-start min-w-0"
+            >
+              <span className="w-7 h-7 rounded-xl bg-violet-500/15 text-violet-500 dark:text-violet-300 flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs sm:text-sm font-bold text-violet-700 dark:text-violet-200">
+                    ملخص اليوم بالذكاء الاصطناعي
+                  </span>
+                  {activeDailySummary && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-600 dark:text-violet-300">
+                      {activeDailySummary.messages_count} رسالة
+                    </span>
+                  )}
+                </div>
+                {!activeDailySummary && isAdmin && (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    لم يُولّد ملخص اليوم لهذه الغرفة بعد.
+                  </p>
+                )}
+              </div>
+              {activeDailySummary && (
+                <span className="text-violet-500 ms-1">
+                  {summaryExpanded ? (
+                    <ChevronUp className="w-4 h-4" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" />
+                  )}
+                </span>
+              )}
+            </button>
+
+            {isAdmin && (
+              <button
+                type="button"
+                disabled={generatingSummary || isOfflineActive}
+                onClick={() => void handleGenerateDailySummary()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white text-[11px] font-bold transition-colors shrink-0"
+              >
+                {generatingSummary ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {generatingSummary
+                    ? "جارٍ التلخيص..."
+                    : "توليد / تحديث ملخص اليوم"}
+                </span>
+              </button>
+            )}
+          </div>
+
+          {activeDailySummary && summaryExpanded && (
+            <div className="rounded-xl border border-violet-500/20 bg-white/80 dark:bg-slate-900/80 p-3.5 text-xs sm:text-sm leading-relaxed">
+              <MarkdownRenderer content={activeDailySummary.summary_text} />
+            </div>
+          )}
         </div>
       )}
 

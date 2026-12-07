@@ -15,6 +15,7 @@ import {
   Loader2,
   Lock,
   Megaphone,
+  MessageSquareWarning,
   Plus,
   ShieldAlert,
   ShieldCheck,
@@ -22,6 +23,7 @@ import {
   Trash2,
   UserCheck,
   Users,
+  Vote,
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
@@ -88,6 +90,34 @@ const AdminSharedSummariesTab = dynamic(
   }
 );
 
+const AdminPollsTab = dynamic(
+  () => import("@/components/AdminPollsTab").then((m) => m.AdminPollsTab),
+  {
+    loading: () => (
+      <div className="h-64 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
+
+const AdminFeedbackTab = dynamic(
+  () => import("@/components/AdminFeedbackTab").then((m) => m.AdminFeedbackTab),
+  {
+    loading: () => (
+      <div className="h-64 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
+
+const AdminAppUpdateCard = dynamic(
+  () =>
+    import("@/components/AdminAppUpdateCard").then((m) => m.AdminAppUpdateCard),
+  {
+    loading: () => (
+      <div className="h-48 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
+
 const PRIMARY_ADMIN_EMAIL = "ahmadhussienahmad5@gmail.com";
 
 export default function AdminPanelPage() {
@@ -116,7 +146,7 @@ export default function AdminPanelPage() {
   const supabaseReady = isSupabaseConfigured();
 
   const [adminTab, setAdminTab] = useState<
-    "overview" | "announcements" | "exams" | "summaries"
+    "overview" | "announcements" | "exams" | "summaries" | "polls" | "feedback"
   >("overview");
 
   const [driveCourseId, setDriveCourseId] = useState("");
@@ -387,6 +417,32 @@ export default function AdminPanelPage() {
             </span>
           )}
         </button>
+
+        <button
+          type="button"
+          onClick={() => setAdminTab("polls")}
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+            adminTab === "polls"
+              ? "bg-indigo-600 text-white"
+              : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+          }`}
+        >
+          <Vote className="w-3.5 h-3.5" />
+          <span>التصويتات</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAdminTab("feedback")}
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+            adminTab === "feedback"
+              ? "bg-indigo-600 text-white"
+              : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+          }`}
+        >
+          <MessageSquareWarning className="w-3.5 h-3.5" />
+          <span>البلاغات والاقتراحات</span>
+        </button>
       </div>
 
       {adminTab === "announcements" ? (
@@ -395,10 +451,17 @@ export default function AdminPanelPage() {
         <AdminExamsTab onNotice={showNotice} />
       ) : adminTab === "summaries" ? (
         <AdminSharedSummariesTab onNotice={showNotice} />
+      ) : adminTab === "polls" ? (
+        <AdminPollsTab onNotice={showNotice} />
+      ) : adminTab === "feedback" ? (
+        <AdminFeedbackTab onNotice={showNotice} />
       ) : (
         <>
       {/* بطاقة المذيع الذكي للإشعارات والتكاليف */}
       <AdminAiBroadcasterCard onNotice={showNotice} />
+
+      {/* بطاقة إدارة تحديثات التطبيق (In-App Update) */}
+      <AdminAppUpdateCard onNotice={showNotice} />
 
       {/* إحصائيات سريعة للدفعة */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

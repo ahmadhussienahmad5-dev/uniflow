@@ -14,6 +14,7 @@ import {
   ExternalLink,
   FileAudio,
   FileText,
+  HelpCircle,
   History,
   ImagePlus,
   Loader2,
@@ -57,6 +58,18 @@ const NoteMediaAttachments = dynamic(
   {
     loading: () => (
       <div className="h-16 rounded-xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
+
+const AssistantQuickQuiz = dynamic(
+  () =>
+    import("@/components/AssistantQuickQuiz").then(
+      (m) => m.AssistantQuickQuiz
+    ),
+  {
+    loading: () => (
+      <div className="h-64 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
     ),
   }
 );
@@ -142,6 +155,7 @@ function AssistantWorkspace() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [connectModalOpen, setConnectModalOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [workspaceMode, setWorkspaceMode] = useState<"chat" | "quiz">("chat");
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const [geminiToast, setGeminiToast] = useState<string | null>(null);
 
@@ -684,6 +698,44 @@ function AssistantWorkspace() {
         </div>
       )}
 
+      {/* تبويب التبديل بين المحادثة الذكية والاختبار السريع */}
+      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] w-fit">
+        <button
+          type="button"
+          onClick={() => setWorkspaceMode("chat")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+            workspaceMode === "chat"
+              ? "bg-indigo-600 text-white"
+              : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+          }`}
+        >
+          <Bot className="w-3.5 h-3.5" />
+          <span>المحادثة الذكية</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setWorkspaceMode("quiz")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+            workspaceMode === "quiz"
+              ? "bg-indigo-600 text-white"
+              : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+          }`}
+        >
+          <HelpCircle className="w-3.5 h-3.5" />
+          <span>اختبار سريع (5 أسئلة)</span>
+        </button>
+      </div>
+
+      {workspaceMode === "quiz" ? (
+        <AssistantQuickQuiz
+          courses={courses}
+          notes={notes}
+          aiSettings={aiSettings}
+          isOfflineActive={isOfflineActive}
+          onOpenConnectModal={() => setConnectModalOpen(true)}
+        />
+      ) : (
+        <>
       {/* حاوية المحادثة الرئيسية */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-stretch min-h-[620px]">
         {/* الشريط الجانبي لسجل المحادثات (كمبيوتر) */}
@@ -1035,6 +1087,8 @@ function AssistantWorkspace() {
           </form>
         </div>
       </div>
+        </>
+      )}
 
       {connectModalOpen && (
         <GeminiConnectCard

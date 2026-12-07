@@ -54,6 +54,18 @@ const GeminiConnectCard = dynamic(
     ),
   }
 );
+
+const StudentFeedbackCard = dynamic(
+  () =>
+    import("@/components/StudentFeedbackCard").then(
+      (m) => m.StudentFeedbackCard
+    ),
+  {
+    loading: () => (
+      <div className="md:col-span-2 h-56 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+    ),
+  }
+);
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
   AI_PROVIDER_META,
@@ -1106,6 +1118,9 @@ export default function SettingsPage() {
             </button>
           </div>
         </form>
+
+        {/* قسم الإبلاغ عن مشكلة أو اقتراح ميزة */}
+        <StudentFeedbackCard />
       </div>
 
       {/* بطاقة الربط المباشر مع Gemini */}

@@ -33,6 +33,7 @@ import {
 import { useUniFlow } from "@/context/UniFlowContext";
 import LoginPage from "@/app/login/page";
 import { NotificationBell } from "./NotificationBell";
+import { AppUpdateBanner } from "./AppUpdateBanner";
 
 const CommandPalette = dynamic(
   () => import("./CommandPalette").then((m) => m.CommandPalette),
@@ -491,6 +492,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-8 print:max-w-none print:p-0">
+          <AppUpdateBanner />
           {syncToast && (
             <div className="print:hidden mb-4 flex items-center justify-between gap-2 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
               <span className="flex items-center gap-2">

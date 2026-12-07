@@ -324,3 +324,55 @@ export interface FlashcardDeck {
   created_at: string;
   updated_at: string;
 }
+
+export interface BatchPollOption {
+  id: string;
+  label: string;
+}
+
+export interface BatchPoll {
+  id: string;
+  question: string;
+  options: BatchPollOption[];
+  target_group: ScheduleGroup;
+  is_closed: boolean;
+  created_by?: string | null;
+  created_at: string;
+}
+
+export interface BatchPollVote {
+  id: string;
+  poll_id: string;
+  user_id: string;
+  option_id: string;
+  created_at: string;
+}
+
+export interface DailyChatSummary {
+  id: string;
+  room_id: ChatRoomId;
+  summary_date: string;
+  summary_text: string;
+  messages_count: number;
+  created_by?: string | null;
+  created_at: string;
+}
+
+export interface AndroidUpdateConfig {
+  latest_version: string;
+  apk_url: string;
+  notes: string;
+}
+
+export type StudentFeedbackCategory = "bug" | "suggestion";
+export type StudentFeedbackStatus = "open" | "resolved";
+
+export interface StudentFeedback {
+  id: string;
+  user_id: string;
+  sender_name: string;
+  category: StudentFeedbackCategory;
+  message: string;
+  status: StudentFeedbackStatus;
+  created_at: string;
+}
