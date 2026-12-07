@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
+  AlertCircle,
   Bell,
   BellOff,
   BellRing,
@@ -17,16 +18,20 @@ import {
   KeyRound,
   Loader2,
   LogOut,
+  MessageSquareOff,
   Moon,
   RefreshCw,
+  Save,
   ShieldCheck,
   Smartphone,
   Sparkles,
   Sun,
   Trash2,
+  User,
   Wifi,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import { validateQuadrupleName } from "@/lib/validation";
 import { formatBytesArabic } from "@/lib/offline-db";
 import {
   clearScheduledLectureNotifications,
@@ -65,10 +70,14 @@ interface BeforeInstallPromptEvent extends Event {
 export default function SettingsPage() {
   const {
     userEmail,
+    userProfile,
     isDemoMode,
     isAdmin,
     studentGroup,
     updateStudentGroup,
+    updateFullName,
+    chatGlobalMuted,
+    setChatGlobalMutedState,
     setDemoRole,
     theme,
     toggleTheme,
@@ -115,6 +124,47 @@ export default function SettingsPage() {
     useState<NotificationPermissionState>("prompt");
   const [notifFeedback, setNotifFeedback] = useState<string | null>(null);
   const [notifBusy, setNotifBusy] = useState(false);
+
+  const [fullNameInput, setFullNameInput] = useState<string>(
+    () => userProfile?.full_name ?? ""
+  );
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [nameSuccess, setNameSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (userProfile?.full_name) {
+      setFullNameInput(userProfile.full_name);
+    }
+  }, [userProfile?.full_name]);
+
+  const handleSaveFullName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setNameError(null);
+    setNameSuccess(null);
+
+    const check = validateQuadrupleName(fullNameInput);
+    if (!check.valid) {
+      setNameError(
+        check.error ?? "يرجى كتابة الاسم الرباعي كاملاً (4 أسماء على الأقل)"
+      );
+      return;
+    }
+
+    setSavingName(true);
+    try {
+      await updateFullName(check.normalized);
+      setFullNameInput(check.normalized);
+      setNameSuccess("تم تحديث الاسم الرباعي وحفظه بنجاح.");
+      window.setTimeout(() => setNameSuccess(null), 4000);
+    } catch (err) {
+      setNameError(
+        err instanceof Error ? err.message : "تعذر حفظ الاسم الرباعي."
+      );
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   useEffect(() => {
     void getNotificationPermissionStatus().then(setNotifPerm);
@@ -557,6 +607,31 @@ export default function SettingsPage() {
             </button>
           </div>
 
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3.5">
+            <div className="flex items-start gap-2.5">
+              <MessageSquareOff className="w-4 h-4 text-rose-500 mt-0.5 shrink-0" />
+              <div>
+                <p className="text-xs font-bold">كتم إشعارات دردشة الدفعة بالكامل</p>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                  عند التفعيل لن تصلك إشعارات أو عدّاد رسائل جديدة من أي غرفة دردشة.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={chatGlobalMuted}
+              onClick={() => setChatGlobalMutedState(!chatGlobalMuted)}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold shrink-0 transition-colors ${
+                chatGlobalMuted
+                  ? "border-rose-500/40 bg-rose-500/15 text-rose-600 dark:text-rose-300"
+                  : "border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+              }`}
+            >
+              <span>{chatGlobalMuted ? "مكتومة (Mute)" : "مفعّلة"}</span>
+            </button>
+          </div>
+
           <div className="flex flex-wrap items-center gap-2.5">
             {notifPerm !== "granted" && notifPerm !== "unsupported" && (
               <button
@@ -633,6 +708,49 @@ export default function SettingsPage() {
               {userEmail ?? "student@uniflow.demo"}
             </p>
           </div>
+
+          {/* تعديل الاسم الرباعي */}
+          <form onSubmit={handleSaveFullName} className="space-y-2">
+            <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+              الاسم الرباعي الكامل
+            </label>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <User className="w-4 h-4 text-zinc-400 absolute start-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={fullNameInput}
+                  onChange={(e) => setFullNameInput(e.target.value)}
+                  placeholder="مثال: أحمد محمد عبد الله الحسن"
+                  className="w-full ps-9 pe-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={savingName}
+                className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors"
+              >
+                {savingName ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
+                <span>حفظ الاسم</span>
+              </button>
+            </div>
+            {nameError && (
+              <p className="text-[11px] text-rose-500 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{nameError}</span>
+              </p>
+            )}
+            {nameSuccess && (
+              <p className="text-[11px] text-emerald-500 flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>{nameSuccess}</span>
+              </p>
+            )}
+          </form>
 
           <div className="space-y-1.5">
             <span className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300">

@@ -9,6 +9,7 @@ import {
   CalendarCheck2,
   CalendarDays,
   CheckCircle2,
+  FileText,
   FolderGit2,
   FolderOpen,
   Loader2,
@@ -75,6 +76,18 @@ const AdminStudentAccountsCard = dynamic(
   }
 );
 
+const AdminSharedSummariesTab = dynamic(
+  () =>
+    import("@/components/AdminSharedSummariesTab").then(
+      (m) => m.AdminSharedSummariesTab
+    ),
+  {
+    loading: () => (
+      <div className="h-64 rounded-2xl bg-slate-200/60 dark:bg-slate-800/50 animate-pulse" />
+    ),
+  }
+);
+
 const PRIMARY_ADMIN_EMAIL = "ahmadhussienahmad5@gmail.com";
 
 export default function AdminPanelPage() {
@@ -89,6 +102,7 @@ export default function AdminPanelPage() {
     weeklySchedule,
     announcements,
     exams,
+    pendingSharedSummariesCount,
     updateUserRole,
     removeProfileLocally,
     addCourse,
@@ -102,7 +116,7 @@ export default function AdminPanelPage() {
   const supabaseReady = isSupabaseConfigured();
 
   const [adminTab, setAdminTab] = useState<
-    "overview" | "announcements" | "exams"
+    "overview" | "announcements" | "exams" | "summaries"
   >("overview");
 
   const [driveCourseId, setDriveCourseId] = useState("");
@@ -355,12 +369,32 @@ export default function AdminPanelPage() {
           <CalendarCheck2 className="w-3.5 h-3.5" />
           <span>إدارة الاختبارات ({exams.length})</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setAdminTab("summaries")}
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+            adminTab === "summaries"
+              ? "bg-indigo-600 text-white"
+              : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+          }`}
+        >
+          <FileText className="w-3.5 h-3.5" />
+          <span>مراجعة ملخصات الدفعة</span>
+          {pendingSharedSummariesCount > 0 && (
+            <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
+              {pendingSharedSummariesCount}
+            </span>
+          )}
+        </button>
       </div>
 
       {adminTab === "announcements" ? (
         <AdminAnnouncementsTab onNotice={showNotice} />
       ) : adminTab === "exams" ? (
         <AdminExamsTab onNotice={showNotice} />
+      ) : adminTab === "summaries" ? (
+        <AdminSharedSummariesTab onNotice={showNotice} />
       ) : (
         <>
       {/* بطاقة المذيع الذكي للإشعارات والتكاليف */}

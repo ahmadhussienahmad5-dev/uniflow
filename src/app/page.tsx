@@ -5,14 +5,22 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowUpLeft,
+  Award,
   BookOpen,
+  Bot,
   CalendarClock,
   CalendarDays,
   CheckCircle2,
+  CheckSquare,
   Clock,
   Flame,
+  FolderOpen,
+  Layers,
   MapPin,
+  MessageSquare,
   Radar,
+  Settings,
+  ShieldCheck,
   TrendingUp,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
@@ -39,6 +47,8 @@ export default function DashboardPage() {
     studySessions,
     weeklySchedule,
     studentGroup,
+    isAdmin,
+    unreadChatCount,
     updateAssignment,
     isLoading,
   } = useUniFlow();
@@ -174,8 +184,10 @@ export default function DashboardPage() {
       {/* الترويسة */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">لوحة التحكم</h1>
-          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
+          <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-l from-indigo-500 via-violet-500 to-blue-500 bg-clip-text text-transparent">
+            لوحة التحكم
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             ملخص يومك الدراسي، المحاضرة القادمة، والتكاليف العاجلة في مكان واحد.
           </p>
         </div>
@@ -183,13 +195,13 @@ export default function DashboardPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/assignments"
-            className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors"
+            className="px-3.5 py-2 rounded-xl gradient-accent-bg hover:opacity-95 text-white text-xs font-semibold transition-opacity shadow-sm shadow-indigo-600/25"
           >
             + إدارة التكاليف
           </Link>
           <Link
             href="/lectures"
-            className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] hover:border-indigo-500/40 text-xs font-semibold transition-colors"
+            className="px-3.5 py-2 rounded-xl border glass-card hover:border-indigo-500/40 text-xs font-semibold transition-colors"
           >
             الجدول والملاحظات
           </Link>
@@ -199,9 +211,57 @@ export default function DashboardPage() {
       {/* شريط الإعلانات الرسمية */}
       <AnnouncementsStrip />
 
+      {/* بطاقات الوصول السريع لأقسام التطبيق */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
+            الوصول السريع للأقسام
+          </h2>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            مجموعة {studentGroup}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
+          {[
+            { href: "/courses", label: "المواد", icon: BookOpen, tone: "text-indigo-500 bg-indigo-500/12 border-indigo-500/25" },
+            { href: "/lectures", label: "المحاضرات والملاحظات", icon: CalendarClock, tone: "text-violet-500 bg-violet-500/12 border-violet-500/25" },
+            { href: "/assignments", label: "التكاليف", icon: CheckSquare, tone: "text-amber-500 bg-amber-500/12 border-amber-500/25" },
+            { href: "/resources", label: "المراجع وبنك الملخصات", icon: FolderOpen, tone: "text-cyan-500 bg-cyan-500/12 border-cyan-500/25" },
+            { href: "/flashcards", label: "بطاقات المراجعة", icon: Layers, tone: "text-fuchsia-500 bg-fuchsia-500/12 border-fuchsia-500/25" },
+            { href: "/grades", label: "الدرجات", icon: Award, tone: "text-emerald-500 bg-emerald-500/12 border-emerald-500/25" },
+            { href: "/schedule", label: "الجدول", icon: CalendarDays, tone: "text-blue-500 bg-blue-500/12 border-blue-500/25" },
+            { href: "/chat", label: "الدردشة", icon: MessageSquare, tone: "text-indigo-500 bg-indigo-500/12 border-indigo-500/25", badge: unreadChatCount },
+            { href: "/assistant", label: "المساعد الذكي", icon: Bot, tone: "text-violet-500 bg-violet-500/12 border-violet-500/25" },
+            { href: "/settings", label: "الإعدادات", icon: Settings, tone: "text-slate-500 dark:text-slate-300 bg-slate-500/12 border-slate-400/25" },
+            ...(isAdmin
+              ? [{ href: "/admin", label: "لوحة المسؤول", icon: ShieldCheck, tone: "text-indigo-500 bg-indigo-500/15 border-indigo-500/35" }]
+              : []),
+          ].map((card) => {
+            const Icon = card.icon;
+            return (
+              <Link
+                key={card.href}
+                href={card.href}
+                className="relative rounded-2xl border glass-card p-3 flex items-center gap-2.5 hover:border-indigo-500/45 hover:-translate-y-0.5 transition-all"
+              >
+                <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${card.tone}`}>
+                  <Icon className="w-4 h-4" />
+                </div>
+                <span className="text-xs font-bold truncate">{card.label}</span>
+                {typeof card.badge === "number" && card.badge > 0 && (
+                  <span className="ms-auto min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
+                    {card.badge > 99 ? "99+" : card.badge}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
       {/* مؤشرات سريعة */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4">
+        <div className="rounded-2xl border glass-card p-4">
           <div className="flex items-center justify-between text-zinc-500 dark:text-zinc-400 text-xs">
             <span>المواد المسجلة</span>
             <BookOpen className="w-4 h-4 text-indigo-400" />
@@ -212,7 +272,7 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4">
+        <div className="rounded-2xl border glass-card p-4">
           <div className="flex items-center justify-between text-zinc-500 dark:text-zinc-400 text-xs">
             <span>نسبة الإنجاز</span>
             <TrendingUp className="w-4 h-4 text-emerald-400" />
@@ -223,7 +283,7 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4">
+        <div className="rounded-2xl border glass-card p-4">
           <div className="flex items-center justify-between text-zinc-500 dark:text-zinc-400 text-xs">
             <span>مذاكرة الأسبوع</span>
             <Flame className="w-4 h-4 text-amber-400" />
@@ -234,7 +294,7 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4">
+        <div className="rounded-2xl border glass-card p-4">
           <div className="flex items-center justify-between text-zinc-500 dark:text-zinc-400 text-xs">
             <span>مهام عاجلة / متأخرة</span>
             <AlertTriangle
@@ -262,7 +322,7 @@ export default function DashboardPage() {
           <ExamCountdownCard />
 
           {/* بطاقة المحاضرة القادمة */}
-          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 relative overflow-hidden">
+          <div className="rounded-2xl border glass-card p-5 relative overflow-hidden">
             <div className="flex items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-violet-500/15 text-violet-400 flex items-center justify-center">
@@ -369,7 +429,7 @@ export default function DashboardPage() {
           </div>
 
           {/* بطاقة محاضرات اليوم من الجدول الأسبوعي */}
-          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5">
+          <div className="rounded-2xl border glass-card p-5">
             <div className="flex items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
@@ -471,7 +531,7 @@ export default function DashboardPage() {
           </div>
 
           {/* رادار التكاليف العاجلة (48 ساعة) */}
-          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5">
+          <div className="rounded-2xl border glass-card p-5">
             <div className="flex items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
@@ -570,7 +630,7 @@ export default function DashboardPage() {
           <PomodoroTimer />
 
           {/* إحصائيات المذاكرة الأسبوعية */}
-          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5">
+          <div className="rounded-2xl border glass-card p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-sm font-bold">إحصائيات الإنجاز الأسبوعي</h3>

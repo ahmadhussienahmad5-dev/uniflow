@@ -5,27 +5,73 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-app: #f8fafc;
-  --bg-card: #ffffff;
-  --border-subtle: #e4e4e7;
-  --text-primary: #09090b;
-  --text-muted: #52525b;
+  --bg-app: #f4f7fb;
+  --bg-card: rgba(255, 255, 255, 0.88);
+  --bg-card-solid: #ffffff;
+  --border-subtle: rgba(148, 163, 184, 0.28);
+  --text-primary: #0f172a;
+  --text-muted: #475569;
+  --accent-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 52%, #2563eb 100%);
 }
 
 .dark {
-  --bg-app: #09090b;
-  --bg-card: #18181b;
-  --border-subtle: #27272a;
-  --text-primary: #fafafa;
-  --text-muted: #a1a1aa;
+  --bg-app: #08090f;
+  --bg-card: rgba(20, 22, 34, 0.82);
+  --bg-card-solid: #121420;
+  --border-subtle: rgba(99, 102, 241, 0.18);
+  --text-primary: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 52%, #3b82f6 100%);
 }
 
 html,
 body {
   background-color: var(--bg-app);
   color: var(--text-primary);
-  font-family: var(--font-cairo), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-arabic), system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(99, 102, 241, 0.08), transparent 36%),
+    radial-gradient(circle at 88% 10%, rgba(139, 92, 246, 0.07), transparent 34%);
+  background-attachment: fixed;
+}
+
+.dark body {
+  background-image:
+    radial-gradient(circle at 14% 0%, rgba(99, 102, 241, 0.14), transparent 38%),
+    radial-gradient(circle at 86% 12%, rgba(59, 130, 246, 0.1), transparent 34%);
+}
+
+.glass-card {
+  background-color: var(--bg-card);
+  border-color: var(--border-subtle);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.gradient-accent-bg {
+  background-image: var(--accent-gradient);
+}
+
+/* تأثيرات ثلاثية الأبعاد لبطاقات المراجعة السريعة */
+.perspective-1000 {
+  perspective: 1100px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
 }
 
 /* شريط تمرير أنيق متوافق مع Notion/Linear */

@@ -1,12 +1,15 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  BookOpen,
   BrainCircuit,
   CheckCircle2,
+  Clock,
   Download,
   ExternalLink,
   Eye,
@@ -14,6 +17,7 @@ import {
   FolderGit2,
   FolderOpen,
   Image as ImageIcon,
+  Layers,
   Link2,
   Loader2,
   Plus,
@@ -22,11 +26,14 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  User,
   UserCheck,
+  Users,
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { openExternalUrl, resolveApiEndpoint } from "@/lib/capacitor-native";
+import { saveFlashcardDraft } from "@/lib/flashcards";
 
 const MarkdownRenderer = dynamic(
   () => import("@/components/MarkdownRenderer").then((m) => m.MarkdownRenderer),
@@ -45,12 +52,19 @@ import { loadAiSettings } from "@/lib/ai-config";
 import { createClient } from "@/lib/supabase/client";
 import { parseGoogleDriveUrl } from "@/lib/google-drive";
 import { formatFileSize, RESOURCE_CATEGORY_LABELS } from "@/lib/utils";
-import type { QuizQuestion, Resource, ResourceCategory } from "@/types/uniflow";
+import type {
+  QuizQuestion,
+  Resource,
+  ResourceCategory,
+  SharedSummary,
+} from "@/types/uniflow";
 
 export default function ResourcesPage() {
+  const router = useRouter();
   const {
     courses,
     resources,
+    sharedSummaries,
     userId,
     isAdmin,
     addResourceFile,
@@ -59,6 +73,22 @@ export default function ResourcesPage() {
     deleteResource,
     addNote,
   } = useUniFlow();
+
+  const [activeSection, setActiveSection] = useState<"resources" | "summaries">(
+    "resources"
+  );
+  const [summarySearch, setSummarySearch] = useState("");
+  const [summaryCourseFilter, setSummaryCourseFilter] = useState("all");
+  const [activeSummaryModal, setActiveSummaryModal] =
+    useState<SharedSummary | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("tab") === "summaries") {
+      setActiveSection("summaries");
+    }
+  }, []);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCourse, setFilterCourse] = useState("all");
@@ -140,6 +170,62 @@ export default function ResourcesPage() {
       return true;
     });
   }, [courseMap, filterCategory, filterCourse, filterScope, resources, searchQuery]);
+
+  const approvedSummaries = useMemo(
+    () => sharedSummaries.filter((s) => s.status === "approved"),
+    [sharedSummaries]
+  );
+
+  const myPendingSummaries = useMemo(
+    () =>
+      sharedSummaries.filter(
+        (s) => s.status === "pending" && s.user_id === userId
+      ),
+    [sharedSummaries, userId]
+  );
+
+  const summaryCourseOptions = useMemo(() => {
+    const names = new Set<string>();
+    for (const c of courses) {
+      names.add(c.code ? `${c.code} - ${c.name}` : c.name);
+    }
+    for (const s of approvedSummaries) {
+      if (s.course_name) names.add(s.course_name);
+    }
+    return Array.from(names);
+  }, [approvedSummaries, courses]);
+
+  const filteredSummaries = useMemo(() => {
+    const q = summarySearch.trim().toLowerCase();
+    return approvedSummaries.filter((s) => {
+      if (
+        summaryCourseFilter !== "all" &&
+        s.course_name !== summaryCourseFilter
+      ) {
+        return false;
+      }
+      if (q) {
+        const matchTitle = s.title.toLowerCase().includes(q);
+        const matchContent = s.content.toLowerCase().includes(q);
+        const matchAuthor = s.author_name.toLowerCase().includes(q);
+        const matchCourse = s.course_name.toLowerCase().includes(q);
+        if (!matchTitle && !matchContent && !matchAuthor && !matchCourse) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [approvedSummaries, summaryCourseFilter, summarySearch]);
+
+  const handleGenerateFlashcardsFromSummary = (summary: SharedSummary) => {
+    saveFlashcardDraft({
+      title: summary.title,
+      courseName: summary.course_name,
+      text: summary.content,
+      autoGenerate: true,
+    });
+    router.push("/flashcards?from=draft");
+  };
 
   const openAddModal = () => {
     setCourseId(courses[0]?.id ?? "");
@@ -342,24 +428,175 @@ export default function ResourcesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">
-            مكتبة المراجع والملفات
+          <h1 className="text-2xl font-bold tracking-tight">
+            مكتبة المراجع وبنك ملخصات الدفعة
           </h1>
-          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-            تصفح المراجع الرسمية للمسؤول، وأضف ملفاتك أو روابط Google Drive الخاصة تحت أي مادة.
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            تصفح المراجع الرسمية، ملفات Google Drive، وملخصات الدفعة المعتمدة من المشرفين.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openAddModal}
-          disabled={courses.length === 0}
-          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          <span>إضافة مرجع / ملف</span>
-        </button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center p-1 rounded-xl border glass-card">
+            <button
+              type="button"
+              onClick={() => setActiveSection("resources")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                activeSection === "resources"
+                  ? "bg-indigo-600 text-white"
+                  : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
+              }`}
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>المراجع والملفات</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSection("summaries")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                activeSection === "summaries"
+                  ? "bg-indigo-600 text-white"
+                  : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>بنك ملخصات الدفعة ({approvedSummaries.length})</span>
+            </button>
+          </div>
+
+          {activeSection === "resources" && (
+            <button
+              type="button"
+              onClick={openAddModal}
+              disabled={courses.length === 0}
+              className="px-4 py-2.5 rounded-xl gradient-accent-bg hover:opacity-95 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 transition-opacity"
+            >
+              <Plus className="w-4 h-4" />
+              <span>إضافة مرجع / ملف</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {activeSection === "summaries" ? (
+        <div className="space-y-5">
+          {/* فلاتر بنك ملخصات الدفعة */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={summarySearch}
+                onChange={(e) => setSummarySearch(e.target.value)}
+                placeholder="ابحث بالعنوان، المحتوى، المادة، أو اسم الطالب..."
+                className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border glass-card text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <select
+              value={summaryCourseFilter}
+              onChange={(e) => setSummaryCourseFilter(e.target.value)}
+              className="px-3.5 py-2.5 rounded-xl border glass-card text-xs outline-none focus:border-indigo-500"
+            >
+              <option value="all">جميع المواد ({approvedSummaries.length})</option>
+              {summaryCourseOptions.map((cName) => (
+                <option key={cName} value={cName}>
+                  {cName}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {myPendingSummaries.length > 0 && (
+            <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs font-semibold text-amber-600 dark:text-amber-300 flex items-center gap-2">
+              <Clock className="w-4 h-4 shrink-0" />
+              <span>
+                لديك {myPendingSummaries.length} ملخص بانتظار موافقة المشرف، وسيظهر للجميع فور اعتماده.
+              </span>
+            </div>
+          )}
+
+          {filteredSummaries.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 p-12 text-center space-y-2">
+              <FileText className="w-10 h-10 text-slate-400 mx-auto" />
+              <p className="text-sm font-bold">لا توجد ملخصات معتمدة مطابقة</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                يمكنك مشاركة أي ملاحظة من صفحة «المحاضرات والملاحظات» عبر زر «نشر للدفعة».
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredSummaries.map((summary) => (
+                <div
+                  key={summary.id}
+                  className="rounded-2xl border glass-card p-4 flex flex-col justify-between gap-4 hover:border-indigo-500/40 transition-colors"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                        <BookOpen className="w-3 h-3" />
+                        {summary.course_name || "مادة عامة"}
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        {new Date(summary.created_at).toLocaleDateString("ar-SA", {
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </span>
+                    </div>
+
+                    {summary.image_url && (
+                      <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 h-32 bg-slate-100 dark:bg-slate-950">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={summary.image_url}
+                          alt={summary.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+
+                    <div>
+                      <h2 className="text-sm font-bold leading-snug">
+                        {summary.title}
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-3 leading-relaxed">
+                        {summary.content.replace(/[#*`$]/g, "")}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                      <User className="w-3.5 h-3.5 text-indigo-400" />
+                      <span>إعداد: {summary.author_name || "طالب في الدفعة"}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-3 border-t border-slate-200/70 dark:border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => setActiveSummaryModal(summary)}
+                      className="flex-1 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>فتح الملخص</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleGenerateFlashcardsFromSummary(summary)}
+                      className="px-3 py-2 rounded-xl border border-fuchsia-500/35 bg-fuchsia-500/10 hover:bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                      title="توليد بطاقات مراجعة من هذا الملخص"
+                    >
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>بطاقات مراجعة</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
 
       {/* البحث والفلاتر */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -965,6 +1202,74 @@ export default function ResourcesPage() {
           questions={quizModal.questions}
           onClose={() => setQuizModal(null)}
         />
+      )}
+        </>
+      )}
+
+      {/* نافذة عرض ملخص الدفعة الكامل */}
+      {activeSummaryModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm"
+          onClick={() => setActiveSummaryModal(null)}
+        >
+          <div
+            className="w-full max-w-3xl max-h-[88vh] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#10121C] flex flex-col overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">
+                    {activeSummaryModal.course_name || "مادة عامة"}
+                  </span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    إعداد: {activeSummaryModal.author_name || "طالب"}
+                  </span>
+                </div>
+                <h3 className="text-sm sm:text-base font-bold truncate">
+                  {activeSummaryModal.title}
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = activeSummaryModal;
+                    setActiveSummaryModal(null);
+                    handleGenerateFlashcardsFromSummary(target);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>توليد بطاقات مراجعة</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveSummaryModal(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  aria-label="إغلاق"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+              {activeSummaryModal.image_url && (
+                <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={activeSummaryModal.image_url}
+                    alt={activeSummaryModal.title}
+                    className="w-full max-h-80 object-contain"
+                  />
+                </div>
+              )}
+              <MarkdownRenderer content={activeSummaryModal.content} />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

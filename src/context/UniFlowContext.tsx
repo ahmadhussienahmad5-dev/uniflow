@@ -40,9 +40,19 @@ import {
 import { SEMESTER_8_COURSES } from "@/lib/semester-courses";
 import { blobToDataUrl } from "@/lib/media-utils";
 import {
+  sendChatLocalNotification,
   sendImmediateNotification,
   syncLectureNotifications,
 } from "@/lib/notifications";
+import {
+  DEFAULT_UNREAD_COUNTS,
+  getChatGlobalMuted,
+  getMutedChatRooms,
+  getStoredChatUnreadCounts,
+  saveChatUnreadCounts,
+  setChatGlobalMuted as persistChatGlobalMuted,
+  setMutedChatRooms as persistMutedChatRooms,
+} from "@/lib/chat-notifications";
 import { generateId, resolveEffectiveStatus } from "@/lib/utils";
 import type {
   AiConversation,
@@ -51,6 +61,8 @@ import type {
   AiSettings,
   Announcement,
   Assignment,
+  ChatMessage,
+  ChatRoomId,
   Course,
   CourseGrade,
   Exam,
@@ -59,6 +71,7 @@ import type {
   NoteAttachment,
   Profile,
   Resource,
+  SharedSummary,
   StudentGroup,
   StudentNotification,
   StudySession,
@@ -86,6 +99,7 @@ interface DemoStoreState {
   student_notifications?: StudentNotification[];
   ai_conversations?: AiConversation[];
   ai_messages?: AiMessage[];
+  shared_summaries?: SharedSummary[];
   demo_profile?: Profile;
   demo_profiles?: Profile[];
 }
@@ -220,7 +234,30 @@ interface UniFlowContextValue {
     mode: "A" | "B" | "full"
   ) => Promise<{ added: number; skipped: number }>;
   updateStudentGroup: (group: StudentGroup) => Promise<void>;
+  updateFullName: (fullName: string) => Promise<void>;
   updateUserRole: (targetUserId: string, role: UserRole) => Promise<void>;
+  chatUnreadByRoom: Record<ChatRoomId, number>;
+  unreadChatCount: number;
+  activeChatRoomId: ChatRoomId | null;
+  setActiveChatRoomId: React.Dispatch<React.SetStateAction<ChatRoomId | null>>;
+  clearRoomUnread: (roomId: ChatRoomId) => void;
+  mutedChatRooms: ChatRoomId[];
+  toggleMuteChatRoom: (roomId: ChatRoomId) => void;
+  chatGlobalMuted: boolean;
+  setChatGlobalMutedState: (muted: boolean) => void;
+  chatToast: { roomId: ChatRoomId; senderName: string; preview: string } | null;
+  dismissChatToast: () => void;
+  sharedSummaries: SharedSummary[];
+  pendingSharedSummariesCount: number;
+  submitSharedSummary: (input: {
+    course_name: string;
+    title: string;
+    content: string;
+    image_url?: string | null;
+  }) => Promise<SharedSummary | null>;
+  approveSharedSummary: (id: string) => Promise<void>;
+  rejectSharedSummary: (id: string) => Promise<void>;
+  refreshSharedSummaries: () => Promise<void>;
   removeProfileLocally: (targetUserId: string) => void;
   setDemoRole: (role: UserRole) => void;
   saveUserAiSettings: (settings: AiSettings) => Promise<void>;
@@ -312,6 +349,40 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
   const [offlineStorageBytes, setOfflineStorageBytes] = useState<number>(0);
   const [syncToast, setSyncToast] = useState<string | null>(null);
   const isFlushingQueueRef = useRef<boolean>(false);
+
+  const [chatUnreadByRoom, setChatUnreadByRoom] = useState<
+    Record<ChatRoomId, number>
+  >(() => ({ ...DEFAULT_UNREAD_COUNTS }));
+  const [activeChatRoomId, setActiveChatRoomId] = useState<ChatRoomId | null>(
+    null
+  );
+  const [mutedChatRooms, setMutedChatRooms] = useState<ChatRoomId[]>([]);
+  const [chatGlobalMuted, setChatGlobalMutedStateInternal] =
+    useState<boolean>(false);
+  const [chatToast, setChatToast] = useState<{
+    roomId: ChatRoomId;
+    senderName: string;
+    preview: string;
+  } | null>(null);
+  const [sharedSummaries, setSharedSummaries] = useState<SharedSummary[]>([]);
+
+  const activeChatRoomRef = useRef<ChatRoomId | null>(null);
+  const mutedChatRoomsRef = useRef<ChatRoomId[]>([]);
+  const chatGlobalMutedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    activeChatRoomRef.current = activeChatRoomId;
+  }, [activeChatRoomId]);
+
+  useEffect(() => {
+    mutedChatRoomsRef.current = mutedChatRooms;
+  }, [mutedChatRooms]);
+
+  useEffect(() => {
+    chatGlobalMutedRef.current = chatGlobalMuted;
+  }, [chatGlobalMuted]);
+
+  const dismissChatToast = useCallback(() => setChatToast(null), []);
 
   const isOfflineActive = manualOfflineMode || !isNavigatorOnline;
 
@@ -481,6 +552,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           setAllStudentNotifications(loadedStudentNotifications);
           setAiConversations(parsed.ai_conversations ?? []);
           setAiMessages(parsed.ai_messages ?? []);
+          setSharedSummaries(parsed.shared_summaries ?? []);
           if (changedIds.length > 0 || !parsed.demo_profile) {
             saveDemoStore({
               ...parsed,
@@ -725,6 +797,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         announcementsRes,
         examsRes,
         studentNotificationsRes,
+        sharedSummariesRes,
       ] = await Promise.all([
         supabase.from("courses").select("*").order("created_at", { ascending: true }),
         supabase.from("lectures").select("*").order("day_of_week").order("start_time"),
@@ -770,6 +843,11 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
           .select("*")
           .order("created_at", { ascending: false })
           .limit(50)
+          .then((res) => (res.error ? { data: [] } : res)),
+        supabase
+          .from("shared_summaries")
+          .select("*")
+          .order("created_at", { ascending: false })
           .then((res) => (res.error ? { data: [] } : res)),
       ]);
 
@@ -836,6 +914,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       setAllStudentNotifications(nextStudentNotifications);
       setAiConversations(nextConvs);
       setAiMessages(nextMsgs);
+      setSharedSummaries((sharedSummariesRes.data as SharedSummary[]) ?? []);
 
       const syncedAt = new Date().toISOString();
       const snapshot: OfflineDataSnapshot = {
@@ -2121,6 +2200,51 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     [isOfflineActive, persistDemoPatch, supabase, supabaseReady, userId]
   );
 
+  const updateFullName = useCallback(
+    async (fullName: string) => {
+      const cleaned = fullName.trim().replace(/\s+/g, " ");
+      if (!cleaned) return;
+
+      setUserProfile((prev) => {
+        if (!prev) return prev;
+        const updated = { ...prev, full_name: cleaned };
+        if (!supabaseReady) {
+          persistDemoPatch({ demo_profile: updated });
+        }
+        return updated;
+      });
+      setAllProfiles((prev) => {
+        const next = prev.map((p) =>
+          p.id === userId ? { ...p, full_name: cleaned } : p
+        );
+        if (!supabaseReady) {
+          persistDemoPatch({ demo_profiles: next });
+        }
+        return next;
+      });
+
+      if (supabaseReady && supabase && userId) {
+        const { error: profileErr, data } = await supabase
+          .from("profiles")
+          .update({ full_name: cleaned })
+          .eq("id", userId)
+          .select()
+          .single();
+        if (profileErr) throw profileErr;
+
+        const { error: authErr } = await supabase.auth.updateUser({
+          data: { full_name: cleaned },
+        });
+        if (authErr) throw authErr;
+
+        if (data) {
+          setUserProfile(data as Profile);
+        }
+      }
+    },
+    [persistDemoPatch, supabase, supabaseReady, userId]
+  );
+
   const updateUserRole = useCallback(
     async (targetUserId: string, role: UserRole) => {
       if (!isAdmin) return;
@@ -2521,6 +2645,248 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       });
     },
     [persistDemoPatch, supabase, supabaseReady]
+  );
+
+  // --- الدردشة العالمية: عداد غير المقروء، الكتم، وإشعارات Realtime ---
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncPrefs = () => {
+      setMutedChatRooms(getMutedChatRooms());
+      setChatGlobalMutedStateInternal(getChatGlobalMuted());
+    };
+    queueMicrotask(() => {
+      syncPrefs();
+      setChatUnreadByRoom(getStoredChatUnreadCounts());
+    });
+    window.addEventListener("uniflow:chat-prefs-changed", syncPrefs);
+    return () => {
+      window.removeEventListener("uniflow:chat-prefs-changed", syncPrefs);
+    };
+  }, []);
+
+  const unreadChatCount = useMemo(
+    () =>
+      chatUnreadByRoom.general +
+      chatUnreadByRoom.group_a +
+      chatUnreadByRoom.group_b,
+    [chatUnreadByRoom]
+  );
+
+  const clearRoomUnread = useCallback((roomId: ChatRoomId) => {
+    setChatUnreadByRoom((prev) => {
+      if (prev[roomId] === 0) return prev;
+      const next = { ...prev, [roomId]: 0 };
+      saveChatUnreadCounts(next);
+      return next;
+    });
+  }, []);
+
+  const toggleMuteChatRoom = useCallback((roomId: ChatRoomId) => {
+    setMutedChatRooms((prev) => {
+      const next = prev.includes(roomId)
+        ? prev.filter((id) => id !== roomId)
+        : [...prev, roomId];
+      persistMutedChatRooms(next);
+      return next;
+    });
+  }, []);
+
+  const setChatGlobalMutedState = useCallback((muted: boolean) => {
+    setChatGlobalMutedStateInternal(muted);
+    persistChatGlobalMuted(muted);
+  }, []);
+
+  useEffect(() => {
+    if (!supabaseReady || !supabase || !userId || isOfflineActive) return;
+
+    const ROOM_LABELS: Record<ChatRoomId, string> = {
+      general: "عام للدفعة",
+      group_a: "مجموعة A",
+      group_b: "مجموعة B",
+    };
+
+    const channel = supabase
+      .channel("uniflow-global-chat-notify")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "chat_messages",
+        },
+        (payload) => {
+          const incoming = payload.new as ChatMessage | undefined;
+          if (!incoming?.id || !incoming.room_id) return;
+          if (incoming.user_id === userId) return;
+
+          const roomId = incoming.room_id;
+          const isRoomOpen = activeChatRoomRef.current === roomId;
+          const isMuted =
+            chatGlobalMutedRef.current ||
+            mutedChatRoomsRef.current.includes(roomId);
+
+          if (isRoomOpen || isMuted) return;
+
+          setChatUnreadByRoom((prev) => {
+            const next = { ...prev, [roomId]: (prev[roomId] ?? 0) + 1 };
+            saveChatUnreadCounts(next);
+            return next;
+          });
+
+          const sender = incoming.sender_name?.trim() || "طالب في الدفعة";
+          const snippet = incoming.content.replace(/\s+/g, " ").trim().slice(0, 90);
+          setChatToast({
+            roomId,
+            senderName: sender,
+            preview: snippet,
+          });
+          window.setTimeout(() => {
+            setChatToast((cur) =>
+              cur && cur.senderName === sender && cur.preview === snippet
+                ? null
+                : cur
+            );
+          }, 5000);
+
+          void sendChatLocalNotification({
+            title: `💬 رسالة جديدة في ${ROOM_LABELS[roomId] ?? "الدردشة"}`,
+            body: `${sender}: ${snippet}`,
+            roomId,
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [isOfflineActive, supabase, supabaseReady, userId]);
+
+  // --- بنك ملخصات الدفعة (shared_summaries) ---
+  const pendingSharedSummariesCount = useMemo(
+    () => sharedSummaries.filter((s) => s.status === "pending").length,
+    [sharedSummaries]
+  );
+
+  const refreshSharedSummaries = useCallback(async () => {
+    if (!supabaseReady || !supabase || isOfflineActive) return;
+    const { data, error } = await supabase
+      .from("shared_summaries")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (!error && data) {
+      setSharedSummaries(data as SharedSummary[]);
+    }
+  }, [isOfflineActive, supabase, supabaseReady]);
+
+  const submitSharedSummary = useCallback(
+    async (input: {
+      course_name: string;
+      title: string;
+      content: string;
+      image_url?: string | null;
+    }): Promise<SharedSummary | null> => {
+      if (!userId) return null;
+      const authorName =
+        userProfile?.full_name?.trim() ||
+        userEmail?.split("@")[0] ||
+        "طالب UniFlow";
+      const targetStatus = isAdmin ? "approved" : "pending";
+      const nowIso = new Date().toISOString();
+
+      if (supabaseReady && supabase) {
+        const { data, error } = await supabase
+          .from("shared_summaries")
+          .insert({
+            user_id: userId,
+            author_name: authorName,
+            course_name: input.course_name,
+            title: input.title,
+            content: input.content,
+            image_url: input.image_url ?? null,
+            status: targetStatus,
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as SharedSummary;
+        setSharedSummaries((prev) => [created, ...prev]);
+        return created;
+      }
+
+      const created: SharedSummary = {
+        id: generateId(),
+        user_id: userId,
+        author_name: authorName,
+        course_name: input.course_name,
+        title: input.title,
+        content: input.content,
+        image_url: input.image_url ?? null,
+        status: targetStatus,
+        created_at: nowIso,
+      };
+      setSharedSummaries((prev) => {
+        const next = [created, ...prev];
+        persistDemoPatch({ shared_summaries: next });
+        return next;
+      });
+      return created;
+    },
+    [
+      isAdmin,
+      persistDemoPatch,
+      supabase,
+      supabaseReady,
+      userEmail,
+      userId,
+      userProfile?.full_name,
+    ]
+  );
+
+  const approveSharedSummary = useCallback(
+    async (id: string) => {
+      if (!isAdmin) return;
+      if (supabaseReady && supabase) {
+        const { data, error } = await supabase
+          .from("shared_summaries")
+          .update({ status: "approved" })
+          .eq("id", id)
+          .select()
+          .single();
+        if (error) throw error;
+        setSharedSummaries((prev) =>
+          prev.map((s) => (s.id === id ? (data as SharedSummary) : s))
+        );
+        return;
+      }
+      setSharedSummaries((prev) => {
+        const next = prev.map((s) =>
+          s.id === id ? { ...s, status: "approved" as const } : s
+        );
+        persistDemoPatch({ shared_summaries: next });
+        return next;
+      });
+    },
+    [isAdmin, persistDemoPatch, supabase, supabaseReady]
+  );
+
+  const rejectSharedSummary = useCallback(
+    async (id: string) => {
+      if (!isAdmin) return;
+      if (supabaseReady && supabase) {
+        const { error } = await supabase
+          .from("shared_summaries")
+          .delete()
+          .eq("id", id);
+        if (error) throw error;
+      }
+      setSharedSummaries((prev) => {
+        const next = prev.filter((s) => s.id !== id);
+        if (!supabaseReady) persistDemoPatch({ shared_summaries: next });
+        return next;
+      });
+    },
+    [isAdmin, persistDemoPatch, supabase, supabaseReady]
   );
 
   // الاشتراك اللحظي عبر Supabase Realtime في إشعارات المسؤول الجديدة
@@ -2944,7 +3310,25 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     importGroupASchedule,
     importBatchSchedule,
     updateStudentGroup,
+    updateFullName,
     updateUserRole,
+    chatUnreadByRoom,
+    unreadChatCount,
+    activeChatRoomId,
+    setActiveChatRoomId,
+    clearRoomUnread,
+    mutedChatRooms,
+    toggleMuteChatRoom,
+    chatGlobalMuted,
+    setChatGlobalMutedState,
+    chatToast,
+    dismissChatToast,
+    sharedSummaries,
+    pendingSharedSummariesCount,
+    submitSharedSummary,
+    approveSharedSummary,
+    rejectSharedSummary,
+    refreshSharedSummaries,
     removeProfileLocally,
     setDemoRole,
     saveUserAiSettings,

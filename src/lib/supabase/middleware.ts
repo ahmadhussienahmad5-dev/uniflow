@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { DEMO_PREVIEW_COOKIE, isSupabaseConfigured } from "./config";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+const PUBLIC_PATHS = ["/login", "/auth", "/reset-password"];
 const ASSET_PREFIXES = ["/_next", "/icons", "/manifest.json", "/sw.js", "/favicon.ico"];
 
 export async function updateSession(request: NextRequest) {

@@ -13,6 +13,7 @@ const LECTURE_ID_BASE = 100_000;
 const LECTURE_ID_MAX = 199_999;
 const LECTURES_CHANNEL_ID = "uniflow-lectures";
 const BROADCASTS_CHANNEL_ID = "uniflow-broadcasts";
+const CHAT_CHANNEL_ID = "uniflow-chat";
 
 export interface NotificationPrefs {
   enabled: boolean;
@@ -113,6 +114,14 @@ export async function ensureNotificationChannels(): Promise<void> {
       visibility: 1,
       vibration: true,
     });
+    await LocalNotifications.createChannel({
+      id: CHAT_CHANNEL_ID,
+      name: "رسائل دردشة الدفعة",
+      description: "إشعارات الرسائل الجديدة في غرف دردشة الدفعة",
+      importance: 4,
+      visibility: 1,
+      vibration: true,
+    });
   } catch {
     // تجاهل على المنصات التي لا تدعم القنوات
   }
@@ -192,6 +201,58 @@ export async function sendImmediateNotification(params: {
       dir: "rtl",
       lang: "ar",
     });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function sendChatLocalNotification(params: {
+  title: string;
+  body: string;
+  roomId: string;
+}): Promise<boolean> {
+  if (!isBrowser()) return false;
+
+  const perm = await getNotificationPermissionStatus();
+  if (perm !== "granted") return false;
+
+  if (isNative()) {
+    try {
+      await ensureNotificationChannels();
+      const id = 300_000 + (Date.now() % 600_000);
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id,
+            title: params.title,
+            body: params.body,
+            channelId: CHAT_CHANNEL_ID,
+            schedule: {
+              at: new Date(Date.now() + 250),
+              allowWhileIdle: true,
+            },
+            foreground: true,
+            isExactNotification: false,
+            extra: { kind: "chat", roomId: params.roomId },
+          },
+        ],
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  try {
+    if (document.visibilityState === "hidden") {
+      new Notification(params.title, {
+        body: params.body,
+        icon: "/icons/icon-192.png",
+        dir: "rtl",
+        lang: "ar",
+      });
+    }
     return true;
   } catch {
     return false;

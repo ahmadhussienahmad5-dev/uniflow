@@ -30,10 +30,10 @@ export function CapacitorBridge() {
         await StatusBar.setOverlaysWebView({ overlay: false });
         if (theme === "dark") {
           await StatusBar.setStyle({ style: Style.Dark });
-          await StatusBar.setBackgroundColor({ color: "#09090B" });
+          await StatusBar.setBackgroundColor({ color: "#08090F" });
         } else {
           await StatusBar.setStyle({ style: Style.Light });
-          await StatusBar.setBackgroundColor({ color: "#f8fafc" });
+          await StatusBar.setBackgroundColor({ color: "#F4F7FB" });
         }
       } catch {
         // تجاهل على المنصات التي لا تدعم تغيير اللون

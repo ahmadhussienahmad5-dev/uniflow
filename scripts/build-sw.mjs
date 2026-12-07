@@ -50,12 +50,14 @@ const appShellRoutes = [
   "/lectures",
   "/schedule",
   "/resources",
+  "/flashcards",
   "/grades",
   "/assistant",
   "/chat",
   "/settings",
   "/admin",
   "/login",
+  "/reset-password",
 ];
 
 const iconUrls = [

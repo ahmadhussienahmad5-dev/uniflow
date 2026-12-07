@@ -15,7 +15,9 @@ import {
   CloudOff,
   FolderOpen,
   GraduationCap,
+  Layers,
   LayoutDashboard,
+  LayoutGrid,
   LogOut,
   MessageSquare,
   Moon,
@@ -37,19 +39,23 @@ const CommandPalette = dynamic(
   { ssr: false }
 );
 
-const MOBILE_BOTTOM_NAV_ITEMS = [
-  { href: "/", label: "الرئيسية", fullLabel: "لوحة التحكم", icon: LayoutDashboard },
-  { href: "/courses", label: "المواد", fullLabel: "المواد الدراسية", icon: BookOpen },
-  { href: "/assignments", label: "التكاليف", fullLabel: "التكاليف والمهام", icon: CheckSquare },
-  { href: "/lectures", label: "المحاضرات", fullLabel: "المحاضرات والملاحظات", icon: CalendarClock },
-  { href: "/schedule", label: "الجدول", fullLabel: "الجدول الأسبوعي", icon: CalendarDays },
-  { href: "/resources", label: "المراجع", fullLabel: "مكتبة المراجع", icon: FolderOpen },
-  { href: "/grades", label: "الدرجات", fullLabel: "الدرجات والمعدل", icon: Award },
-  { href: "/assistant", label: "المساعد", fullLabel: "المساعد الذكي", icon: Bot },
+const MOBILE_PRIMARY_TABS = [
+  { href: "/", label: "الرئيسية", icon: LayoutDashboard },
+  { href: "/schedule", label: "الجدول", icon: CalendarDays },
+  { href: "/chat", label: "الدردشة", icon: MessageSquare, hasUnreadBadge: true },
+  { href: "/assistant", label: "المساعد", icon: Bot },
 ];
 
 const DESKTOP_NAV_ITEMS = [
-  ...MOBILE_BOTTOM_NAV_ITEMS,
+  { href: "/", label: "الرئيسية", fullLabel: "لوحة التحكم", icon: LayoutDashboard },
+  { href: "/schedule", label: "الجدول", fullLabel: "الجدول الأسبوعي", icon: CalendarDays },
+  { href: "/courses", label: "المواد", fullLabel: "المواد الدراسية", icon: BookOpen },
+  { href: "/lectures", label: "المحاضرات", fullLabel: "المحاضرات والملاحظات", icon: CalendarClock },
+  { href: "/assignments", label: "التكاليف", fullLabel: "التكاليف والمهام", icon: CheckSquare },
+  { href: "/resources", label: "المراجع", fullLabel: "المراجع وبنك الملخصات", icon: FolderOpen },
+  { href: "/flashcards", label: "البطاقات", fullLabel: "بطاقات المراجعة", icon: Layers },
+  { href: "/grades", label: "الدرجات", fullLabel: "الدرجات والمعدل", icon: Award },
+  { href: "/assistant", label: "المساعد", fullLabel: "المساعد الذكي", icon: Bot },
   { href: "/chat", label: "الدردشة", fullLabel: "دردشة الدفعة", icon: MessageSquare },
 ];
 
@@ -61,6 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setCommandPaletteOpen,
     userId,
     userEmail,
+    userProfile,
     isAdmin,
     studentGroup,
     isDemoMode,
@@ -70,53 +77,128 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pendingSyncCount,
     syncToast,
     dismissSyncToast,
+    unreadChatCount,
+    chatToast,
+    dismissChatToast,
     signOut,
   } = useUniFlow();
   const [collapsed, setCollapsed] = useState(false);
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
 
-  if (pathname === "/login" || pathname.startsWith("/auth")) {
+  if (
+    pathname === "/login" ||
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/reset-password")
+  ) {
     return <>{children}</>;
   }
 
   // بوابة التحقق الأولية: لا يتم عرض أي شريط أو محتوى رئيسي قبل التحقق من الجلسة
   if (isLoading && !userId) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#f8fafc] dark:bg-[#09090B] text-zinc-900 dark:text-zinc-100">
-        <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/25 animate-pulse">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#F4F7FB] dark:bg-[#08090F] text-slate-900 dark:text-slate-100">
+        <div className="w-12 h-12 rounded-2xl gradient-accent-bg flex items-center justify-center text-white shadow-lg shadow-indigo-600/30 animate-pulse">
           <GraduationCap className="w-6 h-6" />
         </div>
-        <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
           جارٍ التحقق من الجلسة...
         </p>
       </div>
     );
   }
 
-  // بوابة تسجيل الدخول الإجبارية (للويب وCapacitor Android): إخفاء الأشرطة والصفحة الرئيسية بالكامل
+  // بوابة تسجيل الدخول الإجبارية (للويب وCapacitor Android)
   if (!userId) {
     return <LoginPage />;
   }
 
+  const moreSheetItems = [
+    {
+      href: "/courses",
+      label: "المواد",
+      subtitle: "المقررات وروابط Drive",
+      icon: BookOpen,
+      tone: "from-indigo-500/20 to-blue-500/10 text-indigo-500 border-indigo-500/25",
+    },
+    {
+      href: "/lectures",
+      label: "المحاضرات",
+      subtitle: "الملاحظات الذكية والوسائط",
+      icon: CalendarClock,
+      tone: "from-violet-500/20 to-indigo-500/10 text-violet-500 border-violet-500/25",
+    },
+    {
+      href: "/assignments",
+      label: "التكاليف",
+      subtitle: "المهام والمواعيد النهائية",
+      icon: CheckSquare,
+      tone: "from-amber-500/20 to-orange-500/10 text-amber-500 border-amber-500/25",
+    },
+    {
+      href: "/resources",
+      label: "المراجع وبنك الملخصات",
+      subtitle: "الملفات وبنك ملخصات الدفعة",
+      icon: FolderOpen,
+      tone: "from-cyan-500/20 to-blue-500/10 text-cyan-500 border-cyan-500/25",
+    },
+    {
+      href: "/flashcards",
+      label: "بطاقات المراجعة",
+      subtitle: "بطاقات AI تعمل أوفلاين",
+      icon: Layers,
+      tone: "from-fuchsia-500/20 to-violet-500/10 text-fuchsia-500 border-fuchsia-500/25",
+    },
+    {
+      href: "/grades",
+      label: "الدرجات",
+      subtitle: "المعدل ومحاكاة النهائي",
+      icon: Award,
+      tone: "from-emerald-500/20 to-teal-500/10 text-emerald-500 border-emerald-500/25",
+    },
+    {
+      href: "/settings",
+      label: "الإعدادات",
+      subtitle: "الحساب والأوفلاين والإشعارات",
+      icon: Settings,
+      tone: "from-slate-500/20 to-zinc-500/10 text-slate-600 dark:text-slate-300 border-slate-400/25",
+    },
+    ...(isAdmin
+      ? [
+          {
+            href: "/admin",
+            label: "لوحة المسؤول",
+            subtitle: "إدارة الدفعة ومراجعة الملخصات",
+            icon: ShieldCheck,
+            tone: "from-indigo-600/25 to-violet-600/15 text-indigo-500 border-indigo-500/35",
+          },
+        ]
+      : []),
+  ];
+
+  const isMoreRouteActive = moreSheetItems.some((item) =>
+    pathname.startsWith(item.href)
+  );
+
   return (
-    <div className="min-h-screen flex bg-[#f8fafc] dark:bg-[#09090B] text-zinc-900 dark:text-zinc-100">
+    <div className="min-h-screen flex bg-transparent text-slate-900 dark:text-slate-100">
       {/* الشريط الجانبي لسطح المكتب (Desktop Sidebar) */}
       <aside
-        className={`hidden md:flex flex-col shrink-0 sticky top-0 h-screen border-e border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-[#111114] transition-all duration-200 ${
+        className={`hidden md:flex flex-col shrink-0 sticky top-0 h-screen border-e border-slate-200/80 dark:border-indigo-500/15 glass-card transition-all duration-200 ${
           collapsed ? "w-20" : "w-64"
         }`}
       >
         {/* الشعار وزر الطي */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800/80">
+        <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200/70 dark:border-indigo-500/15">
           <Link href="/" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
+            <div className="w-9 h-9 rounded-xl gradient-accent-bg flex items-center justify-center text-white shadow-md shadow-indigo-600/25 shrink-0">
               <GraduationCap className="w-5 h-5" />
             </div>
             {!collapsed && (
               <div className="min-w-0">
-                <span className="font-extrabold text-lg tracking-tight block leading-none">
+                <span className="font-bold text-lg tracking-tight block leading-none">
                   UniFlow
                 </span>
-                <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
                   إدارة الحياة الجامعية
                 </span>
               </div>
@@ -125,7 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 transition-colors"
             title={collapsed ? "توسيع القائمة" : "طي القائمة"}
             aria-label={collapsed ? "توسيع القائمة" : "طي القائمة"}
           >
@@ -144,7 +226,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onClick={() => setCommandPaletteOpen(true)}
             className={`w-full flex items-center ${
               collapsed ? "justify-center px-0" : "justify-between px-3"
-            } py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-500 dark:text-zinc-400 hover:border-indigo-500/50 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors text-xs`}
+            } py-2 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 hover:border-indigo-500/50 hover:text-slate-900 dark:hover:text-slate-200 transition-colors text-xs`}
             title="بحث شامل (Ctrl+K)"
           >
             <span className="flex items-center gap-2">
@@ -152,7 +234,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {!collapsed && <span>بحث شامل...</span>}
             </span>
             {!collapsed && (
-              <kbd className="px-1.5 py-0.5 text-[10px] rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-mono">
+              <kbd className="px-1.5 py-0.5 text-[10px] rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">
                 Ctrl+K
               </kbd>
             )}
@@ -165,21 +247,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             const Icon = item.icon;
             const active =
               item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+            const showChatBadge = item.href === "/chat" && unreadChatCount > 0;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 title={item.fullLabel}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                className={`relative flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   collapsed ? "justify-center" : ""
                 } ${
                   active
-                    ? "bg-indigo-600/12 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25"
-                    : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 hover:text-zinc-900 dark:hover:text-zinc-100 border border-transparent"
+                    ? "bg-gradient-to-l from-indigo-600/15 via-violet-600/10 to-transparent text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 shadow-sm"
+                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent"
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                {!collapsed && <span className="truncate">{item.fullLabel}</span>}
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon className="w-4 h-4 shrink-0" />
+                  {!collapsed && <span className="truncate">{item.fullLabel}</span>}
+                </span>
+                {showChatBadge && (
+                  <span
+                    className={`${
+                      collapsed ? "absolute -top-1 -end-1" : ""
+                    } min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow`}
+                  >
+                    {unreadChatCount > 99 ? "99+" : unreadChatCount}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -192,8 +286,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 collapsed ? "justify-center" : ""
               } ${
                 pathname.startsWith("/admin")
-                  ? "bg-indigo-600/12 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25"
-                  : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 hover:text-zinc-900 dark:hover:text-zinc-100 border border-transparent"
+                  ? "bg-gradient-to-l from-indigo-600/15 via-violet-600/10 to-transparent text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 shadow-sm"
+                  : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent"
               }`}
             >
               <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -208,8 +302,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               collapsed ? "justify-center" : ""
             } ${
               pathname.startsWith("/settings")
-                ? "bg-indigo-600/12 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25"
-                : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 hover:text-zinc-900 dark:hover:text-zinc-100 border border-transparent"
+                ? "bg-gradient-to-l from-indigo-600/15 via-violet-600/10 to-transparent text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 shadow-sm"
+                : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent"
             }`}
           >
             <Settings className="w-4 h-4 shrink-0" />
@@ -218,7 +312,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* تذييل الشريط الجانبي */}
-        <div className="p-3 border-t border-zinc-200 dark:border-zinc-800/80 space-y-2">
+        <div className="p-3 border-t border-slate-200/70 dark:border-indigo-500/15 space-y-2">
           <Link
             href="/settings#offline"
             title={
@@ -266,7 +360,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onClick={toggleTheme}
             className={`w-full flex items-center ${
               collapsed ? "justify-center" : "justify-between"
-            } px-3 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors`}
+            } px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 transition-colors`}
             title="تبديل المظهر"
           >
             <span className="flex items-center gap-2.5">
@@ -284,17 +378,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div
             className={`flex items-center ${
               collapsed ? "justify-center" : "justify-between"
-            } px-2 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800`}
+            } px-2.5 py-1.5 rounded-xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800`}
           >
             {!collapsed && (
-              <span className="text-xs text-zinc-600 dark:text-zinc-300 truncate max-w-[145px]">
-                {userEmail ?? "حساب الطالب"}
+              <span className="text-xs text-slate-600 dark:text-slate-300 truncate max-w-[145px]">
+                {userProfile?.full_name || userEmail || "حساب الطالب"}
               </span>
             )}
             <button
               type="button"
               onClick={() => void signOut()}
-              className="p-1.5 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
               title="تسجيل الخروج"
               aria-label="تسجيل الخروج"
             >
@@ -307,9 +401,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* المحتوى الرئيسي + شريط الجوال */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* شريط علوي لسطح المكتب */}
-        <header className="hidden md:flex sticky top-0 z-30 h-14 px-6 items-center justify-between border-b border-zinc-200 dark:border-zinc-800/80 bg-white/85 dark:bg-[#09090B]/85 backdrop-blur-md">
-          <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-            <span className="font-bold text-zinc-800 dark:text-zinc-200">
+        <header className="hidden md:flex sticky top-0 z-30 h-14 px-6 items-center justify-between border-b border-slate-200/70 dark:border-indigo-500/15 glass-card">
+          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-bold text-slate-800 dark:text-slate-200">
               {DESKTOP_NAV_ITEMS.find((i) =>
                 i.href === "/" ? pathname === "/" : pathname.startsWith(i.href)
               )?.fullLabel ??
@@ -320,7 +414,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     : "UniFlow")}
             </span>
             <span>•</span>
-            <span className="text-[11px] font-semibold text-indigo-500">
+            <span className="text-[11px] font-semibold text-indigo-500 dark:text-indigo-400">
               مجموعة {studentGroup}
             </span>
           </div>
@@ -330,7 +424,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setCommandPaletteOpen(true)}
-              className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300 hover:border-indigo-500/50 transition-colors"
+              className="p-2 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 hover:border-indigo-500/50 transition-colors"
               aria-label="بحث"
               title="بحث شامل (Ctrl+K)"
             >
@@ -340,12 +434,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* شريط علوي للهواتف */}
-        <header className="md:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800/80 bg-white/90 dark:bg-[#09090B]/90 backdrop-blur-md">
+        <header className="md:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between border-b border-slate-200/70 dark:border-indigo-500/15 glass-card">
           <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+            <div className="w-8 h-8 rounded-xl gradient-accent-bg flex items-center justify-center text-white shadow-sm shadow-indigo-600/25">
               <GraduationCap className="w-4 h-4" />
             </div>
-            <span className="font-extrabold text-base">UniFlow</span>
+            <span className="font-bold text-base tracking-tight">UniFlow</span>
           </Link>
 
           <div className="flex items-center gap-1.5">
@@ -363,9 +457,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ) : (
                 <Wifi className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span className="hidden xs:inline">
-                {isOfflineActive ? "أوفلاين" : "متصل"}
-              </span>
               {pendingSyncCount > 0 && (
                 <span className="rounded-full bg-amber-500/25 px-1 text-[9px]">
                   {pendingSyncCount}
@@ -373,49 +464,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               )}
             </Link>
 
-            <Link
-              href="/chat"
-              className={`inline-flex items-center gap-1 p-2 sm:px-2.5 rounded-xl border transition-colors ${
-                pathname.startsWith("/chat")
-                  ? "border-indigo-500/40 bg-indigo-500/15 text-indigo-500"
-                  : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300"
-              }`}
-              aria-label="دردشة الدفعة"
-              title="دردشة الدفعة"
-            >
-              <MessageSquare className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline text-[11px] font-bold">
-                الدردشة
-              </span>
-            </Link>
-
             <NotificationBell />
 
-            {isAdmin && (
-              <Link
-                href="/admin"
-                className={`p-2 rounded-xl border ${
-                  pathname.startsWith("/admin")
-                    ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-500"
-                    : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-indigo-400"
-                }`}
-                aria-label="لوحة المسؤول"
-              >
-                <ShieldCheck className="w-4 h-4" />
-              </Link>
-            )}
             <button
               type="button"
               onClick={() => setCommandPaletteOpen(true)}
-              className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300"
+              className="p-2 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300"
               aria-label="بحث"
             >
               <Search className="w-4 h-4" />
             </button>
+
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300"
+              className="p-2 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300"
               aria-label="تبديل المظهر"
             >
               {theme === "dark" ? (
@@ -424,17 +487,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Moon className="w-4 h-4 text-indigo-500" />
               )}
             </button>
-            <Link
-              href="/settings"
-              className={`p-2 rounded-xl border ${
-                pathname.startsWith("/settings")
-                  ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-500"
-                  : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300"
-              }`}
-              aria-label="الإعدادات"
-            >
-              <Settings className="w-4 h-4" />
-            </Link>
           </div>
         </header>
 
@@ -455,37 +507,160 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
           )}
+
+          {chatToast && (
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-indigo-500/35 bg-indigo-500/10 px-4 py-2.5 text-xs shadow-sm">
+              <Link
+                href="/chat"
+                onClick={dismissChatToast}
+                className="flex items-center gap-2.5 min-w-0 flex-1"
+              >
+                <span className="w-7 h-7 rounded-lg gradient-accent-bg text-white flex items-center justify-center shrink-0">
+                  <MessageSquare className="w-3.5 h-3.5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-bold text-indigo-600 dark:text-indigo-300 truncate">
+                    رسالة جديدة من {chatToast.senderName}
+                  </p>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                    {chatToast.preview}
+                  </p>
+                </div>
+              </Link>
+              <button
+                type="button"
+                onClick={dismissChatToast}
+                aria-label="إغلاق إشعار الدردشة"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {children}
         </main>
       </div>
 
-      {/* شريط تنقل سفلي ثابت على الهواتف */}
+      {/* شريط تنقل سفلي ثابت على الهواتف — 5 تبويبات رئيسية مريحة فقط */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 h-16 border-t border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-[#111114]/95 backdrop-blur-md px-1 flex items-center justify-between"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 h-16 border-t border-slate-200/80 dark:border-indigo-500/20 glass-card px-2 flex items-center justify-around gap-1"
         aria-label="التنقل السفلي"
       >
-        {MOBILE_BOTTOM_NAV_ITEMS.map((item) => {
+        {MOBILE_PRIMARY_TABS.map((item) => {
           const Icon = item.icon;
           const active =
             item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          const showBadge = Boolean(item.hasUnreadBadge && unreadChatCount > 0);
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-0.5 py-1 rounded-xl transition-colors ${
+              onClick={() => setMoreSheetOpen(false)}
+              className={`relative flex-1 flex flex-col items-center justify-center gap-1 py-1.5 rounded-2xl transition-all ${
                 active
-                  ? "text-indigo-600 dark:text-indigo-400"
-                  : "text-zinc-500 dark:text-zinc-400"
+                  ? "text-indigo-600 dark:text-indigo-300 bg-indigo-500/12"
+                  : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span className="text-[8.5px] font-semibold truncate max-w-full leading-tight">
+              <div className="relative">
+                <Icon className="w-5 h-5 shrink-0" />
+                {showBadge && (
+                  <span className="absolute -top-1.5 -end-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center shadow">
+                    {unreadChatCount > 99 ? "99+" : unreadChatCount}
+                  </span>
+                )}
+              </div>
+              <span className="text-[11px] font-semibold leading-none">
                 {item.label}
               </span>
             </Link>
           );
         })}
+
+        <button
+          type="button"
+          onClick={() => setMoreSheetOpen((v) => !v)}
+          aria-expanded={moreSheetOpen}
+          aria-label="المزيد من الأقسام"
+          className={`flex-1 flex flex-col items-center justify-center gap-1 py-1.5 rounded-2xl transition-all ${
+            moreSheetOpen || isMoreRouteActive
+              ? "text-indigo-600 dark:text-indigo-300 bg-indigo-500/12"
+              : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+          }`}
+        >
+          <LayoutGrid className="w-5 h-5 shrink-0" />
+          <span className="text-[11px] font-semibold leading-none">المزيد</span>
+        </button>
       </nav>
+
+      {/* قائمة سفلية أنيقة Bottom Sheet لبقية الأقسام */}
+      {moreSheetOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm"
+          onClick={() => setMoreSheetOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="المزيد من الأقسام"
+        >
+          <div
+            className="w-full rounded-t-3xl border-t border-slate-200/80 dark:border-indigo-500/25 bg-white dark:bg-[#10121C] p-5 pb-8 shadow-2xl space-y-4 max-h-[82vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-12 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto" />
+
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold">جميع أقسام UniFlow</h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  تنقّل سريع بين الأدوات والمقررات الدراسية
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMoreSheetOpen(false)}
+                className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300"
+                aria-label="إغلاق القائمة"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {moreSheetItems.map((item) => {
+                const Icon = item.icon;
+                const active = pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMoreSheetOpen(false)}
+                    className={`rounded-2xl border p-3.5 bg-gradient-to-br transition-all flex flex-col gap-2 ${
+                      item.tone
+                    } ${
+                      active
+                        ? "ring-2 ring-indigo-500/60 shadow-md"
+                        : "hover:scale-[1.01]"
+                    }`}
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-white/80 dark:bg-slate-950/70 flex items-center justify-center shadow-sm">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                        {item.label}
+                      </p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        {item.subtitle}
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       <CommandPalette />
     </div>

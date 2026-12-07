@@ -4,34 +4,45 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
+  Bell,
+  BellOff,
   BookOpen,
   Bot,
   CloudOff,
   Code2,
+  CornerUpLeft,
   Filter,
   Loader2,
   Lock,
   MessageSquare,
   Pin,
   PinOff,
+  Reply,
   Send,
   ShieldCheck,
+  SmilePlus,
   Sparkles,
   Trash2,
   Unlock,
+  X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { SEMESTER_8_COURSES } from "@/lib/semester-courses";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { generateId } from "@/lib/utils";
-import type { ChatMessage, ChatRoom, ChatRoomId } from "@/types/uniflow";
+import type {
+  ChatMessage,
+  ChatReaction,
+  ChatRoom,
+  ChatRoomId,
+} from "@/types/uniflow";
 
 const MarkdownRenderer = dynamic(
   () => import("@/components/MarkdownRenderer").then((m) => m.MarkdownRenderer),
   {
     loading: () => (
-      <div className="h-10 rounded-lg bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+      <div className="h-10 rounded-lg bg-slate-200/60 dark:bg-slate-800/50 animate-pulse" />
     ),
   }
 );
@@ -57,8 +68,10 @@ const DEFAULT_ROOMS: ChatRoom[] = [
   },
 ];
 
-const CHAT_CACHE_KEY = "uniflow_chat_cache_v1";
-const DEMO_CHAT_KEY = "uniflow_demo_chat_v1";
+const QUICK_REACTION_EMOJIS = ["👍", "❤️", "😂", "🔥", "👏", "🙏"] as const;
+
+const CHAT_CACHE_KEY = "uniflow_chat_cache_v2";
+const DEMO_CHAT_KEY = "uniflow_demo_chat_v2";
 
 function formatChatMarkdown(raw: string): string {
   const parts = raw.split(/(```[\s\S]*?```)/g);
@@ -94,6 +107,12 @@ export default function BatchChatPage() {
     courses,
     isDemoMode,
     isOfflineActive,
+    chatUnreadByRoom,
+    setActiveChatRoomId,
+    clearRoomUnread,
+    mutedChatRooms,
+    toggleMuteChatRoom,
+    chatGlobalMuted,
   } = useUniFlow();
 
   const supabaseReady = isSupabaseConfigured();
@@ -102,6 +121,7 @@ export default function BatchChatPage() {
   const [activeRoomId, setActiveRoomId] = useState<ChatRoomId>("general");
   const [rooms, setRooms] = useState<ChatRoom[]>(DEFAULT_ROOMS);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [reactions, setReactions] = useState<ChatReaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [togglingLock, setTogglingLock] = useState(false);
@@ -111,9 +131,21 @@ export default function BatchChatPage() {
   const [selectedCourseFilter, setSelectedCourseFilter] = useState<string>("all");
   const [composerText, setComposerText] = useState("");
   const [composerCourseTag, setComposerCourseTag] = useState<string>("");
+  const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
+  const [openReactionBarId, setOpenReactionBarId] = useState<string | null>(null);
+  const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // إعلام السياق بالغرفة المفتوحة حالياً وتصفير عدادها
+  useEffect(() => {
+    setActiveChatRoomId(activeRoomId);
+    clearRoomUnread(activeRoomId);
+    return () => {
+      setActiveChatRoomId(null);
+    };
+  }, [activeRoomId, clearRoomUnread, setActiveChatRoomId]);
 
   const courseTagOptions = useMemo(() => {
     const source = courses.length > 0 ? courses : SEMESTER_8_COURSES;
@@ -129,11 +161,19 @@ export default function BatchChatPage() {
   }, [courses]);
 
   const persistCache = useCallback(
-    (nextRooms: ChatRoom[], nextMessages: ChatMessage[]) => {
+    (
+      nextRooms: ChatRoom[],
+      nextMessages: ChatMessage[],
+      nextReactions: ChatReaction[]
+    ) => {
       try {
         window.localStorage.setItem(
           CHAT_CACHE_KEY,
-          JSON.stringify({ rooms: nextRooms, messages: nextMessages })
+          JSON.stringify({
+            rooms: nextRooms,
+            messages: nextMessages,
+            reactions: nextReactions,
+          })
         );
       } catch {
         // تجاهل أخطاء سعة التخزين
@@ -143,11 +183,19 @@ export default function BatchChatPage() {
   );
 
   const persistDemoChat = useCallback(
-    (nextRooms: ChatRoom[], nextMessages: ChatMessage[]) => {
+    (
+      nextRooms: ChatRoom[],
+      nextMessages: ChatMessage[],
+      nextReactions: ChatReaction[]
+    ) => {
       try {
         window.localStorage.setItem(
           DEMO_CHAT_KEY,
-          JSON.stringify({ rooms: nextRooms, messages: nextMessages })
+          JSON.stringify({
+            rooms: nextRooms,
+            messages: nextMessages,
+            reactions: nextReactions,
+          })
         );
       } catch {
         // تجاهل أخطاء سعة التخزين
@@ -167,11 +215,13 @@ export default function BatchChatPage() {
           const parsed = JSON.parse(raw) as {
             rooms?: ChatRoom[];
             messages?: ChatMessage[];
+            reactions?: ChatReaction[];
           };
           setRooms(
             parsed.rooms && parsed.rooms.length > 0 ? parsed.rooms : DEFAULT_ROOMS
           );
           setMessages(Array.isArray(parsed.messages) ? parsed.messages : []);
+          setReactions(Array.isArray(parsed.reactions) ? parsed.reactions : []);
         } else {
           const seedMsgs: ChatMessage[] = [
             {
@@ -181,7 +231,7 @@ export default function BatchChatPage() {
               sender_name: "أحمد حسين (مسؤول الدفعة)",
               sender_group: "A",
               content:
-                "أهلاً بكم في غرفة الدردشة الذكية للدفعة! يمكنكم طرح الأسئلة، مشاركة الأكواد البرمجية، ووسم كل رسالة باسم المادة.",
+                "أهلاً بكم في غرفة الدردشة الذكية للدفعة! يمكنكم الرد على الرسائل، التفاعل بالإيموجي، ومشاركة الأكواد البرمجية.",
               course_tag: null,
               is_pinned: true,
               created_at: new Date().toISOString(),
@@ -189,7 +239,8 @@ export default function BatchChatPage() {
           ];
           setRooms(DEFAULT_ROOMS);
           setMessages(seedMsgs);
-          persistDemoChat(DEFAULT_ROOMS, seedMsgs);
+          setReactions([]);
+          persistDemoChat(DEFAULT_ROOMS, seedMsgs, []);
         }
       } finally {
         setLoading(false);
@@ -197,7 +248,6 @@ export default function BatchChatPage() {
       return;
     }
 
-    // عرض الكاش المحلي أولاً عند عدم توفر اتصال
     if (isOfflineActive) {
       try {
         const raw = window.localStorage.getItem(CHAT_CACHE_KEY);
@@ -205,9 +255,11 @@ export default function BatchChatPage() {
           const parsed = JSON.parse(raw) as {
             rooms?: ChatRoom[];
             messages?: ChatMessage[];
+            reactions?: ChatReaction[];
           };
           if (parsed.rooms?.length) setRooms(parsed.rooms);
           if (Array.isArray(parsed.messages)) setMessages(parsed.messages);
+          if (Array.isArray(parsed.reactions)) setReactions(parsed.reactions);
         }
       } catch {
         // تجاهل
@@ -218,13 +270,17 @@ export default function BatchChatPage() {
     }
 
     try {
-      const [roomsRes, msgsRes] = await Promise.all([
+      const [roomsRes, msgsRes, reactionsRes] = await Promise.all([
         supabase.from("chat_rooms").select("*"),
         supabase
           .from("chat_messages")
           .select("*")
           .order("created_at", { ascending: true })
           .limit(300),
+        supabase
+          .from("chat_reactions")
+          .select("*")
+          .then((res) => (res.error ? { data: [] } : res)),
       ]);
 
       if (roomsRes.error) throw roomsRes.error;
@@ -238,10 +294,12 @@ export default function BatchChatPage() {
             )
           : DEFAULT_ROOMS;
       const loadedMessages = (msgsRes.data as ChatMessage[]) ?? [];
+      const loadedReactions = (reactionsRes.data as ChatReaction[]) ?? [];
 
       setRooms(loadedRooms);
       setMessages(loadedMessages);
-      persistCache(loadedRooms, loadedMessages);
+      setReactions(loadedReactions);
+      persistCache(loadedRooms, loadedMessages, loadedReactions);
     } catch (err) {
       try {
         const raw = window.localStorage.getItem(CHAT_CACHE_KEY);
@@ -249,9 +307,11 @@ export default function BatchChatPage() {
           const parsed = JSON.parse(raw) as {
             rooms?: ChatRoom[];
             messages?: ChatMessage[];
+            reactions?: ChatReaction[];
           };
           if (parsed.rooms?.length) setRooms(parsed.rooms);
           if (Array.isArray(parsed.messages)) setMessages(parsed.messages);
+          if (Array.isArray(parsed.reactions)) setReactions(parsed.reactions);
         }
       } catch {
         // تجاهل
@@ -270,7 +330,7 @@ export default function BatchChatPage() {
     void loadChatData();
   }, [loadChatData]);
 
-  // الاشتراك اللحظي عبر Supabase Realtime على جدولي chat_messages و chat_rooms
+  // الاشتراك اللحظي عبر Supabase Realtime على chat_messages و chat_rooms و chat_reactions
   useEffect(() => {
     if (!supabaseReady || !supabase || !userId || isDemoMode || isOfflineActive) {
       return;
@@ -319,6 +379,7 @@ export default function BatchChatPage() {
           const oldRow = payload.old as { id?: string } | undefined;
           if (!oldRow?.id) return;
           setMessages((prev) => prev.filter((m) => m.id !== oldRow.id));
+          setReactions((prev) => prev.filter((r) => r.message_id !== oldRow.id));
         }
       )
       .on(
@@ -336,6 +397,57 @@ export default function BatchChatPage() {
           );
         }
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "chat_reactions",
+        },
+        (payload) => {
+          const incoming = payload.new as ChatReaction | undefined;
+          if (!incoming?.id) return;
+          setReactions((prev) =>
+            prev.some(
+              (r) =>
+                r.id === incoming.id ||
+                (r.message_id === incoming.message_id &&
+                  r.user_id === incoming.user_id &&
+                  r.emoji === incoming.emoji)
+            )
+              ? prev
+              : [...prev, incoming]
+          );
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "DELETE",
+          schema: "public",
+          table: "chat_reactions",
+        },
+        (payload) => {
+          const oldRow = payload.old as Partial<ChatReaction> | undefined;
+          if (!oldRow) return;
+          setReactions((prev) =>
+            prev.filter((r) => {
+              if (oldRow.id && r.id === oldRow.id) return false;
+              if (
+                oldRow.message_id &&
+                oldRow.user_id &&
+                oldRow.emoji &&
+                r.message_id === oldRow.message_id &&
+                r.user_id === oldRow.user_id &&
+                r.emoji === oldRow.emoji
+              ) {
+                return false;
+              }
+              return true;
+            })
+          );
+        }
+      )
       .subscribe();
 
     return () => {
@@ -347,6 +459,9 @@ export default function BatchChatPage() {
     () => rooms.find((r) => r.id === activeRoomId) ?? DEFAULT_ROOMS[0],
     [activeRoomId, rooms]
   );
+
+  const isCurrentRoomMuted =
+    chatGlobalMuted || mutedChatRooms.includes(activeRoomId);
 
   const roomMessages = useMemo(
     () => messages.filter((m) => m.room_id === activeRoomId),
@@ -362,6 +477,30 @@ export default function BatchChatPage() {
     if (selectedCourseFilter === "all") return roomMessages;
     return roomMessages.filter((m) => m.course_tag === selectedCourseFilter);
   }, [roomMessages, selectedCourseFilter]);
+
+  const reactionsByMessage = useMemo(() => {
+    const map = new Map<
+      string,
+      { emoji: string; count: number; reactedByMe: boolean; myReactionId?: string }[]
+    >();
+
+    for (const r of reactions) {
+      const list = map.get(r.message_id) ?? [];
+      let entry = list.find((item) => item.emoji === r.emoji);
+      if (!entry) {
+        entry = { emoji: r.emoji, count: 0, reactedByMe: false };
+        list.push(entry);
+      }
+      entry.count += 1;
+      if (r.user_id === userId) {
+        entry.reactedByMe = true;
+        entry.myReactionId = r.id;
+      }
+      map.set(r.message_id, list);
+    }
+
+    return map;
+  }, [reactions, userId]);
 
   const availableCourseFilters = useMemo(() => {
     const tagsInRoom = new Set(
@@ -398,6 +537,96 @@ export default function BatchChatPage() {
     }, 20);
   };
 
+  const handleStartReply = (msg: ChatMessage) => {
+    setReplyingTo(msg);
+    window.setTimeout(() => {
+      textareaRef.current?.focus();
+    }, 20);
+  };
+
+  const handleScrollToMessage = (messageId?: string | null) => {
+    if (!messageId) return;
+    const el = document.getElementById(`chat-msg-${messageId}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightedMsgId(messageId);
+    window.setTimeout(() => {
+      setHighlightedMsgId((cur) => (cur === messageId ? null : cur));
+    }, 1800);
+  };
+
+  const handleToggleReaction = async (messageId: string, emoji: string) => {
+    if (!userId || isOfflineActive) return;
+    setOpenReactionBarId(null);
+
+    const existing = reactions.find(
+      (r) =>
+        r.message_id === messageId && r.user_id === userId && r.emoji === emoji
+    );
+
+    if (!supabaseReady || !supabase || isDemoMode) {
+      if (existing) {
+        setReactions((prev) => {
+          const next = prev.filter((r) => r.id !== existing.id);
+          persistDemoChat(rooms, messages, next);
+          return next;
+        });
+      } else {
+        const created: ChatReaction = {
+          id: generateId(),
+          message_id: messageId,
+          user_id: userId,
+          emoji,
+          created_at: new Date().toISOString(),
+        };
+        setReactions((prev) => {
+          const next = [...prev, created];
+          persistDemoChat(rooms, messages, next);
+          return next;
+        });
+      }
+      return;
+    }
+
+    try {
+      if (existing) {
+        setReactions((prev) => {
+          const next = prev.filter((r) => r.id !== existing.id);
+          persistCache(rooms, messages, next);
+          return next;
+        });
+        const { error } = await supabase
+          .from("chat_reactions")
+          .delete()
+          .eq("id", existing.id);
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase
+          .from("chat_reactions")
+          .insert({
+            message_id: messageId,
+            user_id: userId,
+            emoji,
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        const created = data as ChatReaction;
+        setReactions((prev) => {
+          const next = prev.some((r) => r.id === created.id)
+            ? prev
+            : [...prev, created];
+          persistCache(rooms, messages, next);
+          return next;
+        });
+      }
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "تعذّر تحديث التفاعل على الرسالة."
+      );
+    }
+  };
+
   const handleSendMessage = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const content = composerText.trim();
@@ -407,6 +636,20 @@ export default function BatchChatPage() {
     setSending(true);
     setErrorMsg(null);
     const courseTag = composerCourseTag.trim() || null;
+    const replyPayload = replyingTo
+      ? {
+          reply_to_id: replyingTo.id,
+          reply_to_sender: replyingTo.sender_name || "طالب",
+          reply_to_content: replyingTo.content
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 160),
+        }
+      : {
+          reply_to_id: null,
+          reply_to_sender: null,
+          reply_to_content: null,
+        };
 
     try {
       if (!supabaseReady || !supabase || isDemoMode) {
@@ -419,14 +662,16 @@ export default function BatchChatPage() {
           content,
           course_tag: courseTag,
           is_pinned: false,
+          ...replyPayload,
           created_at: new Date().toISOString(),
         };
         setMessages((prev) => {
           const next = [...prev, created];
-          persistDemoChat(rooms, next);
+          persistDemoChat(rooms, next, reactions);
           return next;
         });
         setComposerText("");
+        setReplyingTo(null);
         return;
       }
 
@@ -440,6 +685,7 @@ export default function BatchChatPage() {
           content,
           course_tag: courseTag,
           is_pinned: false,
+          ...replyPayload,
         })
         .select()
         .single();
@@ -451,10 +697,11 @@ export default function BatchChatPage() {
         const next = prev.some((m) => m.id === created.id)
           ? prev
           : [...prev, created];
-        persistCache(rooms, next);
+        persistCache(rooms, next, reactions);
         return next;
       });
       setComposerText("");
+      setReplyingTo(null);
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -478,7 +725,7 @@ export default function BatchChatPage() {
           const next = prev.map((m) =>
             m.id === msg.id ? { ...m, is_pinned: nextPinned } : m
           );
-          persistDemoChat(rooms, next);
+          persistDemoChat(rooms, next, reactions);
           return next;
         });
         return;
@@ -495,7 +742,7 @@ export default function BatchChatPage() {
         const next = prev.map((m) =>
           m.id === msg.id ? { ...m, is_pinned: nextPinned } : m
         );
-        persistCache(rooms, next);
+        persistCache(rooms, next, reactions);
         return next;
       });
     } catch (err) {
@@ -516,7 +763,9 @@ export default function BatchChatPage() {
       if (!supabaseReady || !supabase || isDemoMode) {
         setMessages((prev) => {
           const next = prev.filter((m) => m.id !== msg.id);
-          persistDemoChat(rooms, next);
+          const nextReactions = reactions.filter((r) => r.message_id !== msg.id);
+          setReactions(nextReactions);
+          persistDemoChat(rooms, next, nextReactions);
           return next;
         });
         return;
@@ -531,7 +780,9 @@ export default function BatchChatPage() {
 
       setMessages((prev) => {
         const next = prev.filter((m) => m.id !== msg.id);
-        persistCache(rooms, next);
+        const nextReactions = reactions.filter((r) => r.message_id !== msg.id);
+        setReactions(nextReactions);
+        persistCache(rooms, next, nextReactions);
         return next;
       });
     } catch (err) {
@@ -555,7 +806,7 @@ export default function BatchChatPage() {
           const next = prev.map((r) =>
             r.id === activeRoomId ? { ...r, is_locked: nextLocked } : r
           );
-          persistDemoChat(next, messages);
+          persistDemoChat(next, messages, reactions);
           return next;
         });
         return;
@@ -572,7 +823,7 @@ export default function BatchChatPage() {
         const next = prev.map((r) =>
           r.id === activeRoomId ? { ...r, is_locked: nextLocked } : r
         );
-        persistCache(next, messages);
+        persistCache(next, messages, reactions);
         return next;
       });
     } catch (err) {
@@ -600,35 +851,48 @@ export default function BatchChatPage() {
       {/* الترويسة + تبويبات الغرف الثلاث */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2">
             <MessageSquare className="w-6 h-6 text-indigo-500" />
             <span>دردشة الدفعة الذكية</span>
           </h1>
-          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-            تواصل لحظي بالنصوص والأكواد البرمجية مع ربط مباشر بالمساعد الذكي Gemini.
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            تواصل لحظي بالردود والتفاعلات والأكواد البرمجية مع ربط مباشر بالمساعد الذكي.
           </p>
         </div>
 
         {/* تبويبات الغرف الثلاث */}
-        <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B]">
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border glass-card">
           {rooms.map((room) => {
             const active = room.id === activeRoomId;
+            const roomUnread = !active ? chatUnreadByRoom[room.id] ?? 0 : 0;
+            const roomMuted =
+              chatGlobalMuted || mutedChatRooms.includes(room.id);
             return (
               <button
                 key={room.id}
                 type="button"
                 onClick={() => setActiveRoomId(room.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
                   active
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                    ? "gradient-accent-bg text-white shadow-sm"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80"
                 }`}
               >
                 <span>{room.name}</span>
+                {roomMuted && (
+                  <BellOff
+                    className={`w-3 h-3 ${active ? "text-white/80" : "text-slate-400"}`}
+                  />
+                )}
                 {room.is_locked && (
                   <Lock
                     className={`w-3 h-3 ${active ? "text-amber-200" : "text-amber-500"}`}
                   />
+                )}
+                {roomUnread > 0 && (
+                  <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">
+                    {roomUnread > 99 ? "99+" : roomUnread}
+                  </span>
                 )}
               </button>
             );
@@ -636,8 +900,8 @@ export default function BatchChatPage() {
         </div>
       </div>
 
-      {/* شريط معلومات الغرفة + أدوات المسؤول + فلترة المادة */}
-      <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4 space-y-3">
+      {/* شريط معلومات الغرفة + كتم الإشعارات + أدوات المسؤول + فلترة المادة */}
+      <div className="rounded-2xl border glass-card p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="space-y-0.5">
             <div className="flex items-center gap-2 flex-wrap">
@@ -652,45 +916,79 @@ export default function BatchChatPage() {
                   مفتوحة للنقاش
                 </span>
               )}
-              <span className="text-[11px] text-zinc-500">
+              <span className="text-[11px] text-slate-500">
                 ({filteredMessages.length} رسالة)
               </span>
             </div>
             {activeRoom.description && (
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {activeRoom.description}
               </p>
             )}
           </div>
 
-          {isAdmin && (
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* زر جرس كتم إشعارات هذه الغرفة */}
             <button
               type="button"
-              disabled={togglingLock || isOfflineActive}
-              onClick={() => void handleToggleRoomLock()}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors self-start sm:self-auto ${
-                activeRoom.is_locked
-                  ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/20"
-                  : "border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-300 hover:bg-amber-500/20"
+              onClick={() => toggleMuteChatRoom(activeRoomId)}
+              disabled={chatGlobalMuted}
+              title={
+                chatGlobalMuted
+                  ? "إشعارات الدردشة مكتومة بالكامل من الإعدادات"
+                  : isCurrentRoomMuted
+                    ? "إلغاء كتم إشعارات هذه الغرفة"
+                    : "كتم إشعارات هذه الغرفة"
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                isCurrentRoomMuted
+                  ? "border-rose-500/35 bg-rose-500/10 text-rose-600 dark:text-rose-300 hover:bg-rose-500/20"
+                  : "border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40"
               }`}
             >
-              {togglingLock ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : activeRoom.is_locked ? (
-                <Unlock className="w-3.5 h-3.5" />
+              {isCurrentRoomMuted ? (
+                <BellOff className="w-3.5 h-3.5" />
               ) : (
-                <Lock className="w-3.5 h-3.5" />
+                <Bell className="w-3.5 h-3.5 text-indigo-500" />
               )}
               <span>
-                {activeRoom.is_locked ? "فتح الغرفة للطلاب" : "قفل الغرفة مؤقتاً"}
+                {chatGlobalMuted
+                  ? "مكتوم كلياً"
+                  : mutedChatRooms.includes(activeRoomId)
+                    ? "تم كتم الغرفة"
+                    : "كتم الغرفة"}
               </span>
             </button>
-          )}
+
+            {isAdmin && (
+              <button
+                type="button"
+                disabled={togglingLock || isOfflineActive}
+                onClick={() => void handleToggleRoomLock()}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                  activeRoom.is_locked
+                    ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/20"
+                    : "border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-300 hover:bg-amber-500/20"
+                }`}
+              >
+                {togglingLock ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : activeRoom.is_locked ? (
+                  <Unlock className="w-3.5 h-3.5" />
+                ) : (
+                  <Lock className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {activeRoom.is_locked ? "فتح الغرفة للطلاب" : "قفل الغرفة مؤقتاً"}
+                </span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* شريط فلترة رسائل المادة */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-500 shrink-0">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 shrink-0">
             <Filter className="w-3.5 h-3.5" />
             <span>تصفية حسب المادة:</span>
           </span>
@@ -700,7 +998,7 @@ export default function BatchChatPage() {
             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 border transition-colors ${
               selectedCourseFilter === "all"
                 ? "bg-indigo-600 text-white border-indigo-600"
-                : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-indigo-500/40"
+                : "border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40"
             }`}
           >
             الكل
@@ -713,7 +1011,7 @@ export default function BatchChatPage() {
               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 border transition-colors ${
                 selectedCourseFilter === tag
                   ? "bg-indigo-600 text-white border-indigo-600"
-                  : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-indigo-500/40"
+                  : "border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40"
               }`}
             >
               {tag}
@@ -722,7 +1020,6 @@ export default function BatchChatPage() {
         </div>
       </div>
 
-      {/* تنبيه الأوفلاين أو الخطأ */}
       {isOfflineActive && (
         <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-600 dark:text-amber-300 flex items-center gap-2">
           <CloudOff className="w-4 h-4 shrink-0" />
@@ -740,7 +1037,7 @@ export default function BatchChatPage() {
 
       {/* الرسائل المثبتة أعلى الغرفة */}
       {pinnedMessages.length > 0 && (
-        <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/5 dark:bg-indigo-500/10 p-3.5 space-y-2">
+        <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/8 dark:bg-indigo-500/12 p-3.5 space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-300">
             <Pin className="w-3.5 h-3.5" />
             <span>رسائل مثبتة في {activeRoom.name}</span>
@@ -749,7 +1046,7 @@ export default function BatchChatPage() {
             {pinnedMessages.map((pm) => (
               <div
                 key={`pinned-${pm.id}`}
-                className="rounded-xl border border-indigo-500/20 bg-white/85 dark:bg-[#18181B]/90 p-3 flex items-start justify-between gap-2"
+                className="rounded-xl border border-indigo-500/20 bg-white/85 dark:bg-slate-900/90 p-3 flex items-start justify-between gap-2"
               >
                 <div className="min-w-0 space-y-1 flex-1">
                   <div className="flex items-center gap-2 flex-wrap text-[11px]">
@@ -760,7 +1057,7 @@ export default function BatchChatPage() {
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-zinc-700 dark:text-zinc-200 line-clamp-3">
+                  <div className="text-xs text-slate-700 dark:text-slate-200 line-clamp-3">
                     {pm.content}
                   </div>
                 </div>
@@ -780,7 +1077,7 @@ export default function BatchChatPage() {
                       onClick={() => void handleTogglePin(pm)}
                       title="إلغاء التثبيت"
                       aria-label="إلغاء التثبيت"
-                      className="p-1.5 rounded-lg text-zinc-400 hover:text-amber-500"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-amber-500"
                     >
                       <PinOff className="w-3.5 h-3.5" />
                     </button>
@@ -793,17 +1090,17 @@ export default function BatchChatPage() {
       )}
 
       {/* صندوق المحادثة */}
-      <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] flex flex-col overflow-hidden">
+      <div className="rounded-2xl border glass-card flex flex-col overflow-hidden shadow-sm">
         {/* قائمة الرسائل */}
-        <div className="p-4 space-y-3 min-h-[340px] max-h-[55vh] overflow-y-auto">
+        <div className="p-4 space-y-3 min-h-[340px] max-h-[56vh] overflow-y-auto">
           {loading ? (
-            <div className="h-64 flex items-center justify-center gap-2 text-xs text-zinc-500">
+            <div className="h-64 flex items-center justify-center gap-2 text-xs text-slate-500">
               <Loader2 className="w-4 h-4 animate-spin" />
               <span>جارٍ تحميل الرسائل...</span>
             </div>
           ) : filteredMessages.length === 0 ? (
-            <div className="h-64 flex flex-col items-center justify-center text-center space-y-2 text-xs text-zinc-500">
-              <MessageSquare className="w-8 h-8 text-zinc-400" />
+            <div className="h-64 flex flex-col items-center justify-center text-center space-y-2 text-xs text-slate-500">
+              <MessageSquare className="w-8 h-8 text-slate-400" />
               <p className="font-semibold">
                 {selectedCourseFilter !== "all"
                   ? `لا توجد رسائل موسومة بمادة «${selectedCourseFilter}» في هذه الغرفة.`
@@ -813,24 +1110,31 @@ export default function BatchChatPage() {
           ) : (
             filteredMessages.map((msg) => {
               const isOwn = msg.user_id === userId;
+              const msgReactions = reactionsByMessage.get(msg.id) ?? [];
+              const isHighlighted = highlightedMsgId === msg.id;
+              const hasQuote = Boolean(msg.reply_to_id || msg.reply_to_content);
+
               return (
                 <div
                   key={msg.id}
-                  className={`rounded-2xl border p-3.5 space-y-2 transition-colors ${
-                    msg.is_pinned
-                      ? "border-indigo-500/40 bg-indigo-500/5"
-                      : isOwn
-                        ? "border-indigo-500/25 bg-indigo-500/[0.04] dark:bg-indigo-500/[0.07]"
-                        : "border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/50"
+                  id={`chat-msg-${msg.id}`}
+                  className={`rounded-2xl border p-3.5 space-y-2 transition-all duration-300 ${
+                    isHighlighted
+                      ? "ring-2 ring-indigo-500 border-indigo-500 bg-indigo-500/12"
+                      : msg.is_pinned
+                        ? "border-indigo-500/40 bg-indigo-500/6"
+                        : isOwn
+                          ? "border-indigo-500/25 bg-indigo-500/[0.05] dark:bg-indigo-500/[0.08]"
+                          : "border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/55"
                   }`}
                 >
                   {/* رأس الرسالة */}
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-extrabold">
+                      <span className="text-xs font-bold">
                         {msg.sender_name || "طالب"}
                       </span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                         مجموعة {msg.sender_group}
                       </span>
                       {msg.course_tag && (
@@ -847,26 +1151,109 @@ export default function BatchChatPage() {
                       )}
                     </div>
 
-                    <span className="text-[10px] text-zinc-400">
+                    <span className="text-[10px] text-slate-400">
                       {formatMessageTime(msg.created_at)}
                     </span>
                   </div>
+
+                  {/* اقتباس الرسالة الأصلية عند الرد */}
+                  {hasQuote && (
+                    <button
+                      type="button"
+                      onClick={() => handleScrollToMessage(msg.reply_to_id)}
+                      className="w-full text-start rounded-xl border-s-4 border-indigo-500 bg-indigo-500/8 dark:bg-indigo-500/12 px-3 py-2 text-xs hover:bg-indigo-500/15 transition-colors"
+                    >
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-300">
+                        <CornerUpLeft className="w-3 h-3" />
+                        <span>{msg.reply_to_sender || "رسالة سابقة"}</span>
+                      </span>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                        {msg.reply_to_content || "الانتقال للرسالة الأصلية"}
+                      </p>
+                    </button>
+                  )}
 
                   {/* نص الرسالة / الأكواد */}
                   <div className="text-sm">
                     <MarkdownRenderer content={formatChatMarkdown(msg.content)} />
                   </div>
 
+                  {/* شارات التفاعلات أسفل الرسالة */}
+                  {msgReactions.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      {msgReactions.map((r) => (
+                        <button
+                          key={`${msg.id}-${r.emoji}`}
+                          type="button"
+                          disabled={isOfflineActive}
+                          onClick={() => void handleToggleReaction(msg.id, r.emoji)}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-all ${
+                            r.reactedByMe
+                              ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-600 dark:text-indigo-200 font-bold"
+                              : "border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40"
+                          }`}
+                        >
+                          <span>{r.emoji}</span>
+                          <span className="text-[11px] tabular-nums">{r.count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* شريط اختيار الإيموجي السريع */}
+                  {openReactionBarId === msg.id && (
+                    <div className="inline-flex items-center gap-1 p-1.5 rounded-2xl border border-indigo-500/30 bg-white dark:bg-[#141724] shadow-lg">
+                      {QUICK_REACTION_EMOJIS.map((emoji) => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => void handleToggleReaction(msg.id, emoji)}
+                          className="w-8 h-8 rounded-xl hover:bg-indigo-500/15 text-base flex items-center justify-center transition-transform hover:scale-110"
+                          aria-label={`تفاعل ${emoji}`}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   {/* أزرار الإجراءات بجانب الرسالة */}
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-zinc-200/70 dark:border-zinc-800/80 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => handleAskAssistant(msg)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-600 dark:text-indigo-300 text-[11px] font-bold transition-colors"
-                    >
-                      <Bot className="w-3.5 h-3.5" />
-                      <span>اسأل المساعد الذكي</span>
-                    </button>
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800/80 flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => handleStartReply(msg)}
+                        disabled={!canSend}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 hover:bg-indigo-500/15 hover:text-indigo-500 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition-colors disabled:opacity-50"
+                      >
+                        <Reply className="w-3.5 h-3.5" />
+                        <span>رد</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isOfflineActive}
+                        onClick={() =>
+                          setOpenReactionBarId((cur) =>
+                            cur === msg.id ? null : msg.id
+                          )
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 hover:bg-amber-500/15 hover:text-amber-500 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition-colors disabled:opacity-50"
+                        title="تفاعل على الرسالة"
+                      >
+                        <SmilePlus className="w-3.5 h-3.5" />
+                        <span>تفاعل</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleAskAssistant(msg)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-600 dark:text-indigo-300 text-[11px] font-bold transition-colors"
+                      >
+                        <Bot className="w-3.5 h-3.5" />
+                        <span>اسأل المساعد</span>
+                      </button>
+                    </div>
 
                     <div className="flex items-center gap-1">
                       {isAdmin && (
@@ -877,7 +1264,7 @@ export default function BatchChatPage() {
                           className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
                             msg.is_pinned
                               ? "text-amber-500 bg-amber-500/10 hover:bg-amber-500/20"
-                              : "text-zinc-500 hover:text-indigo-500 hover:bg-zinc-200/60 dark:hover:bg-zinc-800"
+                              : "text-slate-500 hover:text-indigo-500 hover:bg-slate-200/60 dark:hover:bg-slate-800"
                           }`}
                           title={msg.is_pinned ? "إلغاء التثبيت" : "تثبيت الرسالة"}
                         >
@@ -895,7 +1282,7 @@ export default function BatchChatPage() {
                           type="button"
                           disabled={busyMsgId === msg.id || isOfflineActive}
                           onClick={() => void handleDeleteMessage(msg)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-zinc-500 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
                           title="حذف الرسالة"
                           aria-label="حذف الرسالة"
                         >
@@ -915,7 +1302,7 @@ export default function BatchChatPage() {
         {/* نموذج الإرسال (نصوص وأكواد فقط) */}
         <form
           onSubmit={handleSendMessage}
-          className="border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-3.5 space-y-2.5"
+          className="border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/55 p-3.5 space-y-2.5"
         >
           {activeRoom.is_locked && !isAdmin && (
             <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-600 dark:text-amber-300 flex items-center gap-2">
@@ -935,6 +1322,29 @@ export default function BatchChatPage() {
             </div>
           )}
 
+          {/* شريط معاينة الرد فوق مربع الكتابة */}
+          {replyingTo && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3 py-2 text-xs">
+              <div className="min-w-0">
+                <p className="font-bold text-indigo-600 dark:text-indigo-300 flex items-center gap-1">
+                  <CornerUpLeft className="w-3.5 h-3.5" />
+                  <span>الرد على {replyingTo.sender_name || "طالب"}</span>
+                </p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                  {replyingTo.content}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReplyingTo(null)}
+                className="p-1 rounded-lg text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 shrink-0"
+                aria-label="إلغاء الرد"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
               <select
@@ -942,7 +1352,7 @@ export default function BatchChatPage() {
                 onChange={(e) => setComposerCourseTag(e.target.value)}
                 disabled={!canSend}
                 aria-label="وسم المادة (اختياري)"
-                className="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs outline-none focus:border-indigo-500 max-w-[260px]"
+                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-xs outline-none focus:border-indigo-500 max-w-[260px]"
               >
                 <option value="">وسم المادة (اختياري): بدون وسم</option>
                 {courseTagOptions.map((c) => (
@@ -956,7 +1366,7 @@ export default function BatchChatPage() {
                 type="button"
                 disabled={!canSend}
                 onClick={handleInsertCodeBlock}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:border-indigo-500/40 disabled:opacity-50 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-indigo-500/40 disabled:opacity-50 transition-colors"
                 title="إدراج قالب كود برمجي"
               >
                 <Code2 className="w-3.5 h-3.5 text-indigo-500" />
@@ -964,8 +1374,8 @@ export default function BatchChatPage() {
               </button>
             </div>
 
-            <span className="text-[10px] text-zinc-500">
-              نصوص وأكواد برمجية فقط (بدون صور أو فيديو)
+            <span className="text-[10px] text-slate-500">
+              نصوص وأكواد برمجية فقط
             </span>
           </div>
 
@@ -988,12 +1398,12 @@ export default function BatchChatPage() {
                   ? "الغرفة مقفلة مؤقتاً..."
                   : "اكتب رسالتك أو الكود البرمجي هنا... (Enter للإرسال، Shift+Enter لسطر جديد)"
               }
-              className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs sm:text-sm outline-none focus:border-indigo-500 disabled:opacity-50 resize-y min-h-[46px] max-h-40"
+              className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-xs sm:text-sm outline-none focus:border-indigo-500 disabled:opacity-50 resize-y min-h-[46px] max-h-40"
             />
             <button
               type="submit"
               disabled={!canSend || sending || !composerText.trim()}
-              className="px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors"
+              className="px-4 py-3 rounded-xl gradient-accent-bg hover:opacity-95 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-opacity"
             >
               {sending ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

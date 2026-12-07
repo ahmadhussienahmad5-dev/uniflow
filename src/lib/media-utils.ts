@@ -103,3 +103,65 @@ export async function compressImageFile(
     img.src = objectUrl;
   });
 }
+
+/**
+ * ضغط صورة (File / Blob / URL) إلى Data URL خفيف (JPEG) لحماية مساحة التخزين عند مشاركة الملخصات
+ */
+export async function compressImageToLightDataUrl(
+  source: Blob | string,
+  maxDimension = 960,
+  quality = 0.65
+): Promise<string | null> {
+  if (typeof document === "undefined") return null;
+
+  return new Promise((resolve) => {
+    const isBlob = typeof source !== "string";
+    const objectUrl = isBlob ? URL.createObjectURL(source) : source;
+    const img = new Image();
+    if (!isBlob) {
+      img.crossOrigin = "anonymous";
+    }
+
+    const cleanup = () => {
+      if (isBlob) URL.revokeObjectURL(objectUrl);
+    };
+
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          const ratio = Math.min(maxDimension / width, maxDimension / height);
+          width = Math.max(1, Math.round(width * ratio));
+          height = Math.max(1, Math.round(height * ratio));
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          cleanup();
+          resolve(null);
+          return;
+        }
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        cleanup();
+        resolve(dataUrl);
+      } catch {
+        cleanup();
+        resolve(null);
+      }
+    };
+
+    img.onerror = () => {
+      cleanup();
+      resolve(null);
+    };
+
+    img.src = objectUrl;
+  });
+}

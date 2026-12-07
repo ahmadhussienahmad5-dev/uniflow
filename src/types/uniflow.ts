@@ -280,5 +280,47 @@ export interface ChatMessage {
   content: string;
   course_tag?: string | null;
   is_pinned: boolean;
+  reply_to_id?: string | null;
+  reply_to_sender?: string | null;
+  reply_to_content?: string | null;
   created_at: string;
+}
+
+export interface ChatReaction {
+  id: string;
+  message_id: string;
+  user_id: string;
+  emoji: string;
+  created_at: string;
+}
+
+export type SharedSummaryStatus = "pending" | "approved" | "rejected";
+
+export interface SharedSummary {
+  id: string;
+  user_id: string;
+  author_name: string;
+  course_name: string;
+  title: string;
+  content: string;
+  image_url?: string | null;
+  status: SharedSummaryStatus;
+  created_at: string;
+}
+
+export interface FlashcardItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface FlashcardDeck {
+  id: string;
+  title: string;
+  course_name: string;
+  cards: FlashcardItem[];
+  known_ids: string[];
+  review_ids: string[];
+  created_at: string;
+  updated_at: string;
 }

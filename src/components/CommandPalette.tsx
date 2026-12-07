@@ -11,6 +11,7 @@ import {
   CheckSquare,
   FileText,
   FolderOpen,
+  Layers,
   LayoutDashboard,
   MessageSquare,
   Search,
@@ -120,10 +121,18 @@ export function CommandPalette() {
       {
         id: "nav-resources",
         group: "انتقال سريع",
-        title: "مكتبة المراجع والملفات",
-        subtitle: "ملفات PDF والروابط الدراسية",
+        title: "مكتبة المراجع وبنك الملخصات",
+        subtitle: "ملفات PDF، الروابط، وبنك ملخصات الدفعة",
         href: "/resources",
         icon: <FolderOpen className="w-4 h-4 text-cyan-400" />,
+      },
+      {
+        id: "nav-flashcards",
+        group: "انتقال سريع",
+        title: "بطاقات المراجعة السريعة",
+        subtitle: "بطاقات AI تفاعلية تعمل أوفلاين",
+        href: "/flashcards",
+        icon: <Layers className="w-4 h-4 text-fuchsia-400" />,
       },
       {
         id: "nav-grades",
