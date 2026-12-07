@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "com.uniflow.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode ((System.getenv("ANDROID_VERSION_CODE") ?: null)?.toInteger() ?: 2)
+        versionName "1.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,9 +22,26 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            def envKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            def envKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            def envKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+            def envKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            if (envKeystorePath && envKeystorePassword && envKeyAlias && envKeyPassword) {
+                storeFile file(envKeystorePath)
+                storePassword envKeystorePassword
+                keyAlias envKeyAlias
+                keyPassword envKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

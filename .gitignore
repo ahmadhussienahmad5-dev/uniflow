@@ -53,3 +53,5 @@ out/
 .cap-backup/
 apk-output/
 android/app/release.keystore
+*.jks
+*.keystore
