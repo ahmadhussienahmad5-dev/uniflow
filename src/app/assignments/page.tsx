@@ -33,9 +33,9 @@ const KANBAN_COLUMNS: {
   title: string;
   accent: string;
 }[] = [
-  { id: "pending", title: "قيد الانتظار", accent: "border-zinc-400/40" },
-  { id: "in_progress", title: "جاري العمل", accent: "border-indigo-500/40" },
-  { id: "completed", title: "تم التسليم", accent: "border-emerald-500/40" },
+  { id: "pending", title: "قيد الانتظار", accent: "border-t-[#D97706] dark:border-t-[#F59E0B]" },
+  { id: "in_progress", title: "جاري العمل", accent: "border-t-[#1E40AF] dark:border-t-[#3B82F6]" },
+  { id: "completed", title: "تم التسليم", accent: "border-t-emerald-500" },
 ];
 
 export default function AssignmentsPage() {
@@ -182,14 +182,14 @@ export default function AssignmentsPage() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center p-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B]">
+          <div className="flex items-center p-1 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31]">
             <button
               type="button"
               onClick={() => setViewMode("kanban")}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                 viewMode === "kanban"
-                  ? "bg-indigo-600 text-white"
-                  : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                  ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                  : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
               }`}
             >
               <Columns3 className="w-3.5 h-3.5" />
@@ -200,8 +200,8 @@ export default function AssignmentsPage() {
               onClick={() => setViewMode("list")}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                 viewMode === "list"
-                  ? "bg-indigo-600 text-white"
-                  : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                  ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                  : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -213,9 +213,9 @@ export default function AssignmentsPage() {
             type="button"
             onClick={handleExportAssignmentsIcs}
             disabled={assignments.filter((a) => a.status !== "completed").length === 0}
-            className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] hover:border-indigo-500/40 disabled:opacity-50 text-xs font-bold flex items-center gap-1.5 transition-colors"
+            className="px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] hover:border-[#1E40AF] dark:hover:border-[#3B82F6] disabled:opacity-50 text-xs font-bold flex items-center gap-1.5 transition-colors"
           >
-            <CalendarPlus className="w-4 h-4 text-indigo-400" />
+            <CalendarPlus className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />
             <span>تصدير للتقويم (.ics)</span>
           </button>
 
@@ -223,7 +223,7 @@ export default function AssignmentsPage() {
             type="button"
             onClick={openCreateModal}
             disabled={courses.length === 0}
-            className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+            className="px-4 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>تكليف جديد</span>
@@ -232,7 +232,7 @@ export default function AssignmentsPage() {
       </div>
 
       {icsFeedback && (
-        <div className="rounded-2xl border border-indigo-500/35 bg-indigo-500/10 px-4 py-3 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
+        <div className="rounded-2xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] px-4 py-3 text-xs font-semibold text-[#1E40AF] dark:text-[#3B82F6]">
           {icsFeedback}
         </div>
       )}
@@ -268,7 +268,7 @@ export default function AssignmentsPage() {
         <select
           value={filterCourse}
           onChange={(e) => setFilterCourse(e.target.value)}
-          className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-xs outline-none focus:border-indigo-500"
+          className="px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           aria-label="تصفية حسب المادة"
         >
           <option value="all">جميع المواد الدراسية</option>
@@ -282,7 +282,7 @@ export default function AssignmentsPage() {
         <select
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value)}
-          className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-xs outline-none focus:border-indigo-500"
+          className="px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           aria-label="تصفية حسب الحالة"
         >
           <option value="all">جميع الحالات</option>
@@ -295,7 +295,7 @@ export default function AssignmentsPage() {
         <select
           value={filterPriority}
           onChange={(e) => setFilterPriority(e.target.value)}
-          className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-xs outline-none focus:border-indigo-500"
+          className="px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           aria-label="تصفية حسب الأولوية"
         >
           <option value="all">جميع الأولويات</option>
@@ -329,17 +329,17 @@ export default function AssignmentsPage() {
                     setDraggedId(null);
                   }
                 }}
-                className={`rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-[#121215] p-3.5 space-y-3 border-t-2 ${col.accent}`}
+                className={`rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3.5 space-y-3 border-t-2 ${col.accent}`}
               >
                 <div className="flex items-center justify-between px-1">
-                  <h2 className="text-sm font-bold">{col.title}</h2>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-semibold">
+                  <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{col.title}</h2>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] font-semibold">
                     {colItems.length}
                   </span>
                 </div>
 
                 {colItems.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-800 p-6 text-center text-xs text-zinc-500">
+                  <div className="rounded-xl border border-dashed border-[#E2E8F0] dark:border-[#1E293B] p-6 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
                     لا توجد مهام في هذا العمود
                   </div>
                 ) : (
@@ -353,10 +353,10 @@ export default function AssignmentsPage() {
                           key={item.id}
                           draggable
                           onDragStart={() => setDraggedId(item.id)}
-                          className={`rounded-xl border p-3.5 bg-white dark:bg-[#18181B] space-y-2.5 cursor-grab active:cursor-grabbing ${
+                          className={`rounded-xl border p-3.5 bg-white dark:bg-[#131C31] space-y-2.5 cursor-grab active:cursor-grabbing ${
                             isOverdue
                               ? "border-red-500/45"
-                              : "border-zinc-200 dark:border-zinc-800"
+                              : "border-[#E2E8F0] dark:border-[#1E293B]"
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -364,8 +364,8 @@ export default function AssignmentsPage() {
                               <span
                                 className="text-[10px] font-bold px-2 py-0.5 rounded-md"
                                 style={{
-                                  backgroundColor: `${course?.color ?? "#6366F1"}20`,
-                                  color: course?.color ?? "#818CF8",
+                                  backgroundColor: `${course?.color ?? "#1E40AF"}20`,
+                                  color: course?.color ?? "#3B82F6",
                                 }}
                               >
                                 {course?.code ?? "مادة"}
@@ -388,7 +388,7 @@ export default function AssignmentsPage() {
                               <button
                                 type="button"
                                 onClick={() => openEditModal(item)}
-                                className="p-1 rounded-md text-zinc-400 hover:text-indigo-400"
+                                className="p-1 rounded-md text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6]"
                                 aria-label="تعديل التكليف"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -396,7 +396,7 @@ export default function AssignmentsPage() {
                               <button
                                 type="button"
                                 onClick={() => void deleteAssignment(item.id)}
-                                className="p-1 rounded-md text-zinc-400 hover:text-red-500"
+                                className="p-1 rounded-md text-[#475569] dark:text-[#94A3B8] hover:text-red-500"
                                 aria-label="حذف التكليف"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -406,30 +406,30 @@ export default function AssignmentsPage() {
 
                           <div>
                             <h3
-                              className={`text-sm font-bold ${
+                              className={`text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] ${
                                 item.effectiveStatus === "completed"
-                                  ? "line-through text-zinc-500"
+                                  ? "line-through text-[#475569] dark:text-[#94A3B8]"
                                   : ""
                               }`}
                             >
                               {item.title}
                             </h3>
                             {item.description && (
-                              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 line-clamp-2">
+                              <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1 line-clamp-2">
                                 {item.description}
                               </p>
                             )}
                           </div>
 
-                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/80 text-[11px]">
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E2E8F0] dark:border-[#1E293B] text-[11px]">
                             <span
                               className={`flex items-center gap-1 ${
                                 isOverdue
                                   ? "text-red-500 font-semibold"
                                   : item.timing.isWithin48Hours &&
                                       item.effectiveStatus !== "completed"
-                                    ? "text-amber-500 font-semibold"
-                                    : "text-zinc-500"
+                                    ? "text-[#92400E] dark:text-[#F59E0B] font-semibold"
+                                    : "text-[#475569] dark:text-[#94A3B8]"
                               }`}
                             >
                               <Calendar className="w-3 h-3" />
@@ -449,7 +449,7 @@ export default function AssignmentsPage() {
                                   status: e.target.value as AssignmentStatus,
                                 })
                               }
-                              className="px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-[11px] outline-none"
+                              className="px-2 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-[11px] outline-none"
                               aria-label="تغيير الحالة"
                             >
                               <option value="pending">قيد الانتظار</option>
@@ -467,13 +467,13 @@ export default function AssignmentsPage() {
           })}
         </div>
       ) : (
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden">
+        <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] overflow-hidden">
           {enrichedAssignments.length === 0 ? (
-            <div className="p-10 text-center text-xs text-zinc-500">
+            <div className="p-10 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
               لا توجد تكاليف مطابقة للفلاتر المحددة.
             </div>
           ) : (
-            <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
+            <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E293B]">
               {enrichedAssignments.map((item) => {
                 const course = courseMap.get(item.course_id);
                 const isOverdue = item.effectiveStatus === "overdue";
@@ -482,7 +482,7 @@ export default function AssignmentsPage() {
                 return (
                   <div
                     key={item.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition-colors"
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120] transition-colors"
                   >
                     <div className="flex items-start gap-3 min-w-0">
                       <button
@@ -495,7 +495,7 @@ export default function AssignmentsPage() {
                         className={`mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
                           isCompleted
                             ? "bg-emerald-500 border-emerald-500 text-white"
-                            : "border-zinc-400 dark:border-zinc-600 hover:border-indigo-500"
+                            : "border-[#E2E8F0] dark:border-[#1E293B] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
                         }`}
                         aria-label="تبديل الإكمال"
                       >
@@ -507,13 +507,13 @@ export default function AssignmentsPage() {
                           <span
                             className="text-[10px] font-bold px-2 py-0.5 rounded-md"
                             style={{
-                              backgroundColor: `${course?.color ?? "#6366F1"}20`,
-                              color: course?.color ?? "#818CF8",
+                              backgroundColor: `${course?.color ?? "#1E40AF"}20`,
+                              color: course?.color ?? "#3B82F6",
                             }}
                           >
                             {course?.code ?? "مادة"}
                           </span>
-                          <span className="text-sm font-bold">{item.title}</span>
+                          <span className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{item.title}</span>
                           <span
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${priorityBadgeClass(
                               item.priority
@@ -525,13 +525,13 @@ export default function AssignmentsPage() {
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
                               isOverdue
                                 ? "bg-red-500 text-white"
-                                : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
+                                : "bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
                             }`}
                           >
                             {STATUS_LABELS[item.effectiveStatus]}
                           </span>
                         </div>
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                        <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                           موعد التسليم: {formatDateAr(item.due_date)} •{" "}
                           {isCompleted ? "تم التسليم" : item.timing.text}
                         </p>
@@ -550,7 +550,7 @@ export default function AssignmentsPage() {
                             status: e.target.value as AssignmentStatus,
                           })
                         }
-                        className="px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+                        className="px-2.5 py-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none"
                       >
                         <option value="pending">قيد الانتظار</option>
                         <option value="in_progress">جاري العمل</option>
@@ -559,14 +559,14 @@ export default function AssignmentsPage() {
                       <button
                         type="button"
                         onClick={() => openEditModal(item)}
-                        className="p-2 rounded-xl text-zinc-400 hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        className="p-2 rounded-xl text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
                       >
                         <Edit3 className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => void deleteAssignment(item.id)}
-                        className="p-2 rounded-xl text-zinc-400 hover:text-red-500 hover:bg-red-500/10"
+                        className="p-2 rounded-xl text-[#475569] dark:text-[#94A3B8] hover:text-red-500 hover:bg-red-500/10"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -582,21 +582,21 @@ export default function AssignmentsPage() {
       {/* نافذة إضافة / تعديل تكليف */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-6 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                 {editing ? "تعديل التكليف" : "إضافة تكليف جديد"}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -604,12 +604,12 @@ export default function AssignmentsPage() {
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold mb-1.5">المادة</label>
+                <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">المادة</label>
                 <select
                   required
                   value={courseId}
                   onChange={(e) => setCourseId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 >
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -620,7 +620,7 @@ export default function AssignmentsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                   عنوان التكليف
                 </label>
                 <input
@@ -629,12 +629,12 @@ export default function AssignmentsPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="مثال: تسليم المشروع النصفي"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                   وصف وملاحظات
                 </label>
                 <textarea
@@ -642,12 +642,12 @@ export default function AssignmentsPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="تفاصيل التسليم أو المتطلبات..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                   موعد التسليم النهائي
                 </label>
                 <input
@@ -656,13 +656,13 @@ export default function AssignmentsPage() {
                   dir="ltr"
                   value={dueDateInput}
                   onChange={(e) => setDueDateInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     الأولوية
                   </label>
                   <select
@@ -670,7 +670,7 @@ export default function AssignmentsPage() {
                     onChange={(e) =>
                       setPriority(e.target.value as AssignmentPriority)
                     }
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none"
                   >
                     <option value="urgent">عاجل</option>
                     <option value="medium">متوسط</option>
@@ -679,7 +679,7 @@ export default function AssignmentsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     الحالة
                   </label>
                   <select
@@ -687,7 +687,7 @@ export default function AssignmentsPage() {
                     onChange={(e) =>
                       setStatus(e.target.value as AssignmentStatus)
                     }
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none"
                   >
                     <option value="pending">قيد الانتظار</option>
                     <option value="in_progress">جاري العمل</option>
@@ -700,13 +700,13 @@ export default function AssignmentsPage() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-semibold"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+                  className="px-4 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold"
                 >
                   حفظ التكليف
                 </button>

@@ -10,9 +10,9 @@ import {
   CloudOff,
   Layers,
   Loader2,
+  Plus,
   RotateCcw,
   Shuffle,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
@@ -300,11 +300,11 @@ export default function FlashcardsPage() {
       {/* الترويسة */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <Layers className="w-6 h-6 text-fuchsia-500" />
+          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2 text-[#0F172A] dark:text-[#F8FAFC]">
+            <Layers className="w-6 h-6 text-[#1E40AF] dark:text-[#3B82F6]" />
             <span>بطاقات المراجعة السريعة (AI Flashcards)</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] mt-0.5">
             ولّد بطاقات مراجعة ذكية من محاضراتك أو ملخصات الدفعة وراجعها لاحقاً بدون إنترنت تماماً.
           </p>
         </div>
@@ -316,7 +316,7 @@ export default function FlashcardsPage() {
       </div>
 
       {isOfflineActive && (
-        <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-600 dark:text-amber-300 flex items-center gap-2">
+        <div className="rounded-2xl border border-[#D97706]/30 dark:border-[#F59E0B]/30 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] px-4 py-2.5 text-xs font-semibold text-[#92400E] dark:text-[#F59E0B] flex items-center gap-2">
           <CloudOff className="w-4 h-4 shrink-0" />
           <span>
             أنت في وضع الأوفلاين: يمكنك تصفح ومراجعة جميع مجموعات البطاقات المحفوظة أدناه بحرية تامة!
@@ -338,11 +338,11 @@ export default function FlashcardsPage() {
         className="rounded-2xl border glass-card p-5 space-y-4"
       >
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h2 className="text-sm font-bold flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-indigo-500" />
+          <h2 className="text-sm font-bold flex items-center gap-2 text-[#0F172A] dark:text-[#F8FAFC]">
+            <Layers className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />
             <span>توليد مجموعة بطاقات جديدة من نص المحاضرة أو الملخص</span>
           </h2>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
             تُحفظ تلقائياً في جهازك للمراجعة أوفلاين
           </span>
         </div>
@@ -353,13 +353,13 @@ export default function FlashcardsPage() {
             value={titleInput}
             onChange={(e) => setTitleInput(e.target.value)}
             placeholder="عنوان المجموعة (مثال: الفصل الثالث - الشبكات)"
-            className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-xs outline-none focus:border-indigo-500"
+            className="px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           />
 
           <select
             value={courseInput}
             onChange={(e) => setCourseInput(e.target.value)}
-            className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-xs outline-none focus:border-indigo-500"
+            className="px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           >
             <option value="">اختر المادة (أو اتركها عامة)</option>
             {courseOptions.map((opt) => (
@@ -372,7 +372,7 @@ export default function FlashcardsPage() {
           <select
             value={cardCount}
             onChange={(e) => setCardCount(Number(e.target.value))}
-            className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-xs outline-none focus:border-indigo-500"
+            className="px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           >
             {[5, 6, 7, 8, 9, 10].map((num) => (
               <option key={num} value={num}>
@@ -387,7 +387,7 @@ export default function FlashcardsPage() {
           value={textInput}
           onChange={(e) => setTextInput(e.target.value)}
           placeholder="الصق هنا نص المحاضرة أو الملخص ليقوم Gemini باستخراج أهم الأسئلة والإجابات كبطاقات مراجعة..."
-          className="w-full p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-xs sm:text-sm outline-none focus:border-indigo-500 resize-y"
+          className="w-full p-3.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs sm:text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] resize-y"
         />
 
         {errorMsg && (
@@ -401,12 +401,12 @@ export default function FlashcardsPage() {
           <button
             type="submit"
             disabled={generating || isOfflineActive}
-            className="px-5 py-2.5 rounded-xl gradient-accent-bg hover:opacity-95 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-2 transition-opacity shadow-md shadow-indigo-600/20"
+            className="px-5 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-2 transition-colors"
           >
             {generating ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <Sparkles className="w-4 h-4" />
+              <Plus className="w-4 h-4" />
             )}
             <span>
               {generating ? "جارٍ توليد البطاقات..." : "توليد بطاقات مراجعة"}
@@ -420,14 +420,14 @@ export default function FlashcardsPage() {
         {/* قائمة المجموعات المرتبة حسب المادة */}
         <div className="lg:col-span-1 rounded-2xl border glass-card p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold">المجموعات المحفوظة ({decks.length})</h2>
+            <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">المجموعات المحفوظة ({decks.length})</h2>
           </div>
 
           {deckCourseGroups.length > 0 && (
             <select
               value={selectedCourseFilter}
               onChange={(e) => setSelectedCourseFilter(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900 text-xs outline-none"
+              className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none"
             >
               <option value="all">جميع المواد ({decks.length})</option>
               {deckCourseGroups.map((cg) => (
@@ -439,7 +439,7 @@ export default function FlashcardsPage() {
           )}
 
           {filteredDecks.length === 0 ? (
-            <p className="text-xs text-slate-500 text-center py-6">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] text-center py-6">
               لا توجد مجموعات بطاقات محفوظة بعد. ولّد أول مجموعة بالأعلى!
             </p>
           ) : (
@@ -459,14 +459,14 @@ export default function FlashcardsPage() {
                       setIsFlipped(false);
                       setReviewOnlyMode(false);
                     }}
-                    className={`p-3 rounded-xl border cursor-pointer transition-all space-y-1.5 ${
+                    className={`p-3 rounded-xl border cursor-pointer transition-colors space-y-1.5 ${
                       active
-                        ? "border-indigo-500/50 bg-indigo-500/12 shadow-sm"
-                        : "border-slate-200/80 dark:border-slate-800 hover:border-indigo-500/35"
+                        ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)]"
+                        : "border-[#E2E8F0] dark:border-[#1E293B] hover:border-[#1E40AF]/40 dark:hover:border-[#3B82F6]/40"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500 truncate max-w-[190px]">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] truncate max-w-[190px]">
                         <BookOpen className="w-2.5 h-2.5 shrink-0" />
                         <span className="truncate">{deck.course_name}</span>
                       </span>
@@ -476,17 +476,17 @@ export default function FlashcardsPage() {
                           e.stopPropagation();
                           handleDeleteDeck(deck.id);
                         }}
-                        className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10"
+                        className="p-1 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-rose-500 hover:bg-rose-500/10"
                         aria-label="حذف المجموعة"
                         title="حذف المجموعة"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <p className="text-xs font-bold truncate">{deck.title}</p>
-                    <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                    <p className="text-xs font-bold truncate text-[#0F172A] dark:text-[#F8FAFC]">{deck.title}</p>
+                    <div className="flex items-center justify-between text-[10px] text-[#475569] dark:text-[#94A3B8]">
                       <span>{deck.cards.length} بطاقة</span>
-                      <span className="font-bold text-emerald-500">
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">
                         {pct}% مكتمل
                       </span>
                     </div>
@@ -511,10 +511,10 @@ export default function FlashcardsPage() {
             <>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <span className="text-[11px] font-bold text-indigo-500">
+                  <span className="text-[11px] font-bold text-[#1E40AF] dark:text-[#3B82F6]">
                     {activeDeck.course_name}
                   </span>
-                  <h3 className="text-base font-bold truncate">{activeDeck.title}</h3>
+                  <h3 className="text-base font-bold truncate text-[#0F172A] dark:text-[#F8FAFC]">{activeDeck.title}</h3>
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -528,8 +528,8 @@ export default function FlashcardsPage() {
                       }}
                       className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-colors ${
                         reviewOnlyMode
-                          ? "border-amber-500/50 bg-amber-500/15 text-amber-500"
-                          : "border-slate-200 dark:border-slate-800 text-slate-500"
+                          ? "border-[#D97706]/40 dark:border-[#F59E0B]/40 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] text-[#92400E] dark:text-[#F59E0B]"
+                          : "border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
                       }`}
                     >
                       للمراجعة فقط ({activeDeck.review_ids.length})
@@ -538,7 +538,7 @@ export default function FlashcardsPage() {
                   <button
                     type="button"
                     onClick={handleShuffleDeck}
-                    className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-indigo-500 hover:border-indigo-500/40"
+                    className="p-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
                     title="خلط البطاقات"
                     aria-label="خلط البطاقات"
                   >
@@ -547,7 +547,7 @@ export default function FlashcardsPage() {
                   <button
                     type="button"
                     onClick={handleResetProgress}
-                    className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-indigo-500 hover:border-indigo-500/40"
+                    className="p-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
                     title="إعادة ضبط التقدم"
                     aria-label="إعادة ضبط التقدم"
                   >
@@ -566,9 +566,9 @@ export default function FlashcardsPage() {
                     تم إتقان {knownCount} / {totalCount} ({progressPct}%)
                   </span>
                 </div>
-                <div className="h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div className="h-2.5 rounded-full bg-[#E2E8F0] dark:bg-[#1E293B] overflow-hidden">
                   <div
-                    className="h-full gradient-accent-bg transition-all duration-300 rounded-full"
+                    className="h-full bg-[#1E40AF] dark:bg-[#3B82F6] transition-all duration-300 rounded-full"
                     style={{ width: `${progressPct}%` }}
                   />
                 </div>
@@ -594,28 +594,28 @@ export default function FlashcardsPage() {
                   }`}
                 >
                   {/* الوجه الأمامي: السؤال */}
-                  <div className="absolute inset-0 backface-hidden rounded-3xl border border-indigo-500/30 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/70 dark:from-[#141728] dark:via-[#171930] dark:to-[#111423] p-6 sm:p-8 flex flex-col justify-between shadow-lg">
+                  <div className="absolute inset-0 backface-hidden rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-6 sm:p-8 flex flex-col justify-between">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]">
                         السؤال
                       </span>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                         اضغط لعرض الإجابة
                       </span>
                     </div>
 
-                    <p className="text-base sm:text-xl font-bold text-center leading-relaxed px-2">
+                    <p className="text-base sm:text-xl font-bold text-center leading-relaxed px-2 text-[#0F172A] dark:text-[#F8FAFC]">
                       {currentCard.question}
                     </p>
 
-                    <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400">
+                    <div className="flex items-center justify-center gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
                       {activeDeck.known_ids.includes(currentCard.id) && (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">
                           عرفتها ✓
                         </span>
                       )}
                       {activeDeck.review_ids.includes(currentCard.id) && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] text-[#92400E] dark:text-[#F59E0B] font-bold">
                           للمراجعة لاحقاً ↻
                         </span>
                       )}
@@ -623,21 +623,21 @@ export default function FlashcardsPage() {
                   </div>
 
                   {/* الوجه الخلفي: الإجابة */}
-                  <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl border border-emerald-500/35 bg-gradient-to-br from-emerald-50/80 via-white to-cyan-50/70 dark:from-[#0f2020] dark:via-[#121a24] dark:to-[#111827] p-6 sm:p-8 flex flex-col justify-between shadow-lg">
+                  <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-2xl border border-emerald-500/40 bg-[#F5F7FA] dark:bg-[#0B1120] p-6 sm:p-8 flex flex-col justify-between">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
                         الإجابة
                       </span>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                         اضغط للعودة للسؤال
                       </span>
                     </div>
 
-                    <p className="text-sm sm:text-lg font-semibold text-center leading-relaxed px-2 text-slate-800 dark:text-slate-100">
+                    <p className="text-sm sm:text-lg font-semibold text-center leading-relaxed px-2 text-[#0F172A] dark:text-[#F8FAFC]">
                       {currentCard.answer}
                     </p>
 
-                    <div className="text-center text-[11px] text-slate-400">
+                    <div className="text-center text-[11px] text-[#475569] dark:text-[#94A3B8]">
                       اختر تقييمك بالأسفل للانتقال للبطاقة التالية
                     </div>
                   </div>
@@ -657,7 +657,7 @@ export default function FlashcardsPage() {
                   <button
                     type="button"
                     onClick={() => handleMarkCard("review")}
-                    className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl border border-[#D97706]/35 dark:border-[#F59E0B]/35 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] hover:opacity-90 text-[#92400E] dark:text-[#F59E0B] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-opacity"
                   >
                     <span>راجعها لاحقاً ↻</span>
                   </button>
@@ -674,7 +674,7 @@ export default function FlashcardsPage() {
                           : 0
                       );
                     }}
-                    className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold inline-flex items-center gap-1 hover:border-indigo-500/40"
+                    className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-xs font-bold inline-flex items-center gap-1 hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
                   >
                     <ChevronRight className="w-4 h-4" />
                     <span>السابق</span>
@@ -687,7 +687,7 @@ export default function FlashcardsPage() {
                         visibleCards.length > 0 ? (idx + 1) % visibleCards.length : 0
                       );
                     }}
-                    className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold inline-flex items-center gap-1 hover:border-indigo-500/40"
+                    className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-xs font-bold inline-flex items-center gap-1 hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
                   >
                     <span>التالي</span>
                     <ChevronLeft className="w-4 h-4" />

@@ -2,16 +2,16 @@
 
 import React, { useState } from "react";
 import {
+  AlertCircle,
+  Bot,
   CheckCircle2,
   ExternalLink,
   Eye,
   EyeOff,
   KeyRound,
   Loader2,
-  Sparkles,
   Wifi,
   X,
-  AlertCircle,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { resolveApiEndpoint } from "@/lib/capacitor-native";
@@ -125,17 +125,17 @@ export function GeminiConnectCard({
   };
 
   const content = (
-    <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xl space-y-5">
+    <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 border border-indigo-500/30">
-            <Sparkles className="w-5 h-5" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] border border-[#BFDBFE] dark:border-[#3B82F6]/30">
+            <Bot className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+            <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
               الربط مع Gemini
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               اختر الربط المباشر عبر API داخل التطبيق أو الفتح الفوري في تطبيق Gemini مجاناً
             </p>
           </div>
@@ -145,7 +145,7 @@ export function GeminiConnectCard({
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-200"
+            className="rounded-lg p-1.5 text-[#475569] dark:text-[#94A3B8] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -153,24 +153,24 @@ export function GeminiConnectCard({
       </div>
 
       {/* الخيار 1: الربط المباشر عبر Gemini API */}
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 p-4 space-y-3.5">
+      <div className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-4 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-zinc-900 dark:text-zinc-100">
-            <KeyRound className="w-4 h-4 text-indigo-400" />
+          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+            <KeyRound className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />
             الخيار الأول: الربط المباشر عبر Gemini API Key
           </span>
           <a
             href={GOOGLE_AI_STUDIO_KEY_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] px-2.5 py-1 text-xs font-semibold text-[#1E40AF] dark:text-[#3B82F6] hover:opacity-90"
           >
             <span>الحصول على مفتاح من Google AI Studio</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>
 
-        <ol className="list-decimal list-inside space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+        <ol className="list-decimal list-inside space-y-1 text-xs text-[#475569] dark:text-[#94A3B8]">
           <li>افتح Google AI Studio وسجّل الدخول بحساب Google الخاص بك.</li>
           <li>اضغط على «Create API Key» وانسخ المفتاح.</li>
           <li>الصق المفتاح هنا واضغط «اختبار الاتصال» ثم «حفظ».</li>
@@ -178,7 +178,7 @@ export function GeminiConnectCard({
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
+            <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] mb-1.5">
               مفتاح Gemini API
             </label>
             <div className="relative">
@@ -188,13 +188,13 @@ export function GeminiConnectCard({
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
                 placeholder="AIzaSy..."
-                className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] pl-9 pr-3 py-2 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
               />
               <button
                 type="button"
                 onClick={() => setShowKey((s) => !s)}
                 aria-label={showKey ? "إخفاء المفتاح" : "إظهار المفتاح"}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
               >
                 {showKey ? (
                   <EyeOff className="w-4 h-4" />
@@ -206,13 +206,13 @@ export function GeminiConnectCard({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
+            <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] mb-1.5">
               نموذج Gemini المفضّل
             </label>
             <select
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
             >
               {GEMINI_CONNECT_MODELS.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -242,7 +242,7 @@ export function GeminiConnectCard({
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-colors disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition-colors disabled:opacity-60"
           >
             {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             حفظ الإعدادات
@@ -268,19 +268,19 @@ export function GeminiConnectCard({
       </div>
 
       {/* الخيار 2: الفتح في تطبيق وموقع Gemini الرسمي */}
-      <div className="rounded-xl border border-violet-500/25 bg-violet-500/5 p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-xl border border-[#BFDBFE] dark:border-[#3B82F6]/30 bg-[#EFF6FF]/60 dark:bg-[rgba(59,130,246,0.08)] p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <div className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+          <div className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
             الخيار الثاني: فتح في تطبيق Gemini (مجاناً بدون مفتاح)
           </div>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             ينسخ السؤال أو الملاحظة تلقائياً بتنسيق منسّق ويفتح لك صفحة Gemini الرسمية لتكمل المحادثة بحسابك.
           </p>
         </div>
         <button
           type="button"
           onClick={handleOpenGeminiWeb}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 px-4 py-2 text-xs font-semibold text-white transition-colors shrink-0"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition-colors shrink-0"
         >
           <ExternalLink className="w-3.5 h-3.5" />
           فتح في تطبيق Gemini
@@ -300,7 +300,7 @@ export function GeminiConnectCard({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget && onClose) onClose();
       }}

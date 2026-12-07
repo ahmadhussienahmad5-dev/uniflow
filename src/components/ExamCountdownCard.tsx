@@ -120,15 +120,15 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
     : null;
 
   return (
-    <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4">
+    <section className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] flex items-center justify-center">
             <Timer className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-sm font-bold">الاختبار القادم (عدّاد تنازلي حي)</h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               أقرب اختبار لمجموعة {studentGroup} • يتحدث كل ثانية
             </p>
           </div>
@@ -138,9 +138,9 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
           <button
             type="button"
             onClick={() => setListExpanded((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:border-indigo-500/40"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] px-3 py-1.5 text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
           >
-            <ListFilter className="w-3.5 h-3.5 text-indigo-400" />
+            <ListFilter className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
             <span>
               {listExpanded
                 ? "إخفاء جميع الاختبارات"
@@ -165,7 +165,7 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
                   {nextCourse.code} — {nextCourse.name}
                 </span>
               )}
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/80 dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]">
                 {EXAM_TYPE_LABELS[nextExam.exam_type]}
               </span>
             </div>
@@ -180,12 +180,12 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
-              <h3 className="text-base font-extrabold text-zinc-900 dark:text-zinc-100">
+              <h3 className="text-base font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
                 {nextExam.title}
               </h3>
-              <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-600 dark:text-zinc-400">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-[#475569] dark:text-[#94A3B8]">
                 <span className="inline-flex items-center gap-1">
-                  <CalendarCheck2 className="w-3.5 h-3.5 text-indigo-400" />
+                  <CalendarCheck2 className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
                   {new Date(nextExam.exam_date).toLocaleString("ar-SA", {
                     dateStyle: "medium",
                     timeStyle: "short",
@@ -193,13 +193,13 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
                 </span>
                 {nextExam.location && (
                   <span className="inline-flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-emerald-400" />
+                    <MapPin className="w-3.5 h-3.5 text-emerald-500" />
                     {nextExam.location}
                   </span>
                 )}
               </div>
               {nextExam.notes && (
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                   {nextExam.notes}
                 </p>
               )}
@@ -218,12 +218,12 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
               ].map((cell) => (
                 <div
                   key={cell.label}
-                  className="rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-white/90 dark:bg-zinc-950/80 px-2.5 py-2 min-w-[54px]"
+                  className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0B1120] px-2.5 py-2 min-w-[54px]"
                 >
                   <div className={`text-lg font-black tabular-nums ${urgency.digit}`}>
                     {String(cell.val).padStart(2, "0")}
                   </div>
-                  <div className="text-[10px] font-semibold text-zinc-500">
+                  <div className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
                     {cell.label}
                   </div>
                 </div>
@@ -232,17 +232,17 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-800 p-5 text-center text-xs text-zinc-500">
+        <div className="rounded-xl border border-dashed border-[#E2E8F0] dark:border-[#1E293B] p-5 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
           لا توجد اختبارات قادمة مسجلة لمجموعة {studentGroup} حالياً.
         </div>
       )}
 
       {/* قائمة جميع الاختبارات القادمة مع التصفية */}
       {listExpanded && (
-        <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-3">
+        <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#1E293B] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold">
-              <Filter className="w-3.5 h-3.5 text-indigo-400" />
+              <Filter className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
               <span>قائمة الاختبارات القادمة</span>
             </div>
 
@@ -251,7 +251,7 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
                 value={filterGroup}
                 onChange={(e) => setFilterGroup(e.target.value as ScheduleGroup)}
                 aria-label="تصفية الاختبارات حسب المجموعة"
-                className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-2.5 py-1.5 text-xs outline-none"
+                className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] px-2.5 py-1.5 text-xs outline-none"
               >
                 <option value="all">جميع المجموعات</option>
                 <option value="A">مجموعة A</option>
@@ -262,7 +262,7 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
                 value={filterCourseId}
                 onChange={(e) => setFilterCourseId(e.target.value)}
                 aria-label="تصفية الاختبارات حسب المادة"
-                className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-2.5 py-1.5 text-xs outline-none"
+                className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] px-2.5 py-1.5 text-xs outline-none"
               >
                 <option value="all">جميع المواد</option>
                 {courses.map((c) => (
@@ -275,7 +275,7 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
           </div>
 
           {filteredUpcomingExams.length === 0 ? (
-            <p className="text-xs text-zinc-500 text-center py-4">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] text-center py-4">
               لا توجد اختبارات مطابقة للتصفية الحالية.
             </p>
           ) : (
@@ -287,7 +287,7 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
                 return (
                   <div
                     key={ex.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-3 py-2.5"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] px-3 py-2.5"
                   >
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2 flex-wrap">

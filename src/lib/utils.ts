@@ -26,14 +26,14 @@ export const ARABIC_DAYS: { value: number; label: string; short: string }[] = [
 ];
 
 export const COURSE_COLORS = [
-  "#6366F1", // Indigo
-  "#8B5CF6", // Violet
-  "#EC4899", // Pink
-  "#EF4444", // Red
-  "#F59E0B", // Amber
+  "#1E40AF", // Royal Blue
+  "#3B82F6", // Cobalt Blue
+  "#0284C7", // Ocean Blue
+  "#0D9488", // Teal
   "#10B981", // Emerald
-  "#06B6D4", // Cyan
-  "#3B82F6", // Blue
+  "#D97706", // Amber
+  "#DC2626", // Red
+  "#475569", // Slate
 ];
 
 export const STATUS_LABELS: Record<AssignmentStatus, string> = {

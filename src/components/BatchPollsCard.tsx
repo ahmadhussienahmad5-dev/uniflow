@@ -255,21 +255,21 @@ export function BatchPollsCard() {
   return (
     <section
       aria-label="تصويتات الدفعة النشطة"
-      className="rounded-2xl border border-indigo-500/25 glass-card p-4 sm:p-5 space-y-4"
+      className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-4 sm:p-5 space-y-4"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] flex items-center justify-center">
             <Vote className="w-4 h-4" />
           </div>
           <div>
             <h2 className="text-sm font-bold">تصويتات الدفعة النشطة</h2>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
               اختر رأيك وسيظهر التوزيع والنسب المئوية فوراً
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 px-2.5 py-0.5 text-[11px] font-bold text-indigo-500">
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] dark:bg-[rgba(59,130,246,0.14)] dark:border-[#3B82F6]/30 px-2.5 py-0.5 text-[11px] font-bold text-[#1E40AF] dark:text-[#3B82F6]">
           <BarChart3 className="w-3 h-3" />
           <span>{visiblePolls.length} تصويت نشط</span>
         </span>
@@ -291,13 +291,13 @@ export function BatchPollsCard() {
           return (
             <div
               key={poll.id}
-              className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/60 p-4 space-y-3"
+              className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-4 space-y-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <h3 className="text-sm font-bold leading-snug">
                   {poll.question}
                 </h3>
-                <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]">
                   {poll.target_group === "all"
                     ? "جميع الدفعة"
                     : `مجموعة ${poll.target_group}`}
@@ -321,17 +321,17 @@ export function BatchPollsCard() {
                       type="button"
                       disabled={isVotingThis || isOfflineActive}
                       onClick={() => void handleVote(poll.id, opt.id)}
-                      className={`relative w-full overflow-hidden rounded-xl border text-start transition-all ${
+                      className={`relative w-full overflow-hidden rounded-xl border text-start transition-colors ${
                         isMyChoice
-                          ? "border-indigo-500/60 bg-indigo-500/10 ring-1 ring-indigo-500/30"
-                          : "border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 hover:border-indigo-500/40"
+                          ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)]"
+                          : "border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] hover:border-[#1E40AF]/40 dark:hover:border-[#3B82F6]/40"
                       }`}
                     >
                       <div
                         className={`absolute inset-y-0 start-0 transition-all duration-500 ${
                           isMyChoice
-                            ? "bg-indigo-500/20 dark:bg-indigo-500/25"
-                            : "bg-slate-200/60 dark:bg-slate-800/70"
+                            ? "bg-[#1E40AF]/12 dark:bg-[#3B82F6]/20"
+                            : "bg-[#E2E8F0]/60 dark:bg-[#1E293B]/70"
                         }`}
                         style={{ width: `${percent}%` }}
                         aria-hidden="true"
@@ -339,24 +339,24 @@ export function BatchPollsCard() {
                       <div className="relative z-10 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
                         <span className="flex items-center gap-2 font-semibold min-w-0">
                           {isVotingThis && isMyChoice ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-500 shrink-0" />
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1E40AF] dark:text-[#3B82F6] shrink-0" />
                           ) : isMyChoice ? (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6] shrink-0" />
                           ) : (
-                            <span className="w-3.5 h-3.5 rounded-full border border-slate-400/70 shrink-0" />
+                            <span className="w-3.5 h-3.5 rounded-full border border-[#94A3B8] shrink-0" />
                           )}
                           <span className="truncate">{opt.label}</span>
                         </span>
 
                         <span className="shrink-0 flex items-center gap-2 font-mono text-[11px]">
-                          <span className="text-slate-500 dark:text-slate-400">
+                          <span className="text-[#475569] dark:text-[#94A3B8]">
                             {optionCount} صوت
                           </span>
                           <span
                             className={`font-bold min-w-[34px] text-end ${
                               isMyChoice
-                                ? "text-indigo-600 dark:text-indigo-300"
-                                : "text-slate-700 dark:text-slate-200"
+                                ? "text-[#1E40AF] dark:text-[#3B82F6]"
+                                : "text-[#0F172A] dark:text-[#F8FAFC]"
                             }`}
                           >
                             {percent}%
@@ -368,13 +368,13 @@ export function BatchPollsCard() {
                 })}
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+              <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-[#94A3B8] pt-1">
                 <span className="inline-flex items-center gap-1">
                   <Users className="w-3.5 h-3.5" />
                   <span>إجمالي الأصوات: {totalVotes}</span>
                 </span>
                 {myVote && (
-                  <span className="text-indigo-500 font-semibold">
+                  <span className="text-[#1E40AF] dark:text-[#3B82F6] font-semibold">
                     تم تسجيل صوتك (يمكنك التغيير قبل الإغلاق)
                   </span>
                 )}

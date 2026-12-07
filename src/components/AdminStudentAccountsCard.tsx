@@ -169,8 +169,8 @@ export function AdminStudentAccountsCard({
   };
 
   return (
-    <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden">
-      <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <section className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] overflow-hidden">
+      <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#1E293B] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
             <UserMinus className="w-4 h-4" />
@@ -178,11 +178,11 @@ export function AdminStudentAccountsCard({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-bold">إدارة حسابات الطلاب</h2>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]">
                 {studentAccounts.length} طالب
               </span>
             </div>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
               البحث عن الطلاب المسجلين وحذف الحسابات الوهمية أو غير المصرح لها نهائياً.
             </p>
           </div>
@@ -192,7 +192,7 @@ export function AdminStudentAccountsCard({
           type="button"
           onClick={() => void fetchStudents()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs font-semibold hover:border-indigo-500/40 transition-colors self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs font-semibold hover:border-[#1E40AF] dark:hover:border-[#3B82F6] transition-colors self-start sm:self-auto"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
           <span>تحديث القائمة</span>
@@ -200,15 +200,15 @@ export function AdminStudentAccountsCard({
       </div>
 
       {/* مربع البحث */}
-      <div className="p-4 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+      <div className="p-4 border-b border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120]">
         <div className="relative">
-          <Search className="w-4 h-4 text-zinc-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="ابحث بالاسم أو البريد الإلكتروني..."
-            className="w-full ps-10 pe-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs sm:text-sm outline-none focus:border-indigo-500 transition-colors"
+            className="w-full ps-10 pe-3.5 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs sm:text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] transition-colors"
           />
         </div>
       </div>
@@ -285,7 +285,7 @@ export function AdminStudentAccountsCard({
       {/* نافذة تأكيد الحذف النهائي */}
       {confirmTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
           role="dialog"
           aria-modal="true"
           aria-label="تأكيد حذف حساب الطالب"
@@ -294,7 +294,7 @@ export function AdminStudentAccountsCard({
           }}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-rose-500/35 bg-white dark:bg-[#18181B] p-5 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl border border-rose-500/35 bg-white dark:bg-[#131C31] p-5 shadow-lg space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">

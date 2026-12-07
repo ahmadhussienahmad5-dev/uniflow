@@ -105,20 +105,20 @@ export function buildPrintableCourseNotesHtml(params: {
       margin: 0;
       padding: 24px;
       font-family: "IBM Plex Sans Arabic", "Cairo", Tahoma, Arial, sans-serif;
-      background: #f8fafc;
-      color: #0f172a;
+      background: #F5F7FA;
+      color: #0F172A;
       line-height: 1.8;
     }
     .sheet {
       max-width: 820px;
       margin: 0 auto;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
       border-radius: 16px;
       padding: 28px;
     }
     .header {
-      border-bottom: 2px solid #4f46e5;
+      border-bottom: 2px solid #1E40AF;
       padding-bottom: 16px;
       margin-bottom: 24px;
       display: flex;
@@ -127,12 +127,12 @@ export function buildPrintableCourseNotesHtml(params: {
       gap: 16px;
       flex-wrap: wrap;
     }
-    .brand { font-size: 12px; font-weight: 700; color: #4f46e5; }
+    .brand { font-size: 12px; font-weight: 700; color: #1E40AF; }
     .course-title { margin: 4px 0; font-size: 22px; font-weight: 800; }
     .course-sub { font-size: 13px; color: #475569; margin: 0; }
     .export-meta { text-align: left; font-size: 12px; color: #475569; }
     .note-card {
-      border: 1px solid #e2e8f0;
+      border: 1px solid #E2E8F0;
       border-radius: 12px;
       padding: 18px;
       margin-bottom: 18px;
@@ -142,25 +142,25 @@ export function buildPrintableCourseNotesHtml(params: {
       display: flex;
       justify-content: space-between;
       font-size: 11px;
-      color: #64748b;
+      color: #475569;
       margin-bottom: 6px;
     }
     .note-index {
       font-weight: 700;
-      color: #4f46e5;
+      color: #1E40AF;
     }
     .note-title {
       margin: 0 0 10px 0;
       font-size: 17px;
       font-weight: 700;
-      color: #0f172a;
+      color: #0F172A;
     }
-    .note-body { font-size: 14px; color: #1e293b; }
-    .note-body h1, .note-body h2, .note-body h3 { margin: 12px 0 6px; color: #0f172a; }
+    .note-body { font-size: 14px; color: #1E293B; }
+    .note-body h1, .note-body h2, .note-body h3 { margin: 12px 0 6px; color: #0F172A; }
     .note-body ul { padding-inline-start: 20px; }
     .code-block {
-      background: #0f172a;
-      color: #e2e8f0;
+      background: #0B1120;
+      color: #F8FAFC;
       padding: 12px;
       border-radius: 8px;
       overflow-x: auto;
@@ -168,8 +168,8 @@ export function buildPrintableCourseNotesHtml(params: {
       font-size: 12px;
     }
     .inline-code {
-      background: #eef2ff;
-      color: #4338ca;
+      background: #EFF6FF;
+      color: #1E40AF;
       padding: 2px 5px;
       border-radius: 4px;
       font-size: 12px;

@@ -148,14 +148,14 @@ export function StudentFeedbackCard() {
   };
 
   return (
-    <div className="md:col-span-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4">
+    <div className="md:col-span-2 rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4">
       <div className="flex items-center gap-2.5">
         <div className="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center">
           <MessageSquarePlus className="w-5 h-5" />
         </div>
         <div>
           <h2 className="text-sm font-bold">الإبلاغ عن مشكلة أو اقتراح ميزة</h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             واجهت خللاً في التطبيق أو لديك فكرة لتحسينه؟ أرسلها مباشرة لمسؤول الدفعة.
           </p>
         </div>
@@ -169,7 +169,7 @@ export function StudentFeedbackCard() {
             className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
               category === "bug"
                 ? "border-rose-500/50 bg-rose-500/15 text-rose-600 dark:text-rose-300"
-                : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300"
+                : "border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8]"
             }`}
           >
             <Bug className="w-4 h-4" />
@@ -181,8 +181,8 @@ export function StudentFeedbackCard() {
             onClick={() => setCategory("suggestion")}
             className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
               category === "suggestion"
-                ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-600 dark:text-indigo-300"
-                : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300"
+                ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
+                : "border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8]"
             }`}
           >
             <Lightbulb className="w-4 h-4" />
@@ -201,7 +201,7 @@ export function StudentFeedbackCard() {
                 ? "اشرح الخطأ الذي واجهته وأين ظهر..."
                 : "اكتب فكرتك أو الميزة التي تقترح إضافتها..."
             }
-            className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500 resize-none"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] resize-none"
           />
         </div>
 
@@ -222,7 +222,7 @@ export function StudentFeedbackCard() {
           <button
             type="submit"
             disabled={submitting || isOfflineActive}
-            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-2 transition-colors"
+            className="px-5 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-2 transition-colors"
           >
             {submitting ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -235,15 +235,15 @@ export function StudentFeedbackCard() {
       </form>
 
       {myFeedback.length > 0 && (
-        <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
-          <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
+        <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#1E293B] space-y-2">
+          <p className="text-xs font-bold text-[#475569] dark:text-[#94A3B8]">
             بلاغاتك واقتراحاتك السابقة
           </p>
           <div className="space-y-2">
             {myFeedback.slice(0, 4).map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-3 flex items-start justify-between gap-3 text-xs"
+                className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3 flex items-start justify-between gap-3 text-xs"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -251,18 +251,18 @@ export function StudentFeedbackCard() {
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                         item.category === "bug"
                           ? "bg-rose-500/15 text-rose-500"
-                          : "bg-indigo-500/15 text-indigo-500"
+                          : "bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
                       }`}
                     >
                       {item.category === "bug" ? "خطأ تقني" : "اقتراح ميزة"}
                     </span>
-                    <span className="text-[10px] text-zinc-500">
+                    <span className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
                       {new Intl.DateTimeFormat("ar-SA", {
                         dateStyle: "medium",
                       }).format(new Date(item.created_at))}
                     </span>
                   </div>
-                  <p className="text-zinc-700 dark:text-zinc-200 leading-relaxed">
+                  <p className="text-[#0F172A] dark:text-[#F8FAFC] leading-relaxed">
                     {item.message}
                   </p>
                 </div>
@@ -270,8 +270,8 @@ export function StudentFeedbackCard() {
                 <span
                   className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${
                     item.status === "resolved"
-                      ? "bg-emerald-500/15 text-emerald-500"
-                      : "bg-amber-500/15 text-amber-500"
+                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                      : "bg-[#FEF3C7] text-[#92400E] dark:bg-[rgba(245,158,11,0.15)] dark:text-[#F59E0B]"
                   }`}
                 >
                   {item.status === "resolved" ? "تم الحل" : "جديد"}

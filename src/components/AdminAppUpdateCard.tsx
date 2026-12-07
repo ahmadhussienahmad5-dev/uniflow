@@ -105,7 +105,7 @@ export function AdminAppUpdateCard({
   return (
     <form
       onSubmit={(e) => void handleSave(e)}
-      className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4"
+      className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
@@ -116,13 +116,13 @@ export function AdminAppUpdateCard({
             <h2 className="text-sm font-bold">
               إدارة تحديثات التطبيق (Android APK / In-App Update)
             </h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               حدّث رقم الإصدار الأحدث ورابط التحميل ليظهر شريط التنبيه للطلاب تلقائياً عند توفر نسخة جديدة.
             </p>
           </div>
         </div>
         <span
-          className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 self-start sm:self-center"
+          className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] self-start sm:self-center"
           dir="ltr"
         >
           APP_VERSION: v{APP_VERSION}
@@ -136,7 +136,7 @@ export function AdminAppUpdateCard({
       )}
 
       {loading ? (
-        <div className="py-4 text-xs text-zinc-500 flex items-center gap-2">
+        <div className="py-4 text-xs text-[#475569] dark:text-[#94A3B8] flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin" />
           <span>جارٍ تحميل إعدادات الإصدار...</span>
         </div>
@@ -154,7 +154,7 @@ export function AdminAppUpdateCard({
                 value={latestVersion}
                 onChange={(e) => setLatestVersion(e.target.value)}
                 placeholder="1.3.0"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500 text-left font-mono"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left font-mono"
               />
             </div>
 
@@ -168,7 +168,7 @@ export function AdminAppUpdateCard({
                 value={apkUrl}
                 onChange={(e) => setApkUrl(e.target.value)}
                 placeholder="https://github.com/.../releases/download/v1.3.0/uniflow.apk"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500 text-left"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left"
               />
             </div>
           </div>
@@ -182,7 +182,7 @@ export function AdminAppUpdateCard({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="مثال: إضافة التصويتات السريعة وملخص الدردشة اليومي وتحسينات الأداء"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
             />
           </div>
 

@@ -130,7 +130,7 @@ export function CommandPalette() {
         title: "لوحة التحكم الرئيسية",
         subtitle: "نظرة عامة، المحاضرة القادمة، المؤقت",
         href: "/",
-        icon: <LayoutDashboard className="w-4 h-4 text-indigo-400" />,
+        icon: <LayoutDashboard className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />,
       },
       {
         id: "nav-courses",
@@ -138,7 +138,7 @@ export function CommandPalette() {
         title: "المواد الدراسية",
         subtitle: "إدارة المواد ونسب الإنجاز",
         href: "/courses",
-        icon: <BookOpen className="w-4 h-4 text-emerald-400" />,
+        icon: <BookOpen className="w-4 h-4 text-emerald-500" />,
       },
       {
         id: "nav-assignments",
@@ -146,7 +146,7 @@ export function CommandPalette() {
         title: "التكاليف والمهام",
         subtitle: "القائمة ولوحة Kanban",
         href: "/assignments",
-        icon: <CheckSquare className="w-4 h-4 text-amber-400" />,
+        icon: <CheckSquare className="w-4 h-4 text-[#D97706] dark:text-[#F59E0B]" />,
       },
       {
         id: "nav-lectures",
@@ -154,7 +154,7 @@ export function CommandPalette() {
         title: "المحاضرات والملاحظات الذكية",
         subtitle: "الملاحظات الذكية Markdown/LaTeX",
         href: "/lectures",
-        icon: <CalendarClock className="w-4 h-4 text-violet-400" />,
+        icon: <CalendarClock className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />,
       },
       {
         id: "nav-schedule",
@@ -162,7 +162,7 @@ export function CommandPalette() {
         title: "الجدول الأسبوعي",
         subtitle: "حصص الأسبوع ومحاضرات اليوم",
         href: "/schedule",
-        icon: <CalendarDays className="w-4 h-4 text-indigo-400" />,
+        icon: <CalendarDays className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />,
       },
       {
         id: "nav-resources",
@@ -170,15 +170,15 @@ export function CommandPalette() {
         title: "مكتبة المراجع وبنك الملخصات",
         subtitle: "ملفات PDF، الروابط، وبنك ملخصات الدفعة",
         href: "/resources",
-        icon: <FolderOpen className="w-4 h-4 text-cyan-400" />,
+        icon: <FolderOpen className="w-4 h-4 text-sky-500" />,
       },
       {
         id: "nav-flashcards",
         group: "انتقال سريع",
         title: "بطاقات المراجعة السريعة",
-        subtitle: "بطاقات AI تفاعلية تعمل أوفلاين",
+        subtitle: "بطاقات تفاعلية تعمل أوفلاين",
         href: "/flashcards",
-        icon: <Layers className="w-4 h-4 text-fuchsia-400" />,
+        icon: <Layers className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />,
       },
       {
         id: "nav-grades",
@@ -186,7 +186,7 @@ export function CommandPalette() {
         title: "الدرجات والمعدل",
         subtitle: "حساب المعدل ومحاكي الاختبار النهائي",
         href: "/grades",
-        icon: <Award className="w-4 h-4 text-emerald-400" />,
+        icon: <Award className="w-4 h-4 text-emerald-500" />,
       },
       {
         id: "nav-assistant",
@@ -194,15 +194,15 @@ export function CommandPalette() {
         title: "المساعد الذكي الشخصي",
         subtitle: "الدردشة مع Gemini وتحليل الصور والصوت",
         href: "/assistant",
-        icon: <Bot className="w-4 h-4 text-indigo-400" />,
+        icon: <Bot className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />,
       },
       {
         id: "nav-chat",
         group: "انتقال سريع",
-        title: "دردشة الدفعة الذكية",
+        title: "دردشة الدفعة",
         subtitle: "غرف النقاش الثلاث (عام، A، B) ومشاركة الأكواد",
         href: "/chat",
-        icon: <MessageSquare className="w-4 h-4 text-indigo-400" />,
+        icon: <MessageSquare className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />,
       },
       ...(isAdmin
         ? [
@@ -212,7 +212,7 @@ export function CommandPalette() {
               title: "لوحة المسؤول (Admin Panel)",
               subtitle: "إدارة الطلاب والمجموعات والمواد",
               href: "/admin",
-              icon: <ShieldCheck className="w-4 h-4 text-indigo-400" />,
+              icon: <ShieldCheck className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />,
             },
           ]
         : []),
@@ -222,7 +222,7 @@ export function CommandPalette() {
         title: "الإعدادات والنسخ الاحتياطي",
         subtitle: "تصدير JSON والبيانات التجريبية",
         href: "/settings",
-        icon: <Settings className="w-4 h-4 text-zinc-400" />,
+        icon: <Settings className="w-4 h-4 text-[#475569] dark:text-[#94A3B8]" />,
       },
     ];
 
@@ -244,7 +244,7 @@ export function CommandPalette() {
           title: a.title,
           subtitle: `${course?.code ?? "مادة"} • ${STATUS_LABELS[a.status]}`,
           href: "/assignments",
-          icon: <CheckSquare className="w-4 h-4 text-amber-400" />,
+          icon: <CheckSquare className="w-4 h-4 text-[#D97706] dark:text-[#F59E0B]" />,
         };
       }),
       ...lectures.map((l) => {
@@ -255,7 +255,7 @@ export function CommandPalette() {
           title: l.title,
           subtitle: `${course?.code ?? ""} • ${getDayLabel(l.day_of_week)} ${formatTime12Ar(l.start_time)}`,
           href: "/lectures",
-          icon: <CalendarClock className="w-4 h-4 text-violet-400" />,
+          icon: <CalendarClock className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />,
         };
       }),
       ...notes.map((n) => {
@@ -266,7 +266,7 @@ export function CommandPalette() {
           title: n.title,
           subtitle: `${course?.name ?? "ملاحظة"} • ${n.content.slice(0, 45).replace(/\n/g, " ")}`,
           href: `/lectures?note=${n.id}`,
-          icon: <FileText className="w-4 h-4 text-indigo-400" />,
+          icon: <FileText className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />,
         };
       }),
       ...weeklySchedule.map((w) => ({
@@ -277,7 +277,7 @@ export function CommandPalette() {
           w.start_time
         )} • ${w.room || w.session_type}`,
         href: "/schedule",
-        icon: <CalendarDays className="w-4 h-4 text-indigo-400" />,
+        icon: <CalendarDays className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />,
       })),
       ...resources.map((r) => {
         const course = courseMap.get(r.course_id);
@@ -292,9 +292,9 @@ export function CommandPalette() {
           subtitle: `${course?.code ?? ""} • ${RESOURCE_CATEGORY_LABELS[r.category]}${r.external_url ? ` • ${r.external_url}` : ""}`,
           href: "/resources",
           icon: isDrive ? (
-            <FolderGit2 className="w-4 h-4 text-emerald-400" />
+            <FolderGit2 className="w-4 h-4 text-emerald-500" />
           ) : (
-            <FolderOpen className="w-4 h-4 text-cyan-400" />
+            <FolderOpen className="w-4 h-4 text-sky-500" />
           ),
         };
       }),
@@ -306,7 +306,7 @@ export function CommandPalette() {
           title: `مجلد Drive: ${c.name} (${c.code})`,
           subtitle: c.drive_folder_url ?? "",
           href: "/courses",
-          icon: <FolderGit2 className="w-4 h-4 text-emerald-400" />,
+          icon: <FolderGit2 className="w-4 h-4 text-emerald-500" />,
         })),
       ...sharedSummaries
         .filter((s) => s.status === "approved")
@@ -316,7 +316,7 @@ export function CommandPalette() {
           title: s.title,
           subtitle: `${s.course_name || "مادة"} • إعداد ${s.author_name || "طالب"} • ${s.content.slice(0, 40).replace(/\n/g, " ")}`,
           href: `/resources?tab=summaries&summaryId=${encodeURIComponent(s.id)}`,
-          icon: <Users className="w-4 h-4 text-indigo-400" />,
+          icon: <Users className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />,
         })),
       ...chatSearchMessages.map((m) => ({
         id: `chat-${m.id}`,
@@ -324,7 +324,7 @@ export function CommandPalette() {
         title: `${m.sender_name || "طالب"}: ${m.content.slice(0, 55).replace(/\n/g, " ")}`,
         subtitle: `${ROOM_LABELS[m.room_id] ?? "الدردشة"}${m.course_tag ? ` • ${m.course_tag}` : ""}`,
         href: `/chat?room=${encodeURIComponent(m.room_id)}&msg=${encodeURIComponent(m.id)}`,
-        icon: <MessageSquare className="w-4 h-4 text-violet-400" />,
+        icon: <MessageSquare className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />,
       })),
     ];
 
@@ -366,19 +366,19 @@ export function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/60"
       onClick={closePalette}
       role="dialog"
       aria-modal="true"
       aria-label="البحث الشامل"
     >
       <div
-        className="w-full max-w-xl rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] shadow-2xl overflow-hidden"
+        className="w-full max-w-xl rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] shadow-lg overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-zinc-200 dark:border-zinc-800">
-          <Search className="w-5 h-5 text-zinc-400 shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#E2E8F0] dark:border-[#1E293B]">
+          <Search className="w-5 h-5 text-[#475569] dark:text-[#94A3B8] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -388,12 +388,12 @@ export function CommandPalette() {
               setSelectedIndex(0);
             }}
             placeholder="ابحث في المواد، الملاحظات، التكاليف، Drive، الملخصات، والدردشة..."
-            className="w-full bg-transparent text-sm sm:text-base outline-none text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400"
+            className="w-full bg-transparent text-sm sm:text-base outline-none text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-[#475569] dark:placeholder:text-[#94A3B8]"
           />
           <button
             type="button"
             onClick={closePalette}
-            className="p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="p-1 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
             aria-label="إغلاق البحث"
           >
             <X className="w-4 h-4" />
@@ -402,7 +402,7 @@ export function CommandPalette() {
 
         <div className="max-h-80 overflow-y-auto p-2 space-y-1">
           {results.length === 0 ? (
-            <div className="py-10 text-center text-sm text-zinc-500">
+            <div className="py-10 text-center text-sm text-[#475569] dark:text-[#94A3B8]">
               لا توجد نتائج مطابقة لـ «{query}»
             </div>
           ) : (
@@ -416,22 +416,22 @@ export function CommandPalette() {
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-start transition-colors ${
                     active
-                      ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-300"
-                      : "hover:bg-zinc-100 dark:hover:bg-zinc-800/70 text-zinc-800 dark:text-zinc-200"
+                      ? "bg-[#EFF6FF] text-[#1E40AF] dark:bg-[rgba(59,130,246,0.14)] dark:text-[#3B82F6]"
+                      : "hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC]"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-center shrink-0">
                       {item.icon}
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold truncate">{item.title}</p>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] truncate">
                         {item.subtitle}
                       </p>
                     </div>
                   </div>
-                  <span className="text-[11px] px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 shrink-0">
+                  <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] shrink-0">
                     {item.group}
                   </span>
                 </button>
@@ -440,9 +440,9 @@ export function CommandPalette() {
           )}
         </div>
 
-        <div className="hidden sm:flex items-center justify-between px-4 py-2 border-t border-zinc-200 dark:border-zinc-800 text-[11px] text-zinc-500 bg-zinc-50 dark:bg-zinc-900/60">
+        <div className="hidden sm:flex items-center justify-between px-4 py-2 border-t border-[#E2E8F0] dark:border-[#1E293B] text-[11px] text-[#475569] dark:text-[#94A3B8] bg-[#F5F7FA] dark:bg-[#0B1120]">
           <span>استخدم الأسهم ↑ ↓ للتنقل و Enter للفتح</span>
-          <kbd className="px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-800 font-mono">
+          <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B] font-mono">
             ESC
           </kbd>
         </div>

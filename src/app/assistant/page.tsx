@@ -561,11 +561,11 @@ function AssistantWorkspace() {
 
   const conversationListBody = (
     <div className="flex flex-col h-full">
-      <div className="p-3 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+      <div className="p-3 border-b border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={handleStartNewConversation}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3 py-2 text-xs font-bold text-white transition-colors"
+          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] px-3 py-2 text-xs font-bold text-white transition-colors"
         >
           <MessageSquarePlus className="w-4 h-4" />
           <span>محادثة جديدة</span>
@@ -574,7 +574,7 @@ function AssistantWorkspace() {
           <button
             type="button"
             onClick={() => setHistoryOpen(false)}
-            className="lg:hidden p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-500"
+            className="lg:hidden p-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
             aria-label="إغلاق السجل"
           >
             <X className="w-4 h-4" />
@@ -584,7 +584,7 @@ function AssistantWorkspace() {
 
       <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
         {aiConversations.length === 0 ? (
-          <p className="text-xs text-zinc-500 text-center py-8 px-2">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8] text-center py-8 px-2">
             لا توجد محادثات محفوظة بعد. ابدأ بسؤال المساعد الذكي!
           </p>
         ) : (
@@ -596,13 +596,13 @@ function AssistantWorkspace() {
                 onClick={() => handleSelectConversation(conv.id)}
                 className={`group flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 cursor-pointer transition-colors ${
                   isSelected
-                    ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-600 dark:text-indigo-200"
-                    : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                    ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
+                    : "border-[#E2E8F0] dark:border-[#1E293B] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
                 }`}
               >
                 <div className="min-w-0">
                   <div className="text-xs font-semibold truncate">{conv.title}</div>
-                  <div className="text-[10px] text-zinc-500 mt-0.5">
+                  <div className="text-[10px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
                     {new Date(conv.updated_at).toLocaleDateString("ar-EG")}
                   </div>
                 </div>
@@ -614,7 +614,7 @@ function AssistantWorkspace() {
                     if (activeConvId === conv.id) setActiveConvId(null);
                   }}
                   aria-label="حذف المحادثة"
-                  className="p-1 rounded-lg text-zinc-400 hover:text-rose-500 opacity-80 group-hover:opacity-100"
+                  className="p-1 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-rose-500 opacity-80 group-hover:opacity-100"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -634,17 +634,17 @@ function AssistantWorkspace() {
           <button
             type="button"
             onClick={() => setHistoryOpen(true)}
-            className="lg:hidden inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] px-3 py-2 text-xs font-semibold"
+            className="lg:hidden inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] px-3 py-2 text-xs font-semibold"
           >
-            <History className="w-4 h-4 text-indigo-400" />
+            <History className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />
             <span>السجل</span>
           </button>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2">
-              <Bot className="w-6 h-6 text-indigo-500" />
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2 text-[#0F172A] dark:text-[#F8FAFC]">
+              <Bot className="w-6 h-6 text-[#1E40AF] dark:text-[#3B82F6]" />
               <span>المساعد الذكي الشخصي</span>
             </h1>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               اسأل عن محاضراتك وملاحظاتك، وحلّل الصور والتسجيلات الصوتية مباشرة عبر Gemini.
             </p>
           </div>
@@ -654,7 +654,7 @@ function AssistantWorkspace() {
           <button
             type="button"
             onClick={() => setConnectModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3.5 py-2 text-xs font-bold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] px-3.5 py-2 text-xs font-bold text-[#1E40AF] dark:text-[#3B82F6] hover:opacity-90"
           >
             <Wifi className="w-3.5 h-3.5" />
             <span>الربط مع Gemini</span>
@@ -663,16 +663,16 @@ function AssistantWorkspace() {
           <button
             type="button"
             onClick={() => void handleOpenInGemini()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500/35 bg-violet-500/10 px-3.5 py-2 text-xs font-bold text-violet-600 dark:text-violet-300 hover:bg-violet-500/20"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] px-3.5 py-2 text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
           >
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
             <span>فتح في تطبيق Gemini</span>
           </button>
         </div>
       </div>
 
       {isOfflineActive && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-700 dark:text-amber-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#D97706]/30 dark:border-[#F59E0B]/30 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] px-4 py-3 text-xs text-[#92400E] dark:text-[#F59E0B]">
           <div className="flex items-center gap-2">
             <CloudOff className="w-4 h-4 shrink-0" />
             <span>
@@ -683,7 +683,7 @@ function AssistantWorkspace() {
             <button
               type="button"
               onClick={() => void toggleManualOfflineMode(false)}
-              className="rounded-lg bg-amber-500 hover:bg-amber-600 px-3 py-1.5 text-[11px] font-bold text-white shrink-0"
+              className="rounded-lg bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] px-3 py-1.5 text-[11px] font-bold text-white shrink-0"
             >
               إيقاف وضع بدون إنترنت
             </button>
@@ -699,14 +699,14 @@ function AssistantWorkspace() {
       )}
 
       {/* تبويب التبديل بين المحادثة الذكية والاختبار السريع */}
-      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] w-fit">
+      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] w-fit">
         <button
           type="button"
           onClick={() => setWorkspaceMode("chat")}
           className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
             workspaceMode === "chat"
-              ? "bg-indigo-600 text-white"
-              : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+              ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+              : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
           }`}
         >
           <Bot className="w-3.5 h-3.5" />
@@ -717,8 +717,8 @@ function AssistantWorkspace() {
           onClick={() => setWorkspaceMode("quiz")}
           className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
             workspaceMode === "quiz"
-              ? "bg-indigo-600 text-white"
-              : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+              ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+              : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
           }`}
         >
           <HelpCircle className="w-3.5 h-3.5" />
@@ -739,18 +739,18 @@ function AssistantWorkspace() {
       {/* حاوية المحادثة الرئيسية */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-stretch min-h-[620px]">
         {/* الشريط الجانبي لسجل المحادثات (كمبيوتر) */}
-        <aside className="hidden lg:flex flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden max-h-[680px]">
+        <aside className="hidden lg:flex flex-col rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] overflow-hidden max-h-[680px]">
           {conversationListBody}
         </aside>
 
         {/* درج سجل المحادثات (جوال) */}
         {historyOpen && (
           <div
-            className="fixed inset-0 z-50 lg:hidden bg-black/60 backdrop-blur-sm flex"
+            className="fixed inset-0 z-50 lg:hidden bg-black/60 flex"
             onClick={() => setHistoryOpen(false)}
           >
             <div
-              className="w-72 max-w-[85vw] h-full bg-white dark:bg-[#18181B] border-l border-zinc-200 dark:border-zinc-800 shadow-2xl"
+              className="w-72 max-w-[85vw] h-full bg-white dark:bg-[#131C31] border-l border-[#E2E8F0] dark:border-[#1E293B]"
               onClick={(e) => e.stopPropagation()}
             >
               {conversationListBody}
@@ -759,16 +759,16 @@ function AssistantWorkspace() {
         )}
 
         {/* مساحة المحادثة */}
-        <div className="lg:col-span-3 flex flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden min-h-[600px] max-h-[680px]">
+        <div className="lg:col-span-3 flex flex-col rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] overflow-hidden min-h-[600px] max-h-[680px]">
           {/* شريط السياق: المادة + الملاحظة + النموذج */}
-          <div className="p-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 flex flex-wrap items-center gap-2">
+          <div className="p-3 border-b border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 flex-1 min-w-[160px]">
-              <BookOpen className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+              <BookOpen className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6] shrink-0" />
               <select
                 value={selectedCourseId}
                 onChange={(e) => setSelectedCourseId(e.target.value)}
                 aria-label="المادة الدراسية المرتبطة"
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs outline-none"
+                className="w-full rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] px-2.5 py-1.5 text-xs outline-none"
               >
                 <option value="">كل المواد (سياق عام)</option>
                 {courses.map((c) => (
@@ -780,12 +780,12 @@ function AssistantWorkspace() {
             </div>
 
             <div className="flex items-center gap-1.5 flex-1 min-w-[160px]">
-              <FileText className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <FileText className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
               <select
                 value={selectedNoteId}
                 onChange={(e) => setSelectedNoteId(e.target.value)}
                 aria-label="الملاحظة المرتبطة"
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs outline-none"
+                className="w-full rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] px-2.5 py-1.5 text-xs outline-none"
               >
                 <option value="">بدون ملاحظة محددة</option>
                 {notes
@@ -805,7 +805,7 @@ function AssistantWorkspace() {
                 value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value)}
                 aria-label="اختيار نموذج Gemini"
-                className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs font-medium outline-none"
+                className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] px-2.5 py-1.5 text-xs font-medium outline-none"
               >
                 <option value="gemini-2.5-flash">Gemini 2.5 Flash (الوسائط والسرعة)</option>
                 <option value="gemini-2.5-pro">Gemini 2.5 Pro (التحليل العميق)</option>
@@ -815,7 +815,7 @@ function AssistantWorkspace() {
 
           {/* شارة جاهزية المفتاح المشترك للدفعة */}
           {aiSettings.provider === "gemini" && !aiSettings.apiKey?.trim() && (
-            <div className="px-3.5 py-2 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-emerald-500/[0.06] text-[11px] text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-2 flex-wrap">
+            <div className="px-3.5 py-2 border-b border-[#E2E8F0] dark:border-[#1E293B] bg-emerald-500/[0.06] text-[11px] text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-2 flex-wrap">
               <span className="inline-flex items-center gap-1.5 font-medium">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
                 <span>
@@ -825,7 +825,7 @@ function AssistantWorkspace() {
               <button
                 type="button"
                 onClick={() => setConnectModalOpen(true)}
-                className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline shrink-0"
+                className="text-[11px] font-bold text-[#1E40AF] dark:text-[#3B82F6] hover:underline shrink-0"
               >
                 إضافة مفتاح خاص
               </button>
@@ -836,14 +836,14 @@ function AssistantWorkspace() {
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {activeMessages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center px-4 py-8 space-y-5">
-                <div className="w-14 h-14 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-500 dark:text-indigo-300">
+                <div className="w-14 h-14 rounded-2xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] border border-[#1E40AF]/25 dark:border-[#3B82F6]/30 flex items-center justify-center text-[#1E40AF] dark:text-[#3B82F6]">
                   <Sparkles className="w-7 h-7" />
                 </div>
                 <div className="space-y-1 max-w-md">
-                  <h2 className="text-base font-bold">
+                  <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                     مرحباً! كيف أساعدك في دراستك اليوم؟
                   </h2>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                     اختر مادة أو ملاحظة من الأعلى، أو ارفع صورة سبورة أو تسجيلاً صوتياً للمحاضرة، أو جرّب أحد الاقتراحات السريعة:
                   </p>
                 </div>
@@ -856,7 +856,7 @@ function AssistantWorkspace() {
                       onClick={() => {
                         setPromptInput(chip.prompt);
                       }}
-                      className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 px-3.5 py-2 text-xs font-semibold hover:border-indigo-500/50 hover:text-indigo-500 transition-colors"
+                      className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] px-3.5 py-2 text-xs font-semibold hover:border-[#1E40AF] dark:hover:border-[#3B82F6] hover:text-[#1E40AF] dark:hover:text-[#3B82F6] transition-colors"
                     >
                       {chip.label}
                     </button>
@@ -874,8 +874,8 @@ function AssistantWorkspace() {
                   <div
                     className={`max-w-[92%] sm:max-w-[82%] rounded-2xl px-4 py-3 space-y-2.5 ${
                       msg.role === "user"
-                        ? "bg-indigo-600 text-white"
-                        : "border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/80 text-zinc-900 dark:text-zinc-100"
+                        ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                        : "border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC]"
                     }`}
                   >
                     {msg.attachments && msg.attachments.length > 0 && (
@@ -892,18 +892,18 @@ function AssistantWorkspace() {
                     ) : (
                       <>
                         <MarkdownRenderer content={msg.content} />
-                        <div className="flex justify-end pt-1 border-t border-zinc-200/70 dark:border-zinc-800">
+                        <div className="flex justify-end pt-1 border-t border-[#E2E8F0] dark:border-[#1E293B]">
                           <button
                             type="button"
                             onClick={() =>
                               void handleCopyMessage(msg.id, msg.content)
                             }
-                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
                           >
                             {copiedMsgId === msg.id ? (
                               <>
-                                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                <span className="text-emerald-400">تم النسخ</span>
+                                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                <span className="text-emerald-500">تم النسخ</span>
                               </>
                             ) : (
                               <>
@@ -922,8 +922,8 @@ function AssistantWorkspace() {
 
             {isSending && (
               <div className="flex justify-end">
-                <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-4 py-3 text-xs text-zinc-500 flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />
+                <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] px-4 py-3 text-xs text-[#475569] dark:text-[#94A3B8] flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#1E40AF] dark:text-[#3B82F6]" />
                   <span>يفكّر المساعد الذكي ويُعدّ الإجابة...</span>
                 </div>
               </div>
@@ -954,19 +954,19 @@ function AssistantWorkspace() {
               {pendingMedia.map((m) => (
                 <div
                   key={m.id}
-                  className="inline-flex items-center gap-2 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1.5 text-xs"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] px-2.5 py-1.5 text-xs"
                 >
                   {m.type === "image" ? (
-                    <ImagePlus className="w-3.5 h-3.5 text-sky-400" />
+                    <ImagePlus className="w-3.5 h-3.5 text-sky-500" />
                   ) : (
-                    <FileAudio className="w-3.5 h-3.5 text-indigo-400" />
+                    <FileAudio className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
                   )}
                   <span className="max-w-[140px] truncate">{m.name}</span>
                   <button
                     type="button"
                     onClick={() => removePendingMedia(m.id)}
                     aria-label="إزالة المرفق"
-                    className="text-zinc-400 hover:text-rose-500"
+                    className="text-[#475569] dark:text-[#94A3B8] hover:text-rose-500"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -981,7 +981,7 @@ function AssistantWorkspace() {
               e.preventDefault();
               void handleSendMessage();
             }}
-            className="p-3 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 space-y-2"
+            className="p-3 border-t border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] space-y-2"
           >
             <div className="flex items-end gap-2">
               <textarea
@@ -995,7 +995,7 @@ function AssistantWorkspace() {
                   }
                 }}
                 placeholder="اكتب سؤالك للمساعد الذكي... (أو أرفق صورة سبورة / تسجيل محاضرة)"
-                className="flex-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 resize-none"
+                className="flex-1 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] px-3.5 py-2.5 text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] resize-none"
               />
               <button
                 type="submit"
@@ -1005,7 +1005,7 @@ function AssistantWorkspace() {
                   (!promptInput.trim() && pendingMedia.length === 0)
                 }
                 aria-label="إرسال"
-                className="h-11 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                className="h-11 px-4 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
               >
                 {isSending ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -1021,18 +1021,18 @@ function AssistantWorkspace() {
                 <button
                   type="button"
                   onClick={() => imageInputRef.current?.click()}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1 font-semibold hover:border-indigo-500/40"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] px-2.5 py-1 font-semibold hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
                 >
-                  <ImagePlus className="w-3.5 h-3.5 text-sky-400" />
+                  <ImagePlus className="w-3.5 h-3.5 text-sky-500" />
                   <span>إرفاق صورة</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => audioInputRef.current?.click()}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1 font-semibold hover:border-indigo-500/40"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] px-2.5 py-1 font-semibold hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
                 >
-                  <FileAudio className="w-3.5 h-3.5 text-amber-400" />
+                  <FileAudio className="w-3.5 h-3.5 text-[#D97706] dark:text-[#F59E0B]" />
                   <span>ملف صوتي</span>
                 </button>
 
@@ -1042,7 +1042,7 @@ function AssistantWorkspace() {
                   className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold ${
                     isRecording
                       ? "border-rose-500 bg-rose-500/15 text-rose-500"
-                      : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-indigo-500/40"
+                      : "border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
                   }`}
                 >
                   {isRecording ? (
@@ -1052,7 +1052,7 @@ function AssistantWorkspace() {
                     </>
                   ) : (
                     <>
-                      <Mic className="w-3.5 h-3.5 text-rose-400" />
+                      <Mic className="w-3.5 h-3.5 text-rose-500" />
                       <span>تسجيل صوت</span>
                     </>
                   )}
@@ -1078,7 +1078,7 @@ function AssistantWorkspace() {
               <button
                 type="button"
                 onClick={() => setHistoryOpen(true)}
-                className="lg:hidden inline-flex items-center gap-1 text-zinc-500 hover:text-indigo-400"
+                className="lg:hidden inline-flex items-center gap-1 text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6]"
               >
                 <PanelRightOpen className="w-3.5 h-3.5" />
                 <span>المحادثات ({aiConversations.length})</span>
@@ -1111,7 +1111,7 @@ export default function AssistantPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center min-h-[400px] text-xs text-zinc-500">
+        <div className="flex items-center justify-center min-h-[400px] text-xs text-[#475569] dark:text-[#94A3B8]">
           جاري تحميل المساعد الذكي...
         </div>
       }

@@ -11,7 +11,6 @@ import {
   HelpCircle,
   Loader2,
   RotateCcw,
-  Sparkles,
   XCircle,
 } from "lucide-react";
 import { resolveApiEndpoint } from "@/lib/capacitor-native";
@@ -148,17 +147,17 @@ export function AssistantQuickQuiz({
   if (questions.length > 0 && showSummary) {
     const pct = Math.round((score / questions.length) * 100);
     return (
-      <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-6 sm:p-8 max-w-2xl mx-auto text-center space-y-5">
+      <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-6 sm:p-8 max-w-2xl mx-auto text-center space-y-5">
         <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mx-auto">
           <Award className="w-8 h-8" />
         </div>
 
         <div className="space-y-1.5">
           <h2 className="text-xl font-extrabold">النتيجة النهائية</h2>
-          <p className="text-3xl font-black text-indigo-500" dir="ltr">
+          <p className="text-3xl font-black text-[#1E40AF] dark:text-[#3B82F6]" dir="ltr">
             {score} / {questions.length}
           </p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             نسبة الإتقان: {pct}% —{" "}
             {score >= 4
               ? "ممتاز جداً! استيعابك للمادة قوي."
@@ -205,7 +204,7 @@ export function AssistantQuickQuiz({
           <button
             type="button"
             onClick={handleResetQuiz}
-            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-2 transition-colors"
+            className="px-5 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold inline-flex items-center gap-2 transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
             <span>اختبار جديد</span>
@@ -222,29 +221,29 @@ export function AssistantQuickQuiz({
     const isLast = currentIdx === questions.length - 1;
 
     return (
-      <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 sm:p-6 max-w-2xl mx-auto space-y-5">
+      <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 sm:p-6 max-w-2xl mx-auto space-y-5">
         <div className="flex items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <span className="text-xs font-bold text-indigo-500">
+            <span className="text-xs font-bold text-[#1E40AF] dark:text-[#3B82F6]">
               السؤال {currentIdx + 1} من {questions.length}
             </span>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
               النتيجة الحالية: {score} / {questions.length}
             </p>
           </div>
           <button
             type="button"
             onClick={handleResetQuiz}
-            className="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-500 hover:text-indigo-500 inline-flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6] inline-flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>اختبار جديد</span>
           </button>
         </div>
 
-        <div className="w-full h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+        <div className="w-full h-2 rounded-full bg-[#E2E8F0] dark:bg-[#1E293B] overflow-hidden">
           <div
-            className="h-full bg-indigo-600 transition-all duration-300"
+            className="h-full bg-[#1E40AF] dark:bg-[#3B82F6] transition-all duration-300"
             style={{
               width: `${((currentIdx + 1) / questions.length) * 100}%`,
             }}
@@ -261,7 +260,7 @@ export function AssistantQuickQuiz({
             const isChosen = chosen === optIdx;
 
             let styleClass =
-              "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 hover:border-indigo-500/50";
+              "border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]";
             if (isAnswered) {
               if (isCorrectOpt) {
                 styleClass =
@@ -332,7 +331,7 @@ export function AssistantQuickQuiz({
                 setCurrentIdx((i) => i + 1);
               }
             }}
-            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+            className="px-5 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-40 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
           >
             <span>{isLast ? "عرض النتيجة النهائية" : "السؤال التالي"}</span>
             <ChevronLeft className="w-4 h-4" />
@@ -345,15 +344,15 @@ export function AssistantQuickQuiz({
   return (
     <form
       onSubmit={(e) => void handleGenerateQuiz(e)}
-      className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 sm:p-6 max-w-2xl mx-auto space-y-4"
+      className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 sm:p-6 max-w-2xl mx-auto space-y-4"
     >
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] flex items-center justify-center shrink-0">
           <HelpCircle className="w-5 h-5" />
         </div>
         <div>
           <h2 className="text-base font-bold">اختبار سريع تفاعلي (5 أسئلة)</h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             اختر مادة أو ملاحظة أو اكتب موضوعاً ليولّد Gemini 5 أسئلة اختيار من متعدد مع التصحيح الفوري والشرح.
           </p>
         </div>
@@ -378,7 +377,7 @@ export function AssistantQuickQuiz({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
           <label className="block text-xs font-semibold mb-1.5 flex items-center gap-1.5">
-            <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
+            <BookOpen className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
             <span>المادة الدراسية</span>
           </label>
           <select
@@ -387,7 +386,7 @@ export function AssistantQuickQuiz({
               setSelectedCourseId(e.target.value);
               setSelectedNoteId("");
             }}
-            className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
+            className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           >
             <option value="">بدون تحديد مادة</option>
             {courses.map((c) => (
@@ -400,13 +399,13 @@ export function AssistantQuickQuiz({
 
         <div>
           <label className="block text-xs font-semibold mb-1.5 flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-emerald-400" />
+            <FileText className="w-3.5 h-3.5 text-emerald-500" />
             <span>إحدى ملاحظاتك (اختياري)</span>
           </label>
           <select
             value={selectedNoteId}
             onChange={(e) => setSelectedNoteId(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
+            className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           >
             <option value="">بدون ملاحظة محددة</option>
             {filteredNotes.map((n) => (
@@ -427,7 +426,7 @@ export function AssistantQuickQuiz({
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           placeholder="مثال: البوابات المنطقية وخرائط كارنوف، أو التوزيع الطبيعي في الإحصاء..."
-          className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
         />
       </div>
 
@@ -439,7 +438,7 @@ export function AssistantQuickQuiz({
           <select
             value={selectedModel}
             onChange={(e) => setSelectedModel(e.target.value)}
-            className="w-full sm:w-72 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+            className="w-full sm:w-72 px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none"
           >
             <option value="gemini-2.5-flash">Gemini 2.5 Flash (سريع)</option>
             <option value="gemini-2.5-pro">Gemini 2.5 Pro (تحليل أعمق)</option>
@@ -451,12 +450,12 @@ export function AssistantQuickQuiz({
         <button
           type="submit"
           disabled={generating || isOfflineActive}
-          className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-2 transition-colors"
+          className="px-5 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-2 transition-colors"
         >
           {generating ? (
             <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
-            <Sparkles className="w-4 h-4" />
+            <HelpCircle className="w-4 h-4" />
           )}
           <span>
             {generating ? "جارٍ توليد 5 أسئلة..." : "توليد الاختبار السريع (5 أسئلة)"}

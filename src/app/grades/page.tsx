@@ -250,14 +250,14 @@ export default function GradesPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 p-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] self-start sm:self-center">
+        <div className="flex items-center gap-1.5 p-1 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] self-start sm:self-center">
           <button
             type="button"
             onClick={() => updatePrefs({ scale: "4.0" })}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               prefs.scale === "4.0"
-                ? "bg-indigo-600 text-white"
-                : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
             }`}
           >
             مقياس 4.0
@@ -267,8 +267,8 @@ export default function GradesPage() {
             onClick={() => updatePrefs({ scale: "5.0" })}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               prefs.scale === "5.0"
-                ? "bg-indigo-600 text-white"
-                : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
             }`}
           >
             مقياس 5.0
@@ -278,47 +278,47 @@ export default function GradesPage() {
 
       {/* بطاقات المعدل الفصلي والتراكمي */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs text-[#475569] dark:text-[#94A3B8]">
             <span>المعدل الفصلي</span>
-            <GraduationCap className="w-4 h-4 text-indigo-400" />
+            <GraduationCap className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-indigo-500 tabular-nums">
+            <span className="text-3xl font-extrabold text-[#1E40AF] dark:text-[#3B82F6] tabular-nums">
               {gpaStats.semesterGpa.toFixed(2)}
             </span>
-            <span className="text-xs text-zinc-500">/ {prefs.scale}</span>
+            <span className="text-xs text-[#475569] dark:text-[#94A3B8]">/ {prefs.scale}</span>
           </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             محسوب على {gpaStats.gradedCoursesCount} مادة ({gpaStats.semesterCredits} ساعة معتمدة)
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs text-[#475569] dark:text-[#94A3B8]">
             <span>المعدل التراكمي</span>
-            <Award className="w-4 h-4 text-emerald-400" />
+            <Award className="w-4 h-4 text-emerald-500" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-emerald-500 tabular-nums">
+            <span className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
               {gpaStats.cumulativeGpa.toFixed(2)}
             </span>
-            <span className="text-xs text-zinc-500">/ {prefs.scale}</span>
+            <span className="text-xs text-[#475569] dark:text-[#94A3B8]">/ {prefs.scale}</span>
           </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             إجمالي الساعات المحتسبة: {gpaStats.totalCredits} ساعة
           </p>
         </div>
 
         {/* إعداد الساعات والمعدل التراكمي السابق */}
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-3">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-3">
+          <div className="flex items-center justify-between text-xs text-[#475569] dark:text-[#94A3B8]">
             <span>السجل السابق للتراكمي (اختياري)</span>
-            <SlidersHorizontal className="w-4 h-4 text-amber-400" />
+            <SlidersHorizontal className="w-4 h-4 text-[#D97706] dark:text-[#F59E0B]" />
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-[11px] text-zinc-500 mb-1">
+              <label className="block text-[11px] text-[#475569] dark:text-[#94A3B8] mb-1">
                 الساعات السابقة
               </label>
               <input
@@ -329,11 +329,11 @@ export default function GradesPage() {
                 onChange={(e) =>
                   updatePrefs({ priorCredits: Math.max(0, Number(e.target.value) || 0) })
                 }
-                className="w-full px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs font-bold outline-none focus:border-indigo-500"
+                className="w-full px-3 py-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-bold outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-zinc-500 mb-1">
+              <label className="block text-[11px] text-[#475569] dark:text-[#94A3B8] mb-1">
                 المعدل السابق
               </label>
               <input
@@ -345,7 +345,7 @@ export default function GradesPage() {
                 onChange={(e) =>
                   updatePrefs({ priorGpa: Math.max(0, Number(e.target.value) || 0) })
                 }
-                className="w-full px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs font-bold outline-none focus:border-indigo-500"
+                className="w-full px-3 py-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-bold outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
               />
             </div>
           </div>
@@ -354,10 +354,10 @@ export default function GradesPage() {
 
       {/* القسم الرئيسي: بطاقات درجات المواد + محاكي النهائي والرسم البياني */}
       {courses.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-800 p-12 text-center space-y-2">
-          <Award className="w-10 h-10 text-zinc-400 mx-auto" />
-          <p className="text-sm font-semibold">لا توجد مواد مسجلة بعد</p>
-          <p className="text-xs text-zinc-500">
+        <div className="rounded-2xl border border-dashed border-[#E2E8F0] dark:border-[#1E293B] p-12 text-center space-y-2">
+          <Award className="w-10 h-10 text-[#475569] dark:text-[#94A3B8] mx-auto" />
+          <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">لا توجد مواد مسجلة بعد</p>
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             أضف موادك من صفحة «المواد الدراسية» لتسجيل الدرجات وحساب المعدل.
           </p>
         </div>
@@ -366,8 +366,8 @@ export default function GradesPage() {
           {/* قائمة درجات المواد */}
           <div className="lg:col-span-2 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">توزيع ودرجات المواد</h2>
-              <span className="text-xs text-zinc-500">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">توزيع ودرجات المواد</h2>
+              <span className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 اضغط على «إدخال / تعديل» لضبط التوزيع والدرجات
               </span>
             </div>
@@ -376,7 +376,7 @@ export default function GradesPage() {
               {effectiveGrades.map(({ course, grade, summary }) => (
                 <div
                   key={course.id}
-                  className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4 sm:p-5 space-y-4"
+                  className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-4 sm:p-5 space-y-4"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
@@ -395,11 +395,11 @@ export default function GradesPage() {
                           >
                             {course.code}
                           </span>
-                          <span className="text-[11px] text-zinc-500">
+                          <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                             {course.credit_hours} ساعات
                           </span>
                         </div>
-                        <h3 className="text-sm sm:text-base font-bold truncate mt-0.5">
+                        <h3 className="text-sm sm:text-base font-bold truncate mt-0.5 text-[#0F172A] dark:text-[#F8FAFC]">
                           {course.name}
                         </h3>
                       </div>
@@ -408,9 +408,9 @@ export default function GradesPage() {
                     <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                       <div className="text-start sm:text-end">
                         <div className="flex items-center gap-2">
-                          <span className="text-lg font-extrabold tabular-nums">
+                          <span className="text-lg font-extrabold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                             {summary.totalEarned.toFixed(1)}
-                            <span className="text-xs font-normal text-zinc-500">
+                            <span className="text-xs font-normal text-[#475569] dark:text-[#94A3B8]">
                               /{summary.totalMax}
                             </span>
                           </span>
@@ -418,13 +418,13 @@ export default function GradesPage() {
                             className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${
                               summary.hasAnyScore
                                 ? summary.band.colorClass
-                                : "border-zinc-200 dark:border-zinc-700 text-zinc-500"
+                                : "border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
                             }`}
                           >
                             {summary.hasAnyScore ? summary.band.letter : "—"}
                           </span>
                         </div>
-                        <p className="text-[11px] text-zinc-500">
+                        <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                           {summary.hasAnyScore
                             ? `${summary.percent.toFixed(1)}% • ${summary.gpaPoints.toFixed(2)} نقطة`
                             : "لم تُسجل درجات بعد"}
@@ -434,9 +434,9 @@ export default function GradesPage() {
                       <button
                         type="button"
                         onClick={() => openGradeModal(course)}
-                        className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-indigo-500/50 hover:bg-indigo-500/10 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                        className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] hover:border-[#1E40AF] dark:hover:border-[#3B82F6] hover:bg-[#EFF6FF] dark:hover:bg-[rgba(59,130,246,0.14)] text-xs font-bold flex items-center gap-1.5 transition-colors"
                       >
-                        <Edit3 className="w-3.5 h-3.5 text-indigo-400" />
+                        <Edit3 className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
                         <span>إدخال / تعديل</span>
                       </button>
                     </div>
@@ -444,27 +444,27 @@ export default function GradesPage() {
 
                   {/* تفصيل المكونات الأربعة */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-zinc-800">
-                      <span className="text-[11px] text-zinc-500 block">أعمال السنة</span>
-                      <span className="font-bold tabular-nums">
+                    <div className="p-2.5 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]">
+                      <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] block">أعمال السنة</span>
+                      <span className="font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                         {grade.coursework_score ?? "—"} / {grade.coursework_max}
                       </span>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-zinc-800">
-                      <span className="text-[11px] text-zinc-500 block">الاختبار النصفي</span>
-                      <span className="font-bold tabular-nums">
+                    <div className="p-2.5 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]">
+                      <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] block">الاختبار النصفي</span>
+                      <span className="font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                         {grade.midterm_score ?? "—"} / {grade.midterm_max}
                       </span>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-zinc-800">
-                      <span className="text-[11px] text-zinc-500 block">العملي</span>
-                      <span className="font-bold tabular-nums">
+                    <div className="p-2.5 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]">
+                      <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] block">العملي</span>
+                      <span className="font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                         {grade.lab_score ?? "—"} / {grade.lab_max}
                       </span>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-zinc-800">
-                      <span className="text-[11px] text-zinc-500 block">الاختبار النهائي</span>
-                      <span className="font-bold tabular-nums">
+                    <div className="p-2.5 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]">
+                      <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] block">الاختبار النهائي</span>
+                      <span className="font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                         {grade.final_score ?? "—"} / {grade.final_max}
                       </span>
                     </div>
@@ -479,25 +479,25 @@ export default function GradesPage() {
             {/* محاكي الدرجات «كم أحتاج؟» */}
             <div className="rounded-2xl border glass-card p-5 space-y-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl gradient-accent-bg text-white flex items-center justify-center shadow-sm">
+                <div className="w-9 h-9 rounded-xl bg-[#1E40AF] dark:bg-[#3B82F6] text-white flex items-center justify-center">
                   <Calculator className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold">محاكي الدرجات «كم أحتاج؟»</h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">محاكي الدرجات «كم أحتاج؟»</h2>
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                     أدخل درجاتك الحالية وحدد التقدير المستهدف لمعرفة المطلوب في النهائي
                   </p>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold mb-1 text-slate-600 dark:text-slate-300">
+                <label className="block text-[11px] font-semibold mb-1 text-[#475569] dark:text-[#94A3B8]">
                   استيراد سريع من مادة (اختياري)
                 </label>
                 <select
                   value={simCourseId}
                   onChange={(e) => handleSelectSimCourse(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900 text-xs outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 >
                   <option value="custom">إدخال يدوي مخصص</option>
                   {courses.map((c) => (
@@ -510,7 +510,7 @@ export default function GradesPage() {
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-semibold mb-1 text-slate-500">
+                  <label className="block text-[11px] font-semibold mb-1 text-[#475569] dark:text-[#94A3B8]">
                     أعمال السنة
                   </label>
                   <input
@@ -523,11 +523,11 @@ export default function GradesPage() {
                       setSimCourseId("custom");
                       setWhatIfCoursework(e.target.value);
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900 text-xs font-bold outline-none focus:border-indigo-500 text-left"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-bold outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold mb-1 text-slate-500">
+                  <label className="block text-[11px] font-semibold mb-1 text-[#475569] dark:text-[#94A3B8]">
                     النصفي
                   </label>
                   <input
@@ -540,11 +540,11 @@ export default function GradesPage() {
                       setSimCourseId("custom");
                       setWhatIfMidterm(e.target.value);
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900 text-xs font-bold outline-none focus:border-indigo-500 text-left"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-bold outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold mb-1 text-slate-500">
+                  <label className="block text-[11px] font-semibold mb-1 text-[#475569] dark:text-[#94A3B8]">
                     درجة النهائي الكلية
                   </label>
                   <input
@@ -557,11 +557,11 @@ export default function GradesPage() {
                       setSimCourseId("custom");
                       setWhatIfFinalMax(e.target.value);
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900 text-xs font-bold outline-none focus:border-indigo-500 text-left"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-bold outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold mb-1 text-slate-500">
+                  <label className="block text-[11px] font-semibold mb-1 text-[#475569] dark:text-[#94A3B8]">
                     المجموع الكلي للمادة
                   </label>
                   <input
@@ -574,7 +574,7 @@ export default function GradesPage() {
                       setSimCourseId("custom");
                       setWhatIfTotalMax(e.target.value);
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900 text-xs font-bold outline-none focus:border-indigo-500 text-left"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-bold outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left"
                   />
                 </div>
               </div>
@@ -583,7 +583,7 @@ export default function GradesPage() {
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold">التقدير المستهدف:</span>
-                  <span className="font-extrabold text-indigo-500 tabular-nums">
+                  <span className="font-extrabold text-[#1E40AF] dark:text-[#3B82F6] tabular-nums">
                     {whatIfTargetPercent}% ({whatIfResult.requiredTotal} / {whatIfResult.totalMax})
                   </span>
                 </div>
@@ -598,8 +598,8 @@ export default function GradesPage() {
                         onClick={() => setWhatIfTargetPercent(preset.percent)}
                         className={`py-1.5 px-1 rounded-xl border text-[10px] font-bold transition-colors ${
                           active
-                            ? "border-indigo-500 bg-indigo-600 text-white"
-                            : "border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40"
+                            ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                            : "border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
                         }`}
                       >
                         <div>{preset.label}</div>
@@ -617,13 +617,13 @@ export default function GradesPage() {
                   value={whatIfTargetPercent}
                   onChange={(e) => setWhatIfTargetPercent(Number(e.target.value))}
                   aria-label="النسبة المئوية المستهدفة"
-                  className="w-full accent-indigo-600 cursor-pointer"
+                  className="w-full accent-[#1E40AF] dark:accent-[#3B82F6] cursor-pointer"
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
-                <span className="text-slate-500">مجموعك الحالي قبل النهائي:</span>
-                <span className="font-extrabold tabular-nums">
+              <div className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between text-xs">
+                <span className="text-[#475569] dark:text-[#94A3B8]">مجموعك الحالي قبل النهائي:</span>
+                <span className="font-extrabold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                   {whatIfResult.currentEarned} / {whatIfResult.totalMax - whatIfResult.finalMax}
                 </span>
               </div>
@@ -639,19 +639,19 @@ export default function GradesPage() {
                   </div>
                 </div>
               ) : whatIfResult.status === "achievable" ? (
-                <div className="p-3.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 text-xs space-y-2">
-                  <p className="font-bold text-indigo-600 dark:text-indigo-300 text-sm">
+                <div className="p-3.5 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-xs space-y-2">
+                  <p className="font-bold text-[#1E40AF] dark:text-[#3B82F6] text-sm">
                     تحتاج {whatIfResult.neededFinal} من {whatIfResult.finalMax} في النهائي لتحقيق هذا التقدير
                   </p>
-                  <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                  <div className="h-2 rounded-full bg-[#E2E8F0] dark:bg-[#1E293B] overflow-hidden">
                     <div
-                      className="h-full gradient-accent-bg rounded-full transition-all"
+                      className="h-full bg-[#1E40AF] dark:bg-[#3B82F6] rounded-full transition-all"
                       style={{
                         width: `${Math.min(100, whatIfResult.neededPercentOfFinal)}%`,
                       }}
                     />
                   </div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                     يعادل <strong>{whatIfResult.neededPercentOfFinal}%</strong> من درجة الاختبار النهائي.
                   </p>
                 </div>
@@ -673,7 +673,7 @@ export default function GradesPage() {
             </div>
 
             {/* رسم بياني بسيط وواضح للأداء */}
-            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4">
+            <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <BarChart3 className="w-4 h-4 text-emerald-400" />
@@ -730,7 +730,7 @@ export default function GradesPage() {
                 })}
               </div>
 
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                 الشريط الداكن يوضح الدرجة المحققة حالياً، والظل الفاتح يوضح السقف الأقصى الممكن بعد الاختبار النهائي.
               </p>
             </div>
@@ -741,33 +741,33 @@ export default function GradesPage() {
       {/* نافذة إدخال وتعديل توزيع ودرجات المادة */}
       {editingCourse && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
           onClick={() => setEditingCourse(null)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-6 shadow-2xl space-y-4"
+            className="w-full max-w-lg rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-6 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold">
+                <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   درجات {editingCourse.name} ({editingCourse.code})
                 </h2>
-                <p className="text-xs text-zinc-500 mt-0.5">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
                   اضبط الوزن الأقصى لكل بند وأدخل درجتك (اترك النهائي فارغاً قبل الامتحان).
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingCourse(null)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSaveGrade} className="space-y-4">
-              <div className="grid grid-cols-3 gap-2.5 text-xs font-bold text-zinc-500 px-1">
+              <div className="grid grid-cols-3 gap-2.5 text-xs font-bold text-[#475569] dark:text-[#94A3B8] px-1">
                 <span>البند</span>
                 <span>الدرجة المحصّلة</span>
                 <span>الدرجة القصوى</span>
@@ -807,7 +807,7 @@ export default function GradesPage() {
                   key={row.label}
                   className="grid grid-cols-3 gap-2.5 items-center"
                 >
-                  <label className="text-xs font-semibold">{row.label}</label>
+                  <label className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">{row.label}</label>
                   <input
                     type="number"
                     step="0.25"
@@ -817,7 +817,7 @@ export default function GradesPage() {
                     value={row.score}
                     onChange={(e) => row.setScore(e.target.value)}
                     placeholder="—"
-                    className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500 text-left"
+                    className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left"
                   />
                   <input
                     type="number"
@@ -828,16 +828,16 @@ export default function GradesPage() {
                     dir="ltr"
                     value={row.max}
                     onChange={(e) => row.setMax(Number(e.target.value))}
-                    className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500 text-left"
+                    className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left"
                   />
                 </div>
               ))}
 
-              <div className="flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                <span className="text-zinc-500">مجموع الدرجات القصوى:</span>
+              <div className="flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]">
+                <span className="text-[#475569] dark:text-[#94A3B8]">مجموع الدرجات القصوى:</span>
                 <span
                   className={`font-bold ${
-                    modalMaxSum === 100 ? "text-emerald-500" : "text-amber-500"
+                    modalMaxSum === 100 ? "text-emerald-600 dark:text-emerald-400" : "text-[#92400E] dark:text-[#F59E0B]"
                   }`}
                 >
                   {modalMaxSum} {modalMaxSum !== 100 ? "(يُفضل أن يكون 100)" : "✓"}
@@ -848,14 +848,14 @@ export default function GradesPage() {
                 <button
                   type="button"
                   onClick={() => setEditingCourse(null)}
-                  className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-semibold"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+                  className="px-4 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold"
                 >
                   {saving ? "جارٍ الحفظ..." : "حفظ الدرجات"}
                 </button>

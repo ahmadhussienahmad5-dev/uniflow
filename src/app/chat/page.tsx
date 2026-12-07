@@ -13,6 +13,7 @@ import {
   CloudOff,
   Code2,
   CornerUpLeft,
+  FileText,
   Filter,
   Loader2,
   Lock,
@@ -23,7 +24,6 @@ import {
   Send,
   ShieldCheck,
   SmilePlus,
-  Sparkles,
   Trash2,
   Unlock,
   X,
@@ -1001,11 +1001,11 @@ export default function BatchChatPage() {
       {/* الترويسة + تبويبات الغرف الثلاث */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2">
-            <MessageSquare className="w-6 h-6 text-indigo-500" />
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2 text-[#0F172A] dark:text-[#F8FAFC]">
+            <MessageSquare className="w-6 h-6 text-[#1E40AF] dark:text-[#3B82F6]" />
             <span>دردشة الدفعة الذكية</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] mt-0.5">
             تواصل لحظي بالردود والتفاعلات والأكواد البرمجية مع ربط مباشر بالمساعد الذكي.
           </p>
         </div>
@@ -1022,21 +1022,21 @@ export default function BatchChatPage() {
                 key={room.id}
                 type="button"
                 onClick={() => setActiveRoomId(room.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
                   active
-                    ? "gradient-accent-bg text-white shadow-sm"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80"
+                    ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                    : "text-[#475569] dark:text-[#94A3B8] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
                 }`}
               >
                 <span>{room.name}</span>
                 {roomMuted && (
                   <BellOff
-                    className={`w-3 h-3 ${active ? "text-white/80" : "text-slate-400"}`}
+                    className={`w-3 h-3 ${active ? "text-white/80" : "text-[#475569] dark:text-[#94A3B8]"}`}
                   />
                 )}
                 {room.is_locked && (
                   <Lock
-                    className={`w-3 h-3 ${active ? "text-amber-200" : "text-amber-500"}`}
+                    className={`w-3 h-3 ${active ? "text-amber-200" : "text-[#D97706] dark:text-[#F59E0B]"}`}
                   />
                 )}
                 {roomUnread > 0 && (
@@ -1055,9 +1055,9 @@ export default function BatchChatPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="space-y-0.5">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm font-bold">{activeRoom.name}</h2>
+              <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{activeRoom.name}</h2>
               {activeRoom.is_locked ? (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] text-[#92400E] dark:text-[#F59E0B] border border-[#D97706]/30 dark:border-[#F59E0B]/30">
                   <Lock className="w-3 h-3" />
                   مقفلة مؤقتاً
                 </span>
@@ -1066,12 +1066,12 @@ export default function BatchChatPage() {
                   مفتوحة للنقاش
                 </span>
               )}
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                 ({filteredMessages.length} رسالة)
               </span>
             </div>
             {activeRoom.description && (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 {activeRoom.description}
               </p>
             )}
@@ -1093,13 +1093,13 @@ export default function BatchChatPage() {
               className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors ${
                 isCurrentRoomMuted
                   ? "border-rose-500/35 bg-rose-500/10 text-rose-600 dark:text-rose-300 hover:bg-rose-500/20"
-                  : "border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40"
+                  : "border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
               }`}
             >
               {isCurrentRoomMuted ? (
                 <BellOff className="w-3.5 h-3.5" />
               ) : (
-                <Bell className="w-3.5 h-3.5 text-indigo-500" />
+                <Bell className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
               )}
               <span>
                 {chatGlobalMuted
@@ -1118,7 +1118,7 @@ export default function BatchChatPage() {
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${
                   activeRoom.is_locked
                     ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/20"
-                    : "border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-300 hover:bg-amber-500/20"
+                    : "border-[#D97706]/30 dark:border-[#F59E0B]/30 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] text-[#92400E] dark:text-[#F59E0B] hover:opacity-90"
                 }`}
               >
                 {togglingLock ? (
@@ -1138,7 +1138,7 @@ export default function BatchChatPage() {
 
         {/* شريط فلترة رسائل المادة */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 shrink-0">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] shrink-0">
             <Filter className="w-3.5 h-3.5" />
             <span>تصفية حسب المادة:</span>
           </span>
@@ -1147,8 +1147,8 @@ export default function BatchChatPage() {
             onClick={() => setSelectedCourseFilter("all")}
             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 border transition-colors ${
               selectedCourseFilter === "all"
-                ? "bg-indigo-600 text-white border-indigo-600"
-                : "border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40"
+                ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white border-[#1E40AF] dark:border-[#3B82F6]"
+                : "border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
             }`}
           >
             الكل
@@ -1160,8 +1160,8 @@ export default function BatchChatPage() {
               onClick={() => setSelectedCourseFilter(tag)}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 border transition-colors ${
                 selectedCourseFilter === tag
-                  ? "bg-indigo-600 text-white border-indigo-600"
-                  : "border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40"
+                  ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white border-[#1E40AF] dark:border-[#3B82F6]"
+                  : "border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
               }`}
             >
               {tag}
@@ -1171,7 +1171,7 @@ export default function BatchChatPage() {
       </div>
 
       {isOfflineActive && (
-        <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-600 dark:text-amber-300 flex items-center gap-2">
+        <div className="rounded-2xl border border-[#D97706]/30 dark:border-[#F59E0B]/30 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] px-4 py-2.5 text-xs font-semibold text-[#92400E] dark:text-[#F59E0B] flex items-center gap-2">
           <CloudOff className="w-4 h-4 shrink-0" />
           <span>
             أنت في وضع الأوفلاين حالياً؛ يمكنك قراءة الرسائل المحفوظة مسبقاً، وسيتاح الإرسال عند عودة الاتصال.
@@ -1187,7 +1187,7 @@ export default function BatchChatPage() {
 
       {/* بطاقة ملخص اليوم بالذكاء الاصطناعي */}
       {(activeDailySummary || isAdmin) && (
-        <div className="rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-500/10 via-indigo-500/5 to-transparent p-3.5 sm:p-4 space-y-2.5">
+        <div className="rounded-2xl border border-[#1E40AF]/25 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] p-3.5 sm:p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
@@ -1196,28 +1196,28 @@ export default function BatchChatPage() {
               }}
               className="flex items-center gap-2 text-start min-w-0"
             >
-              <span className="w-7 h-7 rounded-xl bg-violet-500/15 text-violet-500 dark:text-violet-300 flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4" />
+              <span className="w-7 h-7 rounded-xl bg-white dark:bg-[#131C31] text-[#1E40AF] dark:text-[#3B82F6] flex items-center justify-center shrink-0 border border-[#E2E8F0] dark:border-[#1E293B]">
+                <FileText className="w-4 h-4" />
               </span>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs sm:text-sm font-bold text-violet-700 dark:text-violet-200">
+                  <span className="text-xs sm:text-sm font-bold text-[#1E40AF] dark:text-[#3B82F6]">
                     ملخص اليوم بالذكاء الاصطناعي
                   </span>
                   {activeDailySummary && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-600 dark:text-violet-300">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-[#131C31] text-[#1E40AF] dark:text-[#3B82F6] border border-[#E2E8F0] dark:border-[#1E293B]">
                       {activeDailySummary.messages_count} رسالة
                     </span>
                   )}
                 </div>
                 {!activeDailySummary && isAdmin && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                     لم يُولّد ملخص اليوم لهذه الغرفة بعد.
                   </p>
                 )}
               </div>
               {activeDailySummary && (
-                <span className="text-violet-500 ms-1">
+                <span className="text-[#1E40AF] dark:text-[#3B82F6] ms-1">
                   {summaryExpanded ? (
                     <ChevronUp className="w-4 h-4" />
                   ) : (
@@ -1232,12 +1232,12 @@ export default function BatchChatPage() {
                 type="button"
                 disabled={generatingSummary || isOfflineActive}
                 onClick={() => void handleGenerateDailySummary()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white text-[11px] font-bold transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-50 text-white text-[11px] font-bold transition-colors shrink-0"
               >
                 {generatingSummary ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <FileText className="w-3.5 h-3.5" />
                 )}
                 <span>
                   {generatingSummary
@@ -1249,7 +1249,7 @@ export default function BatchChatPage() {
           </div>
 
           {activeDailySummary && summaryExpanded && (
-            <div className="rounded-xl border border-violet-500/20 bg-white/80 dark:bg-slate-900/80 p-3.5 text-xs sm:text-sm leading-relaxed">
+            <div className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-3.5 text-xs sm:text-sm leading-relaxed">
               <MarkdownRenderer content={activeDailySummary.summary_text} />
             </div>
           )}
@@ -1258,8 +1258,8 @@ export default function BatchChatPage() {
 
       {/* الرسائل المثبتة أعلى الغرفة */}
       {pinnedMessages.length > 0 && (
-        <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/8 dark:bg-indigo-500/12 p-3.5 space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-300">
+        <div className="rounded-2xl border border-[#1E40AF]/25 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] p-3.5 space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#1E40AF] dark:text-[#3B82F6]">
             <Pin className="w-3.5 h-3.5" />
             <span>رسائل مثبتة في {activeRoom.name}</span>
           </div>
@@ -1267,18 +1267,18 @@ export default function BatchChatPage() {
             {pinnedMessages.map((pm) => (
               <div
                 key={`pinned-${pm.id}`}
-                className="rounded-xl border border-indigo-500/20 bg-white/85 dark:bg-slate-900/90 p-3 flex items-start justify-between gap-2"
+                className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-3 flex items-start justify-between gap-2"
               >
                 <div className="min-w-0 space-y-1 flex-1">
                   <div className="flex items-center gap-2 flex-wrap text-[11px]">
-                    <span className="font-bold">{pm.sender_name}</span>
+                    <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">{pm.sender_name}</span>
                     {pm.course_tag && (
-                      <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500 font-bold text-[10px]">
+                      <span className="px-2 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] font-bold text-[10px]">
                         {pm.course_tag}
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-slate-700 dark:text-slate-200 line-clamp-3">
+                  <div className="text-xs text-[#475569] dark:text-[#94A3B8] line-clamp-3">
                     {pm.content}
                   </div>
                 </div>
@@ -1286,9 +1286,9 @@ export default function BatchChatPage() {
                   <button
                     type="button"
                     onClick={() => handleAskAssistant(pm)}
-                    className="px-2 py-1 rounded-lg bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-600 dark:text-indigo-300 text-[10px] font-bold inline-flex items-center gap-1"
+                    className="px-2 py-1 rounded-lg bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] hover:opacity-90 text-[#1E40AF] dark:text-[#3B82F6] text-[10px] font-bold inline-flex items-center gap-1"
                   >
-                    <Sparkles className="w-3 h-3" />
+                    <Bot className="w-3 h-3" />
                     <span>اسأل المساعد</span>
                   </button>
                   {isAdmin && (
@@ -1298,7 +1298,7 @@ export default function BatchChatPage() {
                       onClick={() => void handleTogglePin(pm)}
                       title="إلغاء التثبيت"
                       aria-label="إلغاء التثبيت"
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-amber-500"
+                      className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#D97706] dark:hover:text-[#F59E0B]"
                     >
                       <PinOff className="w-3.5 h-3.5" />
                     </button>
@@ -1311,17 +1311,17 @@ export default function BatchChatPage() {
       )}
 
       {/* صندوق المحادثة */}
-      <div className="rounded-2xl border glass-card flex flex-col overflow-hidden shadow-sm">
+      <div className="rounded-2xl border glass-card flex flex-col overflow-hidden">
         {/* قائمة الرسائل */}
         <div className="p-4 space-y-3 min-h-[340px] max-h-[56vh] overflow-y-auto">
           {loading ? (
-            <div className="h-64 flex items-center justify-center gap-2 text-xs text-slate-500">
+            <div className="h-64 flex items-center justify-center gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
               <Loader2 className="w-4 h-4 animate-spin" />
               <span>جارٍ تحميل الرسائل...</span>
             </div>
           ) : filteredMessages.length === 0 ? (
-            <div className="h-64 flex flex-col items-center justify-center text-center space-y-2 text-xs text-slate-500">
-              <MessageSquare className="w-8 h-8 text-slate-400" />
+            <div className="h-64 flex flex-col items-center justify-center text-center space-y-2 text-xs text-[#475569] dark:text-[#94A3B8]">
+              <MessageSquare className="w-8 h-8 text-[#475569] dark:text-[#94A3B8]" />
               <p className="font-semibold">
                 {selectedCourseFilter !== "all"
                   ? `لا توجد رسائل موسومة بمادة «${selectedCourseFilter}» في هذه الغرفة.`
@@ -1339,40 +1339,40 @@ export default function BatchChatPage() {
                 <div
                   key={msg.id}
                   id={`chat-msg-${msg.id}`}
-                  className={`rounded-2xl border p-3.5 space-y-2 transition-all duration-300 ${
+                  className={`rounded-2xl border p-3.5 space-y-2 transition-colors duration-300 ${
                     isHighlighted
-                      ? "ring-2 ring-indigo-500 border-indigo-500 bg-indigo-500/12"
+                      ? "ring-2 ring-[#1E40AF] dark:ring-[#3B82F6] border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)]"
                       : msg.is_pinned
-                        ? "border-indigo-500/40 bg-indigo-500/6"
+                        ? "border-[#1E40AF]/40 dark:border-[#3B82F6]/40 bg-[#EFF6FF]/60 dark:bg-[rgba(59,130,246,0.08)]"
                         : isOwn
-                          ? "border-indigo-500/25 bg-indigo-500/[0.05] dark:bg-indigo-500/[0.08]"
-                          : "border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/55"
+                          ? "border-[#1E40AF]/25 dark:border-[#3B82F6]/30 bg-[#EFF6FF]/50 dark:bg-[rgba(59,130,246,0.08)]"
+                          : "border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120]"
                   }`}
                 >
                   {/* رأس الرسالة */}
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-bold">
+                      <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                         {msg.sender_name || "طالب"}
                       </span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]">
                         مجموعة {msg.sender_group}
                       </span>
                       {msg.course_tag && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] border border-[#1E40AF]/25 dark:border-[#3B82F6]/30">
                           <BookOpen className="w-2.5 h-2.5" />
                           {msg.course_tag}
                         </span>
                       )}
                       {msg.is_pinned && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] text-[#92400E] dark:text-[#F59E0B]">
                           <Pin className="w-2.5 h-2.5" />
                           مثبتة
                         </span>
                       )}
                     </div>
 
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
                       {formatMessageTime(msg.created_at)}
                     </span>
                   </div>
@@ -1382,13 +1382,13 @@ export default function BatchChatPage() {
                     <button
                       type="button"
                       onClick={() => handleScrollToMessage(msg.reply_to_id)}
-                      className="w-full text-start rounded-xl border-s-4 border-indigo-500 bg-indigo-500/8 dark:bg-indigo-500/12 px-3 py-2 text-xs hover:bg-indigo-500/15 transition-colors"
+                      className="w-full text-start rounded-xl border-s-4 border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] px-3 py-2 text-xs hover:opacity-90 transition-opacity"
                     >
-                      <span className="flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-300">
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-[#1E40AF] dark:text-[#3B82F6]">
                         <CornerUpLeft className="w-3 h-3" />
                         <span>{msg.reply_to_sender || "رسالة سابقة"}</span>
                       </span>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                      <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate mt-0.5">
                         {msg.reply_to_content || "الانتقال للرسالة الأصلية"}
                       </p>
                     </button>
@@ -1408,10 +1408,10 @@ export default function BatchChatPage() {
                           type="button"
                           disabled={isOfflineActive}
                           onClick={() => void handleToggleReaction(msg.id, r.emoji)}
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-all ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors ${
                             r.reactedByMe
-                              ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-600 dark:text-indigo-200 font-bold"
-                              : "border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-indigo-500/40"
+                              ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] font-bold"
+                              : "border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-[#475569] dark:text-[#94A3B8] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
                           }`}
                         >
                           <span>{r.emoji}</span>
@@ -1423,13 +1423,13 @@ export default function BatchChatPage() {
 
                   {/* شريط اختيار الإيموجي السريع */}
                   {openReactionBarId === msg.id && (
-                    <div className="inline-flex items-center gap-1 p-1.5 rounded-2xl border border-indigo-500/30 bg-white dark:bg-[#141724] shadow-lg">
+                    <div className="inline-flex items-center gap-1 p-1.5 rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31]">
                       {QUICK_REACTION_EMOJIS.map((emoji) => (
                         <button
                           key={emoji}
                           type="button"
                           onClick={() => void handleToggleReaction(msg.id, emoji)}
-                          className="w-8 h-8 rounded-xl hover:bg-indigo-500/15 text-base flex items-center justify-center transition-transform hover:scale-110"
+                          className="w-8 h-8 rounded-xl hover:bg-[#EFF6FF] dark:hover:bg-[rgba(59,130,246,0.14)] text-base flex items-center justify-center transition-transform hover:scale-110"
                           aria-label={`تفاعل ${emoji}`}
                         >
                           {emoji}
@@ -1439,13 +1439,13 @@ export default function BatchChatPage() {
                   )}
 
                   {/* أزرار الإجراءات بجانب الرسالة */}
-                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800/80 flex-wrap">
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#E2E8F0] dark:border-[#1E293B] flex-wrap">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <button
                         type="button"
                         onClick={() => handleStartReply(msg)}
                         disabled={!canSend}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 hover:bg-indigo-500/15 hover:text-indigo-500 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition-colors disabled:opacity-50"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B] hover:border-[#1E40AF] dark:hover:border-[#3B82F6] hover:text-[#1E40AF] dark:hover:text-[#3B82F6] text-[#475569] dark:text-[#94A3B8] text-[11px] font-bold transition-colors disabled:opacity-50"
                       >
                         <Reply className="w-3.5 h-3.5" />
                         <span>رد</span>
@@ -1459,7 +1459,7 @@ export default function BatchChatPage() {
                             cur === msg.id ? null : msg.id
                           )
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 hover:bg-amber-500/15 hover:text-amber-500 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition-colors disabled:opacity-50"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B] hover:border-[#D97706] dark:hover:border-[#F59E0B] hover:text-[#D97706] dark:hover:text-[#F59E0B] text-[#475569] dark:text-[#94A3B8] text-[11px] font-bold transition-colors disabled:opacity-50"
                         title="تفاعل على الرسالة"
                       >
                         <SmilePlus className="w-3.5 h-3.5" />
@@ -1469,7 +1469,7 @@ export default function BatchChatPage() {
                       <button
                         type="button"
                         onClick={() => handleAskAssistant(msg)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-600 dark:text-indigo-300 text-[11px] font-bold transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] hover:opacity-90 text-[#1E40AF] dark:text-[#3B82F6] text-[11px] font-bold transition-opacity"
                       >
                         <Bot className="w-3.5 h-3.5" />
                         <span>اسأل المساعد</span>
@@ -1484,8 +1484,8 @@ export default function BatchChatPage() {
                           onClick={() => void handleTogglePin(msg)}
                           className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
                             msg.is_pinned
-                              ? "text-amber-500 bg-amber-500/10 hover:bg-amber-500/20"
-                              : "text-slate-500 hover:text-indigo-500 hover:bg-slate-200/60 dark:hover:bg-slate-800"
+                              ? "text-[#92400E] dark:text-[#F59E0B] bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] hover:opacity-90"
+                              : "text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6] hover:bg-white dark:hover:bg-[#131C31]"
                           }`}
                           title={msg.is_pinned ? "إلغاء التثبيت" : "تثبيت الرسالة"}
                         >
@@ -1503,7 +1503,7 @@ export default function BatchChatPage() {
                           type="button"
                           disabled={busyMsgId === msg.id || isOfflineActive}
                           onClick={() => void handleDeleteMessage(msg)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
                           title="حذف الرسالة"
                           aria-label="حذف الرسالة"
                         >
@@ -1523,10 +1523,10 @@ export default function BatchChatPage() {
         {/* نموذج الإرسال (نصوص وأكواد فقط) */}
         <form
           onSubmit={handleSendMessage}
-          className="border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/55 p-3.5 space-y-2.5"
+          className="border-t border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3.5 space-y-2.5"
         >
           {activeRoom.is_locked && !isAdmin && (
-            <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-600 dark:text-amber-300 flex items-center gap-2">
+            <div className="rounded-xl border border-[#D97706]/30 dark:border-[#F59E0B]/30 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] px-3 py-2 text-xs font-semibold text-[#92400E] dark:text-[#F59E0B] flex items-center gap-2">
               <Lock className="w-4 h-4 shrink-0" />
               <span>
                 هذه الغرفة مقفلة مؤقتاً من قِبل المسؤول. يمكنك قراءة الرسائل فقط حالياً.
@@ -1535,7 +1535,7 @@ export default function BatchChatPage() {
           )}
 
           {activeRoom.is_locked && isAdmin && (
-            <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-[11px] font-semibold text-indigo-500 flex items-center gap-1.5">
+            <div className="rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] px-3 py-1.5 text-[11px] font-semibold text-[#1E40AF] dark:text-[#3B82F6] flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
               <span>
                 الغرفة مقفلة على الطلاب؛ يمكنك الإرسال كمسؤول فقط.
@@ -1545,20 +1545,20 @@ export default function BatchChatPage() {
 
           {/* شريط معاينة الرد فوق مربع الكتابة */}
           {replyingTo && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3 py-2 text-xs">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] px-3 py-2 text-xs">
               <div className="min-w-0">
-                <p className="font-bold text-indigo-600 dark:text-indigo-300 flex items-center gap-1">
+                <p className="font-bold text-[#1E40AF] dark:text-[#3B82F6] flex items-center gap-1">
                   <CornerUpLeft className="w-3.5 h-3.5" />
                   <span>الرد على {replyingTo.sender_name || "طالب"}</span>
                 </p>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate">
                   {replyingTo.content}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setReplyingTo(null)}
-                className="p-1 rounded-lg text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 shrink-0"
+                className="p-1 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-rose-500 hover:bg-rose-500/10 shrink-0"
                 aria-label="إلغاء الرد"
               >
                 <X className="w-4 h-4" />
@@ -1573,7 +1573,7 @@ export default function BatchChatPage() {
                 onChange={(e) => setComposerCourseTag(e.target.value)}
                 disabled={!canSend}
                 aria-label="وسم المادة (اختياري)"
-                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-xs outline-none focus:border-indigo-500 max-w-[260px]"
+                className="px-3 py-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] max-w-[260px]"
               >
                 <option value="">وسم المادة (اختياري): بدون وسم</option>
                 {courseTagOptions.map((c) => (
@@ -1587,15 +1587,15 @@ export default function BatchChatPage() {
                 type="button"
                 disabled={!canSend}
                 onClick={handleInsertCodeBlock}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-indigo-500/40 disabled:opacity-50 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:border-[#1E40AF] dark:hover:border-[#3B82F6] disabled:opacity-50 transition-colors"
                 title="إدراج قالب كود برمجي"
               >
-                <Code2 className="w-3.5 h-3.5 text-indigo-500" />
+                <Code2 className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
                 <span>إدراج كود</span>
               </button>
             </div>
 
-            <span className="text-[10px] text-slate-500">
+            <span className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
               نصوص وأكواد برمجية فقط
             </span>
           </div>
@@ -1619,12 +1619,12 @@ export default function BatchChatPage() {
                   ? "الغرفة مقفلة مؤقتاً..."
                   : "اكتب رسالتك أو الكود البرمجي هنا... (Enter للإرسال، Shift+Enter لسطر جديد)"
               }
-              className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-xs sm:text-sm outline-none focus:border-indigo-500 disabled:opacity-50 resize-y min-h-[46px] max-h-40"
+              className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs sm:text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] disabled:opacity-50 resize-y min-h-[46px] max-h-40"
             />
             <button
               type="submit"
               disabled={!canSend || sending || !composerText.trim()}
-              className="px-4 py-3 rounded-xl gradient-accent-bg hover:opacity-95 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-opacity"
+              className="px-4 py-3 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors"
             >
               {sending ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

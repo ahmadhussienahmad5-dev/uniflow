@@ -8,8 +8,8 @@ import {
   CheckCheck,
   Loader2,
   Megaphone,
+  PenLine,
   Send,
-  Sparkles,
   Trash2,
   User,
 } from "lucide-react";
@@ -30,8 +30,8 @@ const TYPE_LABELS: Record<StudentNotificationType, string> = {
 };
 
 const TYPE_BADGE_STYLES: Record<StudentNotificationType, string> = {
-  assignment: "bg-amber-500/15 text-amber-500 border-amber-500/30",
-  announcement: "bg-indigo-500/15 text-indigo-500 border-indigo-500/30",
+  assignment: "bg-[#FEF3C7] text-[#92400E] border-[#FDE68A] dark:bg-[rgba(245,158,11,0.15)] dark:text-[#F59E0B] dark:border-[#F59E0B]/30",
+  announcement: "bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] dark:bg-[rgba(59,130,246,0.14)] dark:text-[#3B82F6] dark:border-[#3B82F6]/30",
   exam: "bg-rose-500/15 text-rose-500 border-rose-500/30",
   lecture: "bg-emerald-500/15 text-emerald-500 border-emerald-500/30",
 };
@@ -240,20 +240,20 @@ export function AdminAiBroadcasterCard({
   };
 
   return (
-    <section className="rounded-2xl border border-indigo-500/30 bg-white dark:bg-[#18181B] p-5 space-y-4">
+    <section className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-xl bg-indigo-600/15 text-indigo-500 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] flex items-center justify-center shrink-0">
             <Megaphone className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-sm sm:text-base font-bold flex items-center gap-2">
               <span>المذيع الذكي للإشعارات والتكاليف</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]">
                 Gemini AI
               </span>
             </h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               اكتب رسالة سريعة ومختصرة ليصيغها الذكاء الاصطناعي كإشعار احترافي ويرسلها فورياً لكل الطلاب.
             </p>
           </div>
@@ -267,7 +267,7 @@ export function AdminAiBroadcasterCard({
           value={rawInput}
           onChange={(e) => setRawInput(e.target.value)}
           placeholder="مثال: يوجد تكليف برمجة من دكتور محمد السوطي يسلم الثلاثاء القادم لمجموعة A"
-          className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs sm:text-sm outline-none focus:border-indigo-500"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs sm:text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -275,12 +275,12 @@ export function AdminAiBroadcasterCard({
             type="button"
             disabled={drafting}
             onClick={() => void handleDraftWithAi()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
           >
             {drafting ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <Sparkles className="w-4 h-4" />
+              <PenLine className="w-4 h-4" />
             )}
             <span>
               {drafting ? "جارٍ الصياغة بالذكاء الاصطناعي..." : "صياغة بالذكاء الاصطناعي"}
@@ -294,7 +294,7 @@ export function AdminAiBroadcasterCard({
                 setTitle("تنبيه دراسي جديد");
                 setBody(rawInput.trim() || "");
               }}
-              className="text-xs font-semibold text-zinc-500 hover:text-indigo-500"
+              className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6]"
             >
               أو كتابة الإشعار يدوياً
             </button>
@@ -312,10 +312,10 @@ export function AdminAiBroadcasterCard({
       {hasDraft && (
         <form
           onSubmit={handleSendToStudents}
-          className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/60 p-4 space-y-3"
+          className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-4 space-y-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-indigo-500 flex items-center gap-1.5">
+            <span className="text-xs font-bold text-[#1E40AF] dark:text-[#3B82F6] flex items-center gap-1.5">
               <CheckCheck className="w-4 h-4" />
               <span>معاينة الإشعار وتعديله قبل الإرسال</span>
             </span>
@@ -333,7 +333,7 @@ export function AdminAiBroadcasterCard({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="عنوان الإشعار..."
-              className="sm:col-span-2 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs font-bold outline-none focus:border-indigo-500"
+              className="sm:col-span-2 px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs font-bold outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
             />
 
             <select
@@ -342,7 +342,7 @@ export function AdminAiBroadcasterCard({
                 setType(e.target.value as StudentNotificationType)
               }
               aria-label="نوع الإشعار"
-              className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs outline-none"
+              className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs outline-none"
             >
               <option value="assignment">النوع: تكليف</option>
               <option value="announcement">النوع: إعلان</option>
@@ -354,7 +354,7 @@ export function AdminAiBroadcasterCard({
               value={targetGroup}
               onChange={(e) => setTargetGroup(e.target.value as ScheduleGroup)}
               aria-label="المجموعة المستهدفة"
-              className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs outline-none"
+              className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs outline-none"
             >
               <option value="all">المستهدف: الجميع</option>
               <option value="A">المستهدف: مجموعة A</option>
@@ -368,7 +368,7 @@ export function AdminAiBroadcasterCard({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="نص الإشعار للطلاب..."
-            className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs leading-relaxed outline-none focus:border-indigo-500"
+            className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs leading-relaxed outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -377,21 +377,21 @@ export function AdminAiBroadcasterCard({
               value={courseName}
               onChange={(e) => setCourseName(e.target.value)}
               placeholder="اسم المادة (اختياري)"
-              className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs outline-none focus:border-indigo-500"
+              className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
             />
             <input
               type="text"
               value={doctorName}
               onChange={(e) => setDoctorName(e.target.value)}
               placeholder="اسم الدكتور (اختياري)"
-              className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs outline-none focus:border-indigo-500"
+              className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
             />
             <input
               type="text"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
               placeholder="الموعد النهائي (YYYY-MM-DD)"
-              className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs outline-none focus:border-indigo-500"
+              className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
             />
           </div>
 
@@ -401,7 +401,7 @@ export function AdminAiBroadcasterCard({
                 type="checkbox"
                 checked={alsoAddToSharedBoard}
                 onChange={(e) => setAlsoAddToSharedBoard(e.target.checked)}
-                className="rounded border-zinc-400 text-indigo-600 focus:ring-indigo-500"
+                className="rounded border-[#E2E8F0] dark:border-[#1E293B] accent-[#1E40AF] dark:accent-[#3B82F6]"
               />
               <span>إضافة تلقائية إلى الإعلانات / التكاليف المشتركة</span>
             </label>
@@ -425,15 +425,15 @@ export function AdminAiBroadcasterCard({
       {/* آخر الإشعارات المرسلة */}
       {studentNotifications.length > 0 && (
         <div className="space-y-2 pt-1">
-          <p className="text-xs font-bold text-zinc-500 flex items-center gap-1.5">
-            <BellRing className="w-3.5 h-3.5 text-indigo-400" />
+          <p className="text-xs font-bold text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5">
+            <BellRing className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
             <span>آخر الإشعارات المرسلة ({studentNotifications.length})</span>
           </p>
           <div className="space-y-2 max-h-60 overflow-y-auto">
             {studentNotifications.slice(0, 6).map((n) => (
               <div
                 key={n.id}
-                className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/50 p-3 flex items-start justify-between gap-2"
+                className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3 flex items-start justify-between gap-2"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#3B82F6</color>
+    <color name="colorPrimaryDark">#0B1120</color>
+    <color name="colorAccent">#3B82F6</color>
+    <color name="statusBarBackground">#0B1120</color>
+    <color name="navigationBarBackground">#131C31</color>
+    <color name="splashBackground">#0B1120</color>
+    <bool name="isLightStatusBar">false</bool>
+</resources>

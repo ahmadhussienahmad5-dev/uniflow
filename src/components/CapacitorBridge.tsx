@@ -22,18 +22,31 @@ export function CapacitorBridge() {
     }
   }, [isLoading]);
 
-  // مزامنة شريط الحالة مع الوضع الليلي والنهاري للتطبيق
+  // مزامنة شريط الحالة مع الوضع الليلي والنهاري للتطبيق (Android + PWA)
   useEffect(() => {
+    const targetColor = theme === "dark" ? "#0B1120" : "#F5F7FA";
+    if (typeof document !== "undefined") {
+      let meta = document.querySelector(
+        'meta[name="theme-color"]:not([media])'
+      ) as HTMLMetaElement | null;
+      if (!meta) {
+        meta = document.createElement("meta");
+        meta.name = "theme-color";
+        document.head.appendChild(meta);
+      }
+      meta.content = targetColor;
+    }
+
     if (!Capacitor.isNativePlatform()) return;
     const applyStatusBar = async () => {
       try {
         await StatusBar.setOverlaysWebView({ overlay: false });
         if (theme === "dark") {
           await StatusBar.setStyle({ style: Style.Dark });
-          await StatusBar.setBackgroundColor({ color: "#08090F" });
+          await StatusBar.setBackgroundColor({ color: "#0B1120" });
         } else {
           await StatusBar.setStyle({ style: Style.Light });
-          await StatusBar.setBackgroundColor({ color: "#F4F7FB" });
+          await StatusBar.setBackgroundColor({ color: "#F5F7FA" });
         }
       } catch {
         // تجاهل على المنصات التي لا تدعم تغيير اللون

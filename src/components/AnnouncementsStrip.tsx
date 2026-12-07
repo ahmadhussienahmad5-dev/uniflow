@@ -25,14 +25,14 @@ const PRIORITY_META: Record<
   important: {
     label: "مهم",
     badge:
-      "bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/35",
-    border: "border-amber-500/35 bg-amber-500/[0.04]",
+      "bg-[#FEF3C7] text-[#92400E] border-[#FDE68A] dark:bg-[rgba(245,158,11,0.15)] dark:text-[#F59E0B] dark:border-[#F59E0B]/30",
+    border: "border-[#FDE68A] dark:border-[#F59E0B]/30 bg-[#FEF3C7]/40 dark:bg-[rgba(245,158,11,0.06)]",
   },
   normal: {
     label: "عادي",
     badge:
-      "bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30",
-    border: "border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/60",
+      "bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] dark:bg-[rgba(59,130,246,0.14)] dark:text-[#3B82F6] dark:border-[#3B82F6]/30",
+    border: "border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120]",
   },
 };
 
@@ -87,16 +87,16 @@ export function AnnouncementsStrip() {
   return (
     <section
       aria-label="آخر الإعلانات الرسمية"
-      className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4 sm:p-5 space-y-3"
+      className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-4 sm:p-5 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] flex items-center justify-center">
             <Megaphone className="w-4 h-4" />
           </div>
           <div>
             <h2 className="text-sm font-bold">آخر الإعلانات</h2>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
               إعلانات الدفعة ومجموعة {studentGroup} المثبّتة والنشطة
             </p>
           </div>
@@ -106,7 +106,7 @@ export function AnnouncementsStrip() {
           <button
             type="button"
             onClick={() => setShowAll((s) => !s)}
-            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-800 px-2.5 py-1 text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 hover:border-indigo-500/40"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] px-2.5 py-1 text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
           >
             {showAll ? (
               <>
@@ -146,13 +146,13 @@ export function AnnouncementsStrip() {
                   </span>
 
                   {item.is_pinned && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-500 dark:text-indigo-300">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] dark:border-[#3B82F6]/30 dark:bg-[rgba(59,130,246,0.14)] px-2 py-0.5 text-[10px] font-semibold text-[#1E40AF] dark:text-[#3B82F6]">
                       <Pin className="w-3 h-3" />
                       مثبّت
                     </span>
                   )}
 
-                  <span className="rounded-full bg-zinc-200/70 dark:bg-zinc-800 px-2 py-0.5 text-[10px] font-semibold text-zinc-700 dark:text-zinc-300">
+                  <span className="rounded-full bg-[#E2E8F0]/70 dark:bg-[#1E293B] px-2 py-0.5 text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
                     {item.target_group === "all"
                       ? "الكل"
                       : `مجموعة ${item.target_group}`}

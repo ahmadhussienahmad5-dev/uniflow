@@ -34,8 +34,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#08090F" },
-    { media: "(prefers-color-scheme: light)", color: "#F4F7FB" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B1120" },
+    { media: "(prefers-color-scheme: light)", color: "#F5F7FA" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -53,7 +53,7 @@ export default function RootLayout({
       className={`dark ${ibmPlexArabic.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen antialiased bg-[#F4F7FB] text-slate-900 dark:bg-[#08090F] dark:text-slate-100 selection:bg-indigo-500/30">
+      <body className="min-h-screen antialiased bg-[#F5F7FA] text-[#0F172A] dark:bg-[#0B1120] dark:text-[#F8FAFC] selection:bg-[#1E40AF]/20 dark:selection:bg-[#3B82F6]/25">
         <UniFlowProvider>
           <PwaRegistrar />
           <CapacitorBridge />

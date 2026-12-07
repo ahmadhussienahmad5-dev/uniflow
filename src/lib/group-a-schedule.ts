@@ -15,20 +15,20 @@ export const SESSION_TYPE_STYLES: Record<
   { badge: string; accent: string }
 > = {
   نظري: {
-    badge: "bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 border-indigo-500/30",
-    accent: "#6366F1",
+    badge: "bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] dark:bg-[rgba(59,130,246,0.14)] dark:text-[#60A5FA] dark:border-[#3B82F6]/30",
+    accent: "#1E40AF",
   },
   عملي: {
-    badge: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30",
+    badge: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
     accent: "#10B981",
   },
   تمارين: {
-    badge: "bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/30",
-    accent: "#F59E0B",
+    badge: "bg-[#FEF3C7] text-[#92400E] border-[#FDE68A] dark:bg-[rgba(245,158,11,0.15)] dark:text-[#F59E0B] dark:border-[#F59E0B]/30",
+    accent: "#D97706",
   },
   نشاط: {
-    badge: "bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/30",
-    accent: "#8B5CF6",
+    badge: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30",
+    accent: "#0284C7",
   },
 };
 

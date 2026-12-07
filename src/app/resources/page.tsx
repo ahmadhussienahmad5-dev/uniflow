@@ -23,7 +23,6 @@ import {
   Plus,
   Search,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Upload,
   User,
@@ -40,7 +39,7 @@ const MarkdownRenderer = dynamic(
   () => import("@/components/MarkdownRenderer").then((m) => m.MarkdownRenderer),
   {
     loading: () => (
-      <div className="h-28 rounded-xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+      <div className="h-28 rounded-xl bg-[#E2E8F0] dark:bg-[#1E293B] animate-pulse" />
     ),
   }
 );
@@ -461,8 +460,8 @@ export default function ResourcesPage() {
               onClick={() => setActiveSection("resources")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors ${
                 activeSection === "resources"
-                  ? "bg-indigo-600 text-white"
-                  : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
+                  ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                  : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
               }`}
             >
               <FolderOpen className="w-3.5 h-3.5" />
@@ -473,8 +472,8 @@ export default function ResourcesPage() {
               onClick={() => setActiveSection("summaries")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors ${
                 activeSection === "summaries"
-                  ? "bg-indigo-600 text-white"
-                  : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
+                  ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                  : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -487,7 +486,7 @@ export default function ResourcesPage() {
               type="button"
               onClick={openAddModal}
               disabled={courses.length === 0}
-              className="px-4 py-2.5 rounded-xl gradient-accent-bg hover:opacity-95 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 transition-opacity"
+              className="px-4 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>إضافة مرجع / ملف</span>
@@ -501,20 +500,20 @@ export default function ResourcesPage() {
           {/* فلاتر بنك ملخصات الدفعة */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={summarySearch}
                 onChange={(e) => setSummarySearch(e.target.value)}
                 placeholder="ابحث بالعنوان، المحتوى، المادة، أو اسم الطالب..."
-                className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border glass-card text-xs outline-none focus:border-indigo-500"
+                className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border glass-card text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
               />
             </div>
 
             <select
               value={summaryCourseFilter}
               onChange={(e) => setSummaryCourseFilter(e.target.value)}
-              className="px-3.5 py-2.5 rounded-xl border glass-card text-xs outline-none focus:border-indigo-500"
+              className="px-3.5 py-2.5 rounded-xl border glass-card text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
             >
               <option value="all">جميع المواد ({approvedSummaries.length})</option>
               {summaryCourseOptions.map((cName) => (
@@ -526,7 +525,7 @@ export default function ResourcesPage() {
           </div>
 
           {myPendingSummaries.length > 0 && (
-            <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs font-semibold text-amber-600 dark:text-amber-300 flex items-center gap-2">
+            <div className="rounded-2xl border border-[#D97706]/30 dark:border-[#F59E0B]/30 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] px-4 py-3 text-xs font-semibold text-[#92400E] dark:text-[#F59E0B] flex items-center gap-2">
               <Clock className="w-4 h-4 shrink-0" />
               <span>
                 لديك {myPendingSummaries.length} ملخص بانتظار موافقة المشرف، وسيظهر للجميع فور اعتماده.
@@ -535,10 +534,10 @@ export default function ResourcesPage() {
           )}
 
           {filteredSummaries.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 p-12 text-center space-y-2">
-              <FileText className="w-10 h-10 text-slate-400 mx-auto" />
-              <p className="text-sm font-bold">لا توجد ملخصات معتمدة مطابقة</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="rounded-2xl border border-dashed border-[#E2E8F0] dark:border-[#1E293B] p-12 text-center space-y-2">
+              <FileText className="w-10 h-10 text-[#475569] dark:text-[#94A3B8] mx-auto" />
+              <p className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">لا توجد ملخصات معتمدة مطابقة</p>
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 يمكنك مشاركة أي ملاحظة من صفحة «المحاضرات والملاحظات» عبر زر «نشر للدفعة».
               </p>
             </div>
@@ -547,15 +546,15 @@ export default function ResourcesPage() {
               {filteredSummaries.map((summary) => (
                 <div
                   key={summary.id}
-                  className="rounded-2xl border glass-card p-4 flex flex-col justify-between gap-4 hover:border-indigo-500/40 transition-colors"
+                  className="rounded-2xl border glass-card p-4 flex flex-col justify-between gap-4 hover:border-[#1E40AF]/40 dark:hover:border-[#3B82F6]/40 transition-colors"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]">
                         <BookOpen className="w-3 h-3" />
                         {summary.course_name || "مادة عامة"}
                       </span>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
                         {new Date(summary.created_at).toLocaleDateString("ar-SA", {
                           month: "short",
                           day: "numeric",
@@ -564,7 +563,7 @@ export default function ResourcesPage() {
                     </div>
 
                     {summary.image_url && (
-                      <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 h-32 bg-slate-100 dark:bg-slate-950">
+                      <div className="rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-[#1E293B] h-32 bg-[#F5F7FA] dark:bg-[#0B1120]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={summary.image_url}
@@ -575,25 +574,25 @@ export default function ResourcesPage() {
                     )}
 
                     <div>
-                      <h2 className="text-sm font-bold leading-snug">
+                      <h2 className="text-sm font-bold leading-snug text-[#0F172A] dark:text-[#F8FAFC]">
                         {summary.title}
                       </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-3 leading-relaxed">
+                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1 line-clamp-3 leading-relaxed">
                         {summary.content.replace(/[#*`$]/g, "")}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                      <User className="w-3.5 h-3.5 text-indigo-400" />
+                    <div className="flex items-center gap-1.5 text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                      <User className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
                       <span>إعداد: {summary.author_name || "طالب في الدفعة"}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 pt-3 border-t border-slate-200/70 dark:border-slate-800">
+                  <div className="flex items-center gap-2 pt-3 border-t border-[#E2E8F0] dark:border-[#1E293B]">
                     <button
                       type="button"
                       onClick={() => setActiveSummaryModal(summary)}
-                      className="flex-1 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="flex-1 px-3 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>فتح الملخص</span>
@@ -601,7 +600,7 @@ export default function ResourcesPage() {
                     <button
                       type="button"
                       onClick={() => handleGenerateFlashcardsFromSummary(summary)}
-                      className="px-3 py-2 rounded-xl border border-fuchsia-500/35 bg-fuchsia-500/10 hover:bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="px-3 py-2 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] hover:opacity-90 text-[#1E40AF] dark:text-[#3B82F6] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-opacity"
                       title="توليد بطاقات مراجعة من هذا الملخص"
                     >
                       <Layers className="w-3.5 h-3.5" />
@@ -619,20 +618,20 @@ export default function ResourcesPage() {
       {/* البحث والفلاتر */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="relative">
-          <Search className="w-4 h-4 text-zinc-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="بحث في المراجع والملفات..."
-            className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-xs outline-none focus:border-indigo-500"
+            className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           />
         </div>
 
         <select
           value={filterCourse}
           onChange={(e) => setFilterCourse(e.target.value)}
-          className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-xs outline-none focus:border-indigo-500"
+          className="px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
         >
           <option value="all">جميع المواد الدراسية</option>
           {courses.map((c) => (
@@ -645,7 +644,7 @@ export default function ResourcesPage() {
         <select
           value={filterCategory}
           onChange={(e) => setFilterCategory(e.target.value)}
-          className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-xs outline-none focus:border-indigo-500"
+          className="px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
         >
           <option value="all">جميع التصنيفات</option>
           <option value="summary">ملخص</option>
@@ -660,7 +659,7 @@ export default function ResourcesPage() {
           onChange={(e) =>
             setFilterScope(e.target.value as "all" | "official" | "personal")
           }
-          className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-xs outline-none focus:border-indigo-500"
+          className="px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
         >
           <option value="all">الرسمية والشخصية</option>
           <option value="official">المراجع الرسمية فقط</option>
@@ -677,7 +676,7 @@ export default function ResourcesPage() {
           <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/settings"
-              className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+              className="px-3 py-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold"
             >
               إعدادات الذكاء الاصطناعي
             </Link>
@@ -695,10 +694,10 @@ export default function ResourcesPage() {
 
       {/* شبكة المراجع */}
       {filteredResources.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-800 p-12 text-center space-y-2">
-          <FolderOpen className="w-10 h-10 text-zinc-400 mx-auto" />
-          <p className="text-sm font-semibold">لا توجد مراجع مطابقة</p>
-          <p className="text-xs text-zinc-500">
+        <div className="rounded-2xl border border-dashed border-[#E2E8F0] dark:border-[#1E293B] p-12 text-center space-y-2">
+          <FolderOpen className="w-10 h-10 text-[#475569] dark:text-[#94A3B8] mx-auto" />
+          <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">لا توجد مراجع مطابقة</p>
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             ارفع ملفات PDF أو أضف روابط Google Drive لربطها بموادك الدراسية.
           </p>
         </div>
@@ -713,10 +712,10 @@ export default function ResourcesPage() {
             return (
               <div
                 key={res.id}
-                className={`rounded-2xl border bg-white dark:bg-[#18181B] p-4 flex flex-col justify-between gap-4 ${
+                className={`rounded-2xl border bg-white dark:bg-[#131C31] p-4 flex flex-col justify-between gap-4 ${
                   res.is_official
-                    ? "border-indigo-500/35"
-                    : "border-zinc-200 dark:border-zinc-800"
+                    ? "border-[#1E40AF]/40 dark:border-[#3B82F6]/40"
+                    : "border-[#E2E8F0] dark:border-[#1E293B]"
                 }`}
               >
                 <div className="space-y-3">
@@ -725,50 +724,50 @@ export default function ResourcesPage() {
                       <span
                         className="text-[11px] font-bold px-2 py-0.5 rounded-md"
                         style={{
-                          backgroundColor: `${course?.color ?? "#6366F1"}20`,
-                          color: course?.color ?? "#818CF8",
+                          backgroundColor: `${course?.color ?? "#1E40AF"}20`,
+                          color: course?.color ?? "#3B82F6",
                         }}
                       >
                         {course?.code ?? "مادة"}
                       </span>
-                      <span className="text-[11px] px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                      <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]">
                         {RESOURCE_CATEGORY_LABELS[res.category]}
                       </span>
                       {res.is_official ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 border border-indigo-500/30">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] border border-[#1E40AF]/25 dark:border-[#3B82F6]/30">
                           <ShieldCheck className="w-3 h-3" />
                           <span>مرجع رسمي من المسؤول</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#F5F7FA] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8]">
                           <UserCheck className="w-3 h-3" />
                           <span>مرجع شخصي</span>
                         </span>
                       )}
                     </div>
 
-                    <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-center shrink-0">
                       {isDrive ? (
-                        <FolderGit2 className="w-4 h-4 text-emerald-400" />
+                        <FolderGit2 className="w-4 h-4 text-emerald-500" />
                       ) : res.source_type === "link" ? (
-                        <Link2 className="w-4 h-4 text-cyan-400" />
+                        <Link2 className="w-4 h-4 text-sky-500" />
                       ) : isImg ? (
-                        <ImageIcon className="w-4 h-4 text-emerald-400" />
+                        <ImageIcon className="w-4 h-4 text-emerald-500" />
                       ) : (
-                        <FileText className="w-4 h-4 text-indigo-400" />
+                        <FileText className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />
                       )}
                     </div>
                   </div>
 
                   <div>
-                    <h2 className="text-sm font-bold leading-snug">{res.title}</h2>
+                    <h2 className="text-sm font-bold leading-snug text-[#0F172A] dark:text-[#F8FAFC]">{res.title}</h2>
                     <p
                       dir={
                         res.source_type === "link" || res.source_type === "gdrive"
                           ? "ltr"
                           : undefined
                       }
-                      className={`text-xs text-zinc-500 dark:text-zinc-400 mt-1 truncate ${
+                      className={`text-xs text-[#475569] dark:text-[#94A3B8] mt-1 truncate ${
                         res.source_type === "link" || res.source_type === "gdrive"
                           ? "text-right"
                           : ""
@@ -783,19 +782,19 @@ export default function ResourcesPage() {
                   </div>
                 </div>
 
-                <div className="space-y-2.5 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                <div className="space-y-2.5 pt-3 border-t border-[#E2E8F0] dark:border-[#1E293B]">
                   {res.source_type === "file" && isPdf && (
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         disabled={aiBusy !== null}
                         onClick={() => void handleRunAiAction(res, "summarize")}
-                        className="px-2.5 py-2 rounded-xl border border-violet-500/35 bg-violet-500/10 hover:bg-violet-500/20 disabled:opacity-50 text-violet-600 dark:text-violet-300 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors"
+                        className="px-2.5 py-2 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] hover:opacity-90 disabled:opacity-50 text-[#1E40AF] dark:text-[#3B82F6] text-[11px] font-bold flex items-center justify-center gap-1.5 transition-opacity"
                       >
                         {aiBusy?.id === res.id && aiBusy.action === "summarize" ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : (
-                          <Sparkles className="w-3.5 h-3.5" />
+                          <FileText className="w-3.5 h-3.5" />
                         )}
                         <span>لخّص المرجع</span>
                       </button>
@@ -822,7 +821,7 @@ export default function ResourcesPage() {
                         <button
                           type="button"
                           onClick={() => void handleOpenPreview(res)}
-                          className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                          className="px-3 py-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>معاينة</span>
@@ -832,7 +831,7 @@ export default function ResourcesPage() {
                       <button
                         type="button"
                         onClick={() => void handleDownload(res)}
-                        className="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                        className="px-3 py-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120] text-xs font-semibold flex items-center gap-1.5 transition-colors"
                       >
                         {res.source_type === "link" || res.source_type === "gdrive" ? (
                           <>
@@ -852,7 +851,7 @@ export default function ResourcesPage() {
                       <button
                         type="button"
                         onClick={() => void deleteResource(res)}
-                        className="p-2 rounded-xl text-zinc-400 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                        className="p-2 rounded-xl text-[#475569] dark:text-[#94A3B8] hover:text-red-500 hover:bg-red-500/10 transition-colors"
                         aria-label="حذف المرجع"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -869,32 +868,32 @@ export default function ResourcesPage() {
       {/* نافذة إضافة مرجع */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-6 shadow-2xl space-y-4"
+            className="w-full max-w-lg rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-6 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">إضافة مرجع جديد</h2>
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">إضافة مرجع جديد</h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]">
               <button
                 type="button"
                 onClick={() => setSourceTab("file")}
                 className={`py-2 px-1 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 ${
                   sourceTab === "file"
-                    ? "bg-white dark:bg-[#18181B] text-zinc-900 dark:text-white shadow-sm"
-                    : "text-zinc-500"
+                    ? "bg-white dark:bg-[#131C31] text-[#1E40AF] dark:text-[#3B82F6] border border-[#E2E8F0] dark:border-[#1E293B]"
+                    : "text-[#475569] dark:text-[#94A3B8]"
                 }`}
               >
                 <Upload className="w-3.5 h-3.5 shrink-0" />
@@ -905,8 +904,8 @@ export default function ResourcesPage() {
                 onClick={() => setSourceTab("gdrive")}
                 className={`py-2 px-1 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 ${
                   sourceTab === "gdrive"
-                    ? "bg-white dark:bg-[#18181B] text-zinc-900 dark:text-white shadow-sm"
-                    : "text-zinc-500"
+                    ? "bg-white dark:bg-[#131C31] text-[#1E40AF] dark:text-[#3B82F6] border border-[#E2E8F0] dark:border-[#1E293B]"
+                    : "text-[#475569] dark:text-[#94A3B8]"
                 }`}
               >
                 <FolderGit2 className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
@@ -917,8 +916,8 @@ export default function ResourcesPage() {
                 onClick={() => setSourceTab("link")}
                 className={`py-2 px-1 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 ${
                   sourceTab === "link"
-                    ? "bg-white dark:bg-[#18181B] text-zinc-900 dark:text-white shadow-sm"
-                    : "text-zinc-500"
+                    ? "bg-white dark:bg-[#131C31] text-[#1E40AF] dark:text-[#3B82F6] border border-[#E2E8F0] dark:border-[#1E293B]"
+                    : "text-[#475569] dark:text-[#94A3B8]"
                 }`}
               >
                 <Link2 className="w-3.5 h-3.5 shrink-0" />
@@ -935,14 +934,14 @@ export default function ResourcesPage() {
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     المادة
                   </label>
                   <select
                     required
                     value={courseId}
                     onChange={(e) => setCourseId(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none"
                   >
                     {courses.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -953,7 +952,7 @@ export default function ResourcesPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     التصنيف
                   </label>
                   <select
@@ -961,7 +960,7 @@ export default function ResourcesPage() {
                     onChange={(e) =>
                       setCategory(e.target.value as ResourceCategory)
                     }
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none"
                   >
                     <option value="summary">ملخص</option>
                     <option value="slides">سلايدات</option>
@@ -973,7 +972,7 @@ export default function ResourcesPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                   عنوان المرجع
                 </label>
                 <input
@@ -982,13 +981,13 @@ export default function ResourcesPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="مثال: ملخص الفصل الثالث - PDF"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 />
               </div>
 
               {sourceTab === "file" ? (
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     الملف (PDF, DOCX, PPTX, صور)
                   </label>
                   <input
@@ -1001,12 +1000,12 @@ export default function ResourcesPage() {
                         setTitle(file.name.replace(/\.[^/.]+$/, ""));
                       }
                     }}
-                    className="w-full text-xs file:me-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-semibold file:cursor-pointer border border-zinc-200 dark:border-zinc-800 rounded-xl p-1.5 bg-zinc-50 dark:bg-zinc-900"
+                    className="w-full text-xs file:me-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-[#1E40AF] dark:file:bg-[#3B82F6] file:text-white file:font-semibold file:cursor-pointer border border-[#E2E8F0] dark:border-[#1E293B] rounded-xl p-1.5 bg-[#F5F7FA] dark:bg-[#0B1120]"
                   />
                 </div>
               ) : sourceTab === "gdrive" ? (
                 <div className="space-y-2">
-                  <label className="block text-xs font-semibold">
+                  <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
                     رابط ملف أو مجلد Google Drive
                   </label>
                   <input
@@ -1016,7 +1015,7 @@ export default function ResourcesPage() {
                     value={externalUrl}
                     onChange={(e) => setExternalUrl(e.target.value)}
                     placeholder="https://drive.google.com/file/d/... أو .../folders/..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500 text-left"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left"
                   />
                   {parsedInputDrive?.id && (
                     <p className="text-[11px] font-semibold text-emerald-500">
@@ -1031,14 +1030,14 @@ export default function ResourcesPage() {
                       ) للعرض المدمج.
                     </p>
                   )}
-                  <p className="text-[11px] text-amber-600 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl p-2.5 leading-relaxed">
+                  <p className="text-[11px] text-[#92400E] dark:text-[#F59E0B] bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] border border-[#D97706]/30 dark:border-[#F59E0B]/30 rounded-xl p-2.5 leading-relaxed">
                     ملاحظة: تأكد من جعل مشاركة الرابط في Google Drive على{" "}
                     <strong>«أي شخص لديه الرابط (عارض)»</strong> حتى يظهر داخل العارض المدمج للجميع.
                   </p>
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     رابط خارجي (YouTube / موقع المادة)
                   </label>
                   <input
@@ -1048,20 +1047,20 @@ export default function ResourcesPage() {
                     value={externalUrl}
                     onChange={(e) => setExternalUrl(e.target.value)}
                     placeholder="https://..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500 text-left"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left"
                   />
                 </div>
               )}
 
               {isAdmin && (
-                <label className="flex items-center gap-2.5 p-3 rounded-xl border border-indigo-500/30 bg-indigo-500/8 text-xs cursor-pointer">
+                <label className="flex items-center gap-2.5 p-3 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-xs cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isOfficialInput}
                     onChange={(e) => setIsOfficialInput(e.target.checked)}
-                    className="rounded accent-indigo-600"
+                    className="rounded accent-[#1E40AF] dark:accent-[#3B82F6]"
                   />
-                  <span className="font-semibold">
+                  <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
                     نشر كمرجع رسمي لجميع طلاب الدفعة (للقراءة والتحميل فقط)
                   </span>
                 </label>
@@ -1071,14 +1070,14 @@ export default function ResourcesPage() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-semibold"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+                  className="px-4 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold"
                 >
                   {uploading ? "جارٍ الحفظ..." : "حفظ المرجع"}
                 </button>
@@ -1091,19 +1090,19 @@ export default function ResourcesPage() {
       {/* عارض PDF والصور وGoogle Drive المدمج */}
       {previewResource && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/80 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/70"
           onClick={() => setPreviewResource(null)}
         >
           <div
-            className="w-full max-w-5xl h-[88vh] rounded-2xl border border-zinc-800 bg-[#18181B] text-white flex flex-col overflow-hidden shadow-2xl"
+            className="w-full max-w-5xl h-[88vh] rounded-2xl border border-[#1E293B] bg-[#131C31] text-[#F8FAFC] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-3">
+            <div className="px-4 py-3 border-b border-[#1E293B] flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-sm font-bold truncate">
                   {previewResource.title}
                 </h3>
-                <p className="text-[11px] text-zinc-400 truncate">
+                <p className="text-[11px] text-[#94A3B8] truncate">
                   {previewResource.file_name ??
                     (isDriveResource(previewResource)
                       ? "عارض Google Drive المدمج"
@@ -1117,7 +1116,7 @@ export default function ResourcesPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     download={previewResource.file_name || undefined}
-                    className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-semibold flex items-center gap-1.5"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{parsedPreviewDrive ? "فتح / تحميل" : "تحميل"}</span>
@@ -1126,18 +1125,18 @@ export default function ResourcesPage() {
                 <button
                   type="button"
                   onClick={() => setPreviewResource(null)}
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800"
+                  className="p-1.5 rounded-lg text-[#94A3B8] hover:text-white hover:bg-[#1E293B]"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 bg-zinc-950 flex items-center justify-center overflow-auto">
+            <div className="flex-1 bg-[#0B1120] flex items-center justify-center overflow-auto">
               {loadingPreview ? (
-                <p className="text-xs text-zinc-400">جارٍ تجهيز المعاينة...</p>
+                <p className="text-xs text-[#94A3B8]">جارٍ تجهيز المعاينة...</p>
               ) : !previewUrl ? (
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-[#94A3B8]">
                   تعذر تحميل رابط المعاينة. جرّب إعادة رفع الملف.
                 </p>
               ) : isImageResource(previewResource) ? (
@@ -1168,21 +1167,21 @@ export default function ResourcesPage() {
       {/* نافذة عرض الملخص المحفوظ */}
       {summaryModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70"
           onClick={() => setSummaryModal(null)}
         >
           <div
-            className="w-full max-w-3xl max-h-[88vh] rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] flex flex-col overflow-hidden shadow-2xl"
+            className="w-full max-w-3xl max-h-[88vh] rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3">
+            <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
                 <div className="min-w-0">
-                  <h3 className="text-sm font-bold truncate">
+                  <h3 className="text-sm font-bold truncate text-[#0F172A] dark:text-[#F8FAFC]">
                     ملخص: {summaryModal.title}
                   </h3>
-                  <p className="text-[11px] text-emerald-500">
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
                     تم حفظ الملخص تلقائياً في الملاحظات الذكية للمادة
                   </p>
                 </div>
@@ -1191,7 +1190,7 @@ export default function ResourcesPage() {
                 {summaryModal.noteId && (
                   <Link
                     href={`/lectures?note=${summaryModal.noteId}`}
-                    className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+                    className="px-3 py-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold"
                   >
                     فتح في الملاحظات
                   </Link>
@@ -1199,7 +1198,7 @@ export default function ResourcesPage() {
                 <button
                   type="button"
                   onClick={() => setSummaryModal(null)}
-                  className="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1227,24 +1226,24 @@ export default function ResourcesPage() {
       {/* نافذة عرض ملخص الدفعة الكامل */}
       {activeSummaryModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70"
           onClick={() => setActiveSummaryModal(null)}
         >
           <div
-            className="w-full max-w-3xl max-h-[88vh] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#10121C] flex flex-col overflow-hidden shadow-2xl"
+            className="w-full max-w-3xl max-h-[88vh] rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between gap-3">
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]">
                     {activeSummaryModal.course_name || "مادة عامة"}
                   </span>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                     إعداد: {activeSummaryModal.author_name || "طالب"}
                   </span>
                 </div>
-                <h3 className="text-sm sm:text-base font-bold truncate">
+                <h3 className="text-sm sm:text-base font-bold truncate text-[#0F172A] dark:text-[#F8FAFC]">
                   {activeSummaryModal.title}
                 </h3>
               </div>
@@ -1257,7 +1256,7 @@ export default function ResourcesPage() {
                     setActiveSummaryModal(null);
                     handleGenerateFlashcardsFromSummary(target);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   <Layers className="w-3.5 h-3.5" />
                   <span>توليد بطاقات مراجعة</span>
@@ -1265,7 +1264,7 @@ export default function ResourcesPage() {
                 <button
                   type="button"
                   onClick={() => setActiveSummaryModal(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
                   aria-label="إغلاق"
                 >
                   <X className="w-4 h-4" />
@@ -1275,7 +1274,7 @@ export default function ResourcesPage() {
 
             <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
               {activeSummaryModal.image_url && (
-                <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950">
+                <div className="rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={activeSummaryModal.image_url}

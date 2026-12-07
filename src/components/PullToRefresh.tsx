@@ -93,7 +93,7 @@ export function PullToRefresh({
           className="flex items-center justify-center overflow-hidden transition-all duration-150"
           style={{ height: `${refreshing ? 44 : pullDistance}px` }}
         >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-indigo-500/30 bg-white/90 dark:bg-slate-900/90 text-xs font-bold text-indigo-600 dark:text-indigo-300 shadow-sm">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#BFDBFE] dark:border-[#3B82F6]/30 bg-white dark:bg-[#131C31] text-xs font-bold text-[#1E40AF] dark:text-[#3B82F6]">
             {refreshing ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

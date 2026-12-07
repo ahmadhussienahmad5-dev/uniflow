@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Download, Sparkles, X } from "lucide-react";
+import { ArrowUpCircle, Download, X } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { openExternalUrl } from "@/lib/capacitor-native";
 import { createClient } from "@/lib/supabase/client";
@@ -75,24 +75,24 @@ export function AppUpdateBanner() {
   if (!updateInfo || dismissed) return null;
 
   return (
-    <div className="print:hidden mb-4 rounded-2xl border border-emerald-500/40 bg-gradient-to-l from-emerald-500/15 via-teal-500/10 to-indigo-500/10 px-4 py-2.5 shadow-sm flex items-center justify-between gap-3">
+    <div className="print:hidden mb-4 rounded-2xl border border-emerald-500/40 bg-white dark:bg-[#131C31] px-4 py-2.5 flex items-center justify-between gap-3">
       <button
         type="button"
         onClick={() => void openExternalUrl(updateInfo.apk_url)}
         className="flex items-center gap-2.5 text-start min-w-0 flex-1 group"
       >
-        <span className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+        <span className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
           <Download className="w-4 h-4" />
         </span>
         <div className="min-w-0">
-          <p className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-200 flex items-center gap-1.5 flex-wrap">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+          <p className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5 flex-wrap">
+            <ArrowUpCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>
               يتوفر تحديث جديد (v{updateInfo.latest_version}) — اضغط للتحميل
             </span>
           </p>
           {updateInfo.notes && (
-            <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate mt-0.5">
               {updateInfo.notes}
             </p>
           )}
@@ -103,7 +103,7 @@ export function AppUpdateBanner() {
         type="button"
         onClick={() => setDismissed(true)}
         aria-label="إخفاء إشعار التحديث"
-        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 shrink-0"
+        className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] shrink-0"
       >
         <X className="w-4 h-4" />
       </button>

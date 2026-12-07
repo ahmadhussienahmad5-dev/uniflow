@@ -86,23 +86,23 @@ export function OfficialTimetableCard({
         type="button"
         onClick={() => onSelectSlot(isSelected ? null : slot, matchedCourse)}
         className={cn(
-          "w-full text-right rounded-xl border p-2.5 transition-all cursor-pointer",
+          "w-full text-right rounded-xl border p-2.5 transition-colors cursor-pointer",
           isSelected
-            ? "border-indigo-500 bg-indigo-500/15 ring-2 ring-indigo-500/35"
-            : "border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900/80 hover:border-indigo-500/50 hover:bg-indigo-500/5"
+            ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)]"
+            : "border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] hover:border-[#1E40AF]/50 dark:hover:border-[#3B82F6]/50"
         )}
       >
         <div className="flex items-start justify-between gap-1.5 mb-1">
-          <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 leading-snug">
+          <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] leading-snug">
             {slot.displayLabel}
           </span>
           <span
             className={cn(
               "shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold",
               slot.group_name === "A"
-                ? "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-300"
+                ? "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300"
                 : slot.group_name === "B"
-                ? "border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-300"
+                ? "border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300"
                 : style.badge
             )}
           >
@@ -110,23 +110,23 @@ export function OfficialTimetableCard({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-zinc-600 dark:text-zinc-400">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#475569] dark:text-[#94A3B8]">
           {slot.room && slot.room !== "—" && (
             <span className="inline-flex items-center gap-1">
-              <MapPin className="w-3 h-3 text-indigo-400 shrink-0" />
+              <MapPin className="w-3 h-3 text-[#1E40AF] dark:text-[#3B82F6] shrink-0" />
               <span>{slot.room}</span>
             </span>
           )}
           {slot.lecturer && slot.lecturer !== "—" && (
             <span className="inline-flex items-center gap-1">
-              <User className="w-3 h-3 text-emerald-400 shrink-0" />
+              <User className="w-3 h-3 text-emerald-500 shrink-0" />
               <span>{slot.lecturer}</span>
             </span>
           )}
         </div>
 
         {slot.start_time === "08:00" && slot.end_time === "11:00" && (
-          <div className="mt-1.5 inline-flex rounded-md bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-300">
+          <div className="mt-1.5 inline-flex rounded-md bg-[#FEF3C7] border border-[#FDE68A] dark:bg-[rgba(245,158,11,0.15)] dark:border-[#F59E0B]/30 px-1.5 py-0.5 text-[10px] font-medium text-[#92400E] dark:text-[#F59E0B]">
             8:00 - 11:00 (3 ساعات)
           </div>
         )}
@@ -137,36 +137,36 @@ export function OfficialTimetableCard({
   return (
     <section
       aria-label="جدول الفصل الدراسي الثاني 2026-2027"
-      className="mb-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 overflow-hidden shadow-sm"
+      className="mb-6 rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] overflow-hidden"
     >
       {/* الرأس القابل للطي مع أزرار التصفية */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-zinc-950/60">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 border-b border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120]">
         <button
           type="button"
           onClick={() => setIsExpanded((prev) => !prev)}
           className="flex items-center gap-2.5 text-right group cursor-pointer"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 border border-indigo-500/25">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] border border-[#BFDBFE] dark:border-[#3B82F6]/30">
             <CalendarRange className="w-4 h-4" />
           </span>
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-indigo-500 transition-colors">
+            <h2 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-[#1E40AF] dark:group-hover:text-[#3B82F6] transition-colors">
               جدول الفصل الدراسي الثاني 2026-2027 (تقنية معلومات م1)
             </h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               اضغط على أي محاضرة لتصفية الملاحظات والمحاضرات الخاصة بها أو إضافة ملاحظة سريعة
             </p>
           </div>
           {isExpanded ? (
-            <ChevronUp className="w-4 h-4 text-zinc-400 mr-1" />
+            <ChevronUp className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] mr-1" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-zinc-400 mr-1" />
+            <ChevronDown className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] mr-1" />
           )}
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* شريط التصفية السريع حسب المجموعة */}
-          <div className="inline-flex items-center rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-1">
+          <div className="inline-flex items-center rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-1">
             {(["all", "A", "B"] as ScheduleGroup[]).map((grp) => (
               <button
                 key={grp}
@@ -178,8 +178,8 @@ export function OfficialTimetableCard({
                 className={cn(
                   "rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
                   groupFilter === grp
-                    ? "bg-indigo-500 text-white shadow-sm"
-                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                    ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                    : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
                 )}
               >
                 {grp === "all" ? "الكل" : GROUP_LABELS[grp]}
@@ -190,7 +190,7 @@ export function OfficialTimetableCard({
           <button
             type="button"
             onClick={() => setIsExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] px-3 py-1.5 text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
           >
             {isExpanded ? "طي الجدول" : "عرض الجدول"}
           </button>
@@ -199,8 +199,8 @@ export function OfficialTimetableCard({
 
       {/* شريط الإجراء عند اختيار خلية محاضرة */}
       {selectedSlot && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-indigo-500/10 border-b border-indigo-500/20">
-          <div className="flex items-center gap-2 text-xs text-indigo-700 dark:text-indigo-200">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] border-b border-[#BFDBFE] dark:border-[#3B82F6]/30">
+          <div className="flex items-center gap-2 text-xs text-[#1E40AF] dark:text-[#60A5FA]">
             <ListFilter className="w-4 h-4 shrink-0" />
             <span>
               تصفية حسب: <strong>{selectedSlot.displayLabel}</strong> (
@@ -213,7 +213,7 @@ export function OfficialTimetableCard({
               onClick={() =>
                 onAddNoteForSlot(selectedSlot, findMatchedCourse(selectedSlot))
               }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               إضافة ملاحظة لهذه المحاضرة
@@ -221,7 +221,7 @@ export function OfficialTimetableCard({
             <button
               type="button"
               onClick={() => onSelectSlot(null)}
-              className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 dark:border-zinc-700 px-2.5 py-1.5 text-xs text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] px-2.5 py-1.5 text-xs text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
             >
               <X className="w-3.5 h-3.5" />
               إلغاء التصفية
@@ -241,10 +241,10 @@ export function OfficialTimetableCard({
                   type="button"
                   onClick={() => setMobileDay(day.value)}
                   className={cn(
-                    "shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold border transition-colors",
+                    "shrink-0 rounded-xl px-2.5 py-1.5 text-xs font-semibold border transition-colors",
                     mobileDay === day.value
-                      ? "border-indigo-500 bg-indigo-500/15 text-indigo-600 dark:text-indigo-300"
-                      : "border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400"
+                      ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
+                      : "border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
                   )}
                 >
                   {day.label}

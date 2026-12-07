@@ -285,16 +285,16 @@ export function AdminPollsTab({
       {/* نموذج إنشاء تصويت جديد */}
       <form
         onSubmit={(e) => void handleCreatePoll(e)}
-        className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4"
+        className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] flex items-center justify-center">
               <Vote className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-sm font-bold">إنشاء تصويت جديد للدفعة</h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 يظهر التصويت النشط مباشرةً للطلاب في الصفحة الرئيسية مع نتائج لحظية.
               </p>
             </div>
@@ -317,7 +317,7 @@ export function AdminPollsTab({
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="مثال: ما الموعد الأنسب لتعويض محاضرة الخوارزميات؟"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           />
         </div>
 
@@ -328,7 +328,7 @@ export function AdminPollsTab({
               type="button"
               disabled={optionInputs.length >= 8}
               onClick={handleAddOptionField}
-              className="inline-flex items-center gap-1 text-xs font-bold text-indigo-500 hover:text-indigo-400 disabled:opacity-40"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#1E40AF] dark:text-[#3B82F6] hover:underline disabled:opacity-40"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>إضافة خيار</span>
@@ -348,13 +348,13 @@ export function AdminPollsTab({
                     )
                   }
                   placeholder={`الخيار ${idx + 1}`}
-                  className="flex-1 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
+                  className="flex-1 px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 />
                 {optionInputs.length > 2 && (
                   <button
                     type="button"
                     onClick={() => handleRemoveOptionField(idx)}
-                    className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:text-rose-500"
+                    className="p-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] hover:text-rose-500"
                     aria-label="حذف الخيار"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -373,7 +373,7 @@ export function AdminPollsTab({
             <select
               value={targetGroup}
               onChange={(e) => setTargetGroup(e.target.value as ScheduleGroup)}
-              className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
+              className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
             >
               <option value="all">جميع طلاب الدفعة (A + B)</option>
               <option value="A">مجموعة A فقط</option>
@@ -384,7 +384,7 @@ export function AdminPollsTab({
           <button
             type="submit"
             disabled={creating}
-            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors"
+            className="px-5 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors"
           >
             {creating ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -397,26 +397,26 @@ export function AdminPollsTab({
       </form>
 
       {/* قائمة التصويتات الحالية */}
-      <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden">
-        <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+      <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-indigo-400" />
+            <BarChart3 className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />
             <h2 className="text-sm font-bold">التصويتات المنشورة</h2>
           </div>
-          <span className="text-xs text-zinc-500">{polls.length} تصويت</span>
+          <span className="text-xs text-[#475569] dark:text-[#94A3B8]">{polls.length} تصويت</span>
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-xs text-zinc-500 flex items-center justify-center gap-2">
+          <div className="p-8 text-center text-xs text-[#475569] dark:text-[#94A3B8] flex items-center justify-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin" />
             <span>جارٍ تحميل التصويتات...</span>
           </div>
         ) : polls.length === 0 ? (
-          <div className="p-8 text-center text-xs text-zinc-500">
+          <div className="p-8 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
             لا توجد تصويتات منشورة بعد. أنشئ أول تصويت من النموذج أعلاه.
           </div>
         ) : (
-          <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E293B]">
             {polls.map((poll) => {
               const pollVotes = votes.filter((v) => v.poll_id === poll.id);
               const totalVotes = pollVotes.length;
@@ -430,19 +430,19 @@ export function AdminPollsTab({
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                             poll.is_closed
-                              ? "bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
-                              : "bg-emerald-500/15 text-emerald-500"
+                              ? "bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
+                              : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                           }`}
                         >
                           {poll.is_closed ? "مغلق" : "نشط"}
                         </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]">
                           {poll.target_group === "all"
                             ? "الكل"
                             : `مجموعة ${poll.target_group}`}
                         </span>
                       </div>
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                         إجمالي الأصوات: {totalVotes}
                       </p>
                     </div>
@@ -454,8 +454,8 @@ export function AdminPollsTab({
                         onClick={() => void handleToggleClose(poll)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 transition-colors ${
                           poll.is_closed
-                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20"
-                            : "border-amber-500/35 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20"
+                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20"
+                            : "border-[#FDE68A] bg-[#FEF3C7] text-[#92400E] dark:border-[#F59E0B]/30 dark:bg-[rgba(245,158,11,0.15)] dark:text-[#F59E0B]"
                         }`}
                       >
                         {poll.is_closed ? (
@@ -496,17 +496,17 @@ export function AdminPollsTab({
                       return (
                         <div
                           key={opt.id}
-                          className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-3 py-2 flex items-center justify-between text-xs"
+                          className="relative overflow-hidden rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] px-3 py-2 flex items-center justify-between text-xs"
                         >
                           <div
-                            className="absolute inset-y-0 start-0 bg-indigo-500/15"
+                            className="absolute inset-y-0 start-0 bg-[#1E40AF]/15 dark:bg-[#3B82F6]/20"
                             style={{ width: `${pct}%` }}
                             aria-hidden="true"
                           />
                           <span className="relative z-10 font-medium">
                             {opt.label}
                           </span>
-                          <span className="relative z-10 font-mono text-[11px] text-zinc-500 dark:text-zinc-300">
+                          <span className="relative z-10 font-mono text-[11px] text-[#475569] dark:text-[#94A3B8]">
                             {count} صوت ({pct}%)
                           </span>
                         </div>

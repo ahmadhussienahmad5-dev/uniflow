@@ -84,26 +84,26 @@ export function AdminSharedSummariesTab({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border glass-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold flex items-center gap-2">
-            <FileText className="w-5 h-5 text-indigo-500" />
+            <FileText className="w-5 h-5 text-[#1E40AF] dark:text-[#3B82F6]" />
             <span>مراجعة ملخصات الدفعة</span>
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
             راجع ملخصات الطلاب المرسلة ووافق على نشرها في بنك ملخصات الدفعة أو ارفضها.
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]">
             <button
               type="button"
               onClick={() => setFilterView("pending")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                 filterView === "pending"
-                  ? "bg-indigo-600 text-white"
-                  : "text-slate-500"
+                  ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                  : "text-[#475569] dark:text-[#94A3B8]"
               }`}
             >
               قيد المراجعة ({pendingSummaries.length})
@@ -113,8 +113,8 @@ export function AdminSharedSummariesTab({
               onClick={() => setFilterView("approved")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                 filterView === "approved"
-                  ? "bg-indigo-600 text-white"
-                  : "text-slate-500"
+                  ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                  : "text-[#475569] dark:text-[#94A3B8]"
               }`}
             >
               المنشورة ({approvedSummaries.length})
@@ -124,7 +124,7 @@ export function AdminSharedSummariesTab({
           <button
             type="button"
             onClick={() => void refreshSharedSummaries()}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold hover:border-indigo-500/40"
+            className="px-3 py-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-xs font-bold hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
           >
             تحديث
           </button>
@@ -138,8 +138,8 @@ export function AdminSharedSummariesTab({
       )}
 
       {visibleList.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 p-10 text-center space-y-2">
-          <FileText className="w-9 h-9 text-slate-400 mx-auto" />
+        <div className="rounded-2xl border border-dashed border-[#E2E8F0] dark:border-[#1E293B] p-10 text-center space-y-2">
+          <FileText className="w-9 h-9 text-[#475569] dark:text-[#94A3B8] mx-auto" />
           <p className="text-sm font-bold">
             {filterView === "pending"
               ? "لا توجد ملخصات معلّقة بانتظار المراجعة حالياً."
@@ -153,20 +153,20 @@ export function AdminSharedSummariesTab({
             return (
               <div
                 key={item.id}
-                className="rounded-2xl border glass-card p-5 space-y-4"
+                className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]">
                         <BookOpen className="w-3 h-3" />
                         {item.course_name || "مادة عامة"}
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${
                           item.status === "approved"
-                            ? "bg-emerald-500/15 text-emerald-500"
-                            : "bg-amber-500/15 text-amber-500"
+                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            : "bg-[#FEF3C7] text-[#92400E] dark:bg-[rgba(245,158,11,0.15)] dark:text-[#F59E0B]"
                         }`}
                       >
                         <Clock className="w-3 h-3" />
@@ -176,7 +176,7 @@ export function AdminSharedSummariesTab({
 
                     <h3 className="text-base font-bold">{item.title}</h3>
 
-                    <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
+                    <div className="flex items-center gap-3 text-xs text-[#475569] dark:text-[#94A3B8] flex-wrap">
                       <span className="inline-flex items-center gap-1">
                         <User className="w-3.5 h-3.5" />
                         {item.author_name || "طالب"}
@@ -224,7 +224,7 @@ export function AdminSharedSummariesTab({
                 </div>
 
                 {item.image_url && (
-                  <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950 max-w-md">
+                  <div className="rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] max-w-md">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={item.image_url}
@@ -234,7 +234,7 @@ export function AdminSharedSummariesTab({
                   </div>
                 )}
 
-                <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 p-4 max-h-72 overflow-y-auto">
+                <div className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-4 max-h-72 overflow-y-auto">
                   <MarkdownRenderer content={item.content} />
                 </div>
               </div>

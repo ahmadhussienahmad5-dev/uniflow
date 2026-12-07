@@ -56,25 +56,25 @@ export function QuizModal({ title, questions, onClose }: QuizModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="الاختبار التدريبي التفاعلي"
     >
       <div
-        className="w-full max-w-2xl max-h-[92vh] rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-2xl max-h-[92vh] rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] shadow-lg flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* الرأس */}
-        <div className="px-4 sm:px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-extrabold truncate">
               اختبار تدريبي: {title}
             </h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
               تمت الإجابة على {stats.answeredCount} من {questions.length} • النتيجة{" "}
-              <span className="font-bold text-indigo-500">
+              <span className="font-bold text-[#1E40AF] dark:text-[#3B82F6]">
                 {stats.correctCount}/{questions.length}
               </span>
             </p>
@@ -83,7 +83,7 @@ export function QuizModal({ title, questions, onClose }: QuizModalProps) {
             <button
               type="button"
               onClick={handleReset}
-              className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:text-indigo-400"
+              className="p-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6]"
               title="إعادة الاختبار"
               aria-label="إعادة الاختبار"
             >
@@ -92,7 +92,7 @@ export function QuizModal({ title, questions, onClose }: QuizModalProps) {
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="p-2 rounded-xl text-[#475569] dark:text-[#94A3B8] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
               aria-label="إغلاق"
             >
               <X className="w-4 h-4" />
@@ -101,7 +101,7 @@ export function QuizModal({ title, questions, onClose }: QuizModalProps) {
         </div>
 
         {/* شريط أرقام الأسئلة */}
-        <div className="px-4 sm:px-6 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50 flex items-center gap-1.5 overflow-x-auto">
+        <div className="px-4 sm:px-6 py-2.5 border-b border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] flex items-center gap-1.5 overflow-x-auto">
           {questions.map((q, idx) => {
             const ans = answers[idx];
             const answered = ans !== undefined;
@@ -115,13 +115,13 @@ export function QuizModal({ title, questions, onClose }: QuizModalProps) {
                 onClick={() => setCurrentIdx(idx)}
                 className={`w-8 h-8 rounded-lg text-xs font-bold shrink-0 transition-all border ${
                   active
-                    ? "ring-2 ring-indigo-500 border-indigo-500"
-                    : "border-zinc-200 dark:border-zinc-800"
+                    ? "ring-2 ring-[#1E40AF] dark:ring-[#3B82F6] border-[#1E40AF] dark:border-[#3B82F6]"
+                    : "border-[#E2E8F0] dark:border-[#1E293B]"
                 } ${
                   !answered
-                    ? "bg-white dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300"
+                    ? "bg-white dark:bg-[#131C31] text-[#0F172A] dark:text-[#F8FAFC]"
                     : correct
-                      ? "bg-emerald-500/20 text-emerald-500 border-emerald-500/40"
+                      ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40"
                       : "bg-red-500/20 text-red-500 border-red-500/40"
                 }`}
               >
@@ -158,7 +158,7 @@ export function QuizModal({ title, questions, onClose }: QuizModalProps) {
           )}
 
           <div className="space-y-1">
-            <span className="text-xs font-bold text-indigo-500">
+            <span className="text-xs font-bold text-[#1E40AF] dark:text-[#3B82F6]">
               السؤال {currentIdx + 1} من {questions.length}
             </span>
             <h3 className="text-base sm:text-lg font-bold leading-relaxed">
@@ -172,7 +172,7 @@ export function QuizModal({ title, questions, onClose }: QuizModalProps) {
               const isChosen = chosenOption === optIdx;
 
               let cardClass =
-                "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 hover:border-indigo-500/50";
+                "border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]";
 
               if (isAnswered) {
                 if (isCorrectOption) {
@@ -245,7 +245,7 @@ export function QuizModal({ title, questions, onClose }: QuizModalProps) {
             onClick={() =>
               setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))
             }
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5"
           >
             <span>السؤال التالي</span>
             <ChevronLeft className="w-4 h-4" />

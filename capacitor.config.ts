@@ -11,16 +11,16 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchShowDuration: 1200,
       launchAutoHide: false,
-      backgroundColor: "#09090B",
+      backgroundColor: "#0B1120",
       showSpinner: false,
     },
     StatusBar: {
       style: "DARK",
-      backgroundColor: "#09090B",
+      backgroundColor: "#0B1120",
       overlaysWebView: false,
     },
     LocalNotifications: {
-      iconColor: "#6366F1",
+      iconColor: "#1E40AF",
     },
   },
 };

@@ -86,18 +86,18 @@ export function AdminExamsTab({
     <div className="space-y-5">
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4"
+        className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4"
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold flex items-center gap-2">
-            <CalendarCheck2 className="w-4 h-4 text-emerald-400" />
+            <CalendarCheck2 className="w-4 h-4 text-emerald-500" />
             <span>{editingId ? "تعديل اختبار" : "إضافة اختبار جديد للدفعة"}</span>
           </h2>
           {editingId && (
             <button
               type="button"
               onClick={resetForm}
-              className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-200"
+              className="inline-flex items-center gap-1 text-xs text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
             >
               <X className="w-3.5 h-3.5" />
               إلغاء التعديل
@@ -111,7 +111,7 @@ export function AdminExamsTab({
             value={effectiveCourseId}
             onChange={(e) => setCourseId(e.target.value)}
             aria-label="المادة"
-            className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+            className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none"
           >
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
@@ -126,14 +126,14 @@ export function AdminExamsTab({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="عنوان الاختبار..."
-            className="sm:col-span-2 px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs font-semibold outline-none focus:border-indigo-500"
+            className="sm:col-span-2 px-3.5 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs font-semibold outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           />
 
           <select
             value={examType}
             onChange={(e) => setExamType(e.target.value as ExamType)}
             aria-label="نوع الاختبار"
-            className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+            className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none"
           >
             <option value="midterm">اختبار نصفي</option>
             <option value="practical">اختبار عملي</option>
@@ -149,7 +149,7 @@ export function AdminExamsTab({
             dir="ltr"
             value={examDate}
             onChange={(e) => setExamDate(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+            className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none"
           />
 
           <input
@@ -157,14 +157,14 @@ export function AdminExamsTab({
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="القاعة أو المعمل (مثال: قاعة 505)"
-            className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
+            className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           />
 
           <select
             value={targetGroup}
             onChange={(e) => setTargetGroup(e.target.value as ScheduleGroup)}
             aria-label="المجموعة المستهدفة"
-            className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+            className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none"
           >
             <option value="all">المجموعة: الكل</option>
             <option value="A">المجموعة: A فقط</option>
@@ -178,7 +178,7 @@ export function AdminExamsTab({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="ملاحظات إضافية (الفصول المطلوبة، الأدوات المسموحة...)"
-            className="flex-1 px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
+            className="flex-1 px-3.5 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           />
 
           <button
@@ -192,9 +192,9 @@ export function AdminExamsTab({
         </div>
       </form>
 
-      <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] divide-y divide-zinc-200 dark:divide-zinc-800">
+      <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] divide-y divide-[#E2E8F0] dark:divide-[#1E293B]">
         {exams.length === 0 ? (
-          <div className="p-8 text-center text-xs text-zinc-500">
+          <div className="p-8 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
             لا توجد اختبارات مضافة بعد.
           </div>
         ) : (
@@ -219,16 +219,16 @@ export function AdminExamsTab({
                       </span>
                     )}
                     <span className="text-sm font-bold">{ex.title}</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]">
                       {EXAM_TYPE_LABELS[ex.exam_type]}
                     </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]">
                       {ex.target_group === "all"
                         ? "الكل"
                         : `مجموعة ${ex.target_group}`}
                     </span>
                   </div>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                     📅{" "}
                     {new Date(ex.exam_date).toLocaleString("ar-SA", {
                       dateStyle: "medium",
@@ -242,7 +242,7 @@ export function AdminExamsTab({
                   <button
                     type="button"
                     onClick={() => loadForEdit(ex)}
-                    className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:text-indigo-500"
+                    className="p-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6]"
                     title="تعديل"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
@@ -253,7 +253,7 @@ export function AdminExamsTab({
                       await deleteExam(ex.id);
                       onNotice("تم حذف الاختبار.");
                     }}
-                    className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:text-rose-500"
+                    className="p-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] hover:text-rose-500"
                     title="حذف"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

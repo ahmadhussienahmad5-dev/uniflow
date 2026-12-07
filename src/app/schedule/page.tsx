@@ -9,7 +9,6 @@ import {
   Layers,
   MapPin,
   Plus,
-  Sparkles,
   StickyNote,
   Trash2,
   User,
@@ -213,10 +212,10 @@ export default function WeeklySchedulePage() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">
+            <h1 className="text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
               الجدول الأسبوعي
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
+            <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] mt-0.5">
               يعرض المحاضرات المشتركة وحصص مجموعتك تلقائياً حسب اختيارك.
             </p>
           </div>
@@ -226,9 +225,9 @@ export default function WeeklySchedulePage() {
             <div
               role="group"
               aria-label="اختيار المجموعة الدراسية"
-              className="relative z-20 flex items-center gap-1 p-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] pointer-events-auto"
+              className="relative z-20 flex items-center gap-1 p-1 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] pointer-events-auto"
             >
-              <span className="px-2 text-[11px] font-semibold text-zinc-500 flex items-center gap-1 select-none">
+              <span className="px-2 text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] flex items-center gap-1 select-none">
                 <Users className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">مجموعتك:</span>
               </span>
@@ -238,8 +237,8 @@ export default function WeeklySchedulePage() {
                 onClick={() => handleSelectViewGroup("A")}
                 className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors touch-manipulation cursor-pointer select-none active:scale-[0.98] ${
                   viewGroup === "A"
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
+                    ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                    : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
                 }`}
               >
                 مجموعة A
@@ -250,8 +249,8 @@ export default function WeeklySchedulePage() {
                 onClick={() => handleSelectViewGroup("B")}
                 className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors touch-manipulation cursor-pointer select-none active:scale-[0.98] ${
                   viewGroup === "B"
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
+                    ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                    : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
                 }`}
               >
                 مجموعة B
@@ -262,8 +261,8 @@ export default function WeeklySchedulePage() {
                 onClick={() => handleSelectViewGroup("all")}
                 className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 touch-manipulation cursor-pointer select-none active:scale-[0.98] ${
                   viewGroup === "all"
-                    ? "bg-amber-500 text-white shadow-sm"
-                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
+                    ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                    : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
@@ -275,7 +274,7 @@ export default function WeeklySchedulePage() {
               <button
                 type="button"
                 onClick={() => openCreateModal(todayDay)}
-                className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+                className="px-4 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>إضافة حصة</span>
@@ -286,9 +285,9 @@ export default function WeeklySchedulePage() {
 
         {/* أزرار المسؤول السريعة لتحميل الجداول */}
         {isAdmin && (
-          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <span className="text-xs font-bold text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-indigo-400" />
+          <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-xs font-bold text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5">
+              <CalendarDays className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />
               <span>أدوات المسؤول — تحميل الجداول الافتراضية (بدون تكرار):</span>
             </span>
 
@@ -297,7 +296,7 @@ export default function WeeklySchedulePage() {
                 type="button"
                 disabled={importingMode !== null}
                 onClick={() => void handleImportSchedule("A")}
-                className="px-3 py-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:opacity-50 text-indigo-600 dark:text-indigo-300 text-xs font-bold transition-colors"
+                className="px-3 py-1.5 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] hover:opacity-90 disabled:opacity-50 text-[#1E40AF] dark:text-[#3B82F6] text-xs font-bold transition-opacity"
               >
                 {importingMode === "A" ? "جارٍ التحميل..." : "تحميل جدول مجموعة A"}
               </button>
@@ -313,7 +312,7 @@ export default function WeeklySchedulePage() {
                 type="button"
                 disabled={importingMode !== null}
                 onClick={() => void handleImportSchedule("full")}
-                className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold transition-colors"
+                className="px-3 py-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-bold transition-colors"
               >
                 {importingMode === "full"
                   ? "جارٍ التحميل..."
@@ -332,19 +331,19 @@ export default function WeeklySchedulePage() {
       )}
 
       {/* شريط ملخص محاضرات اليوم */}
-      <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/8 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-2xl border border-[#1E40AF]/25 dark:border-[#3B82F6]/25 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#1E40AF] dark:bg-[#3B82F6] text-white flex items-center justify-center shrink-0">
             <CalendarDays className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-sm font-bold">
+            <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
               محاضرات اليوم ({getDayLabel(todayDay)}) •{" "}
               {viewGroup === "all"
                 ? "جميع المجموعات (A + B)"
                 : `مجموعة ${viewGroup}`}
             </h2>
-            <p className="text-xs text-zinc-600 dark:text-zinc-300">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               {todayItems.length > 0
                 ? `لديك ${todayItems.length} ${
                     todayItems.length === 1 ? "حصة" : "حصص"
@@ -354,7 +353,7 @@ export default function WeeklySchedulePage() {
           </div>
         </div>
 
-        <span className="text-xs font-bold text-indigo-500 dark:text-indigo-300">
+        <span className="text-xs font-bold text-[#1E40AF] dark:text-[#3B82F6]">
           الحصص المعروضة: {filteredSchedule.length}
         </span>
       </div>
@@ -379,10 +378,10 @@ export default function WeeklySchedulePage() {
                   }}
                   className={`px-3 py-2 rounded-xl text-xs font-bold shrink-0 border transition-colors flex items-center gap-1.5 ${
                     active
-                      ? "bg-indigo-600 text-white border-indigo-600"
+                      ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white border-[#1E40AF] dark:border-[#3B82F6]"
                       : isToday
-                        ? "border-indigo-500/45 bg-indigo-500/10 text-indigo-500 dark:text-indigo-300"
-                        : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300"
+                        ? "border-[#1E40AF]/40 dark:border-[#3B82F6]/40 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
+                        : "border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-[#475569] dark:text-[#94A3B8]"
                   }`}
                 >
                   <span>{day.label}</span>
@@ -404,8 +403,8 @@ export default function WeeklySchedulePage() {
             onClick={() => setShowAllMobileDays((v) => !v)}
             className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold shrink-0 ${
               showAllMobileDays
-                ? "bg-indigo-600 text-white border-indigo-600"
-                : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] text-zinc-500"
+                ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white border-[#1E40AF] dark:border-[#3B82F6]"
+                : "border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-[#475569] dark:text-[#94A3B8]"
             }`}
           >
             {showAllMobileDays ? "اليوم" : "الكل"}
@@ -416,13 +415,13 @@ export default function WeeklySchedulePage() {
           {visibleMobileDays.map((day) => (
             <div
               key={day.value}
-              className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4 space-y-3"
+              className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-4 space-y-3"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold">{day.label}</h3>
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{day.label}</h3>
                   {day.isToday && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]">
                       محاضرات اليوم
                     </span>
                   )}
@@ -431,7 +430,7 @@ export default function WeeklySchedulePage() {
                   <button
                     type="button"
                     onClick={() => openCreateModal(day.value)}
-                    className="text-xs font-semibold text-indigo-500 flex items-center gap-1"
+                    className="text-xs font-semibold text-[#1E40AF] dark:text-[#3B82F6] flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>إضافة</span>
@@ -440,7 +439,7 @@ export default function WeeklySchedulePage() {
               </div>
 
               {day.items.length === 0 ? (
-                <p className="text-xs text-zinc-500 py-3 text-center">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] py-3 text-center">
                   لا توجد حصص مجدولة في هذا اليوم.
                 </p>
               ) : (
@@ -450,7 +449,7 @@ export default function WeeklySchedulePage() {
                     return (
                       <div
                         key={item.id}
-                        className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3.5 space-y-2"
+                        className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3.5 space-y-2"
                         style={{
                           borderInlineStartWidth: "4px",
                           borderInlineStartColor: style.accent,
@@ -463,7 +462,7 @@ export default function WeeklySchedulePage() {
                             >
                               {item.session_type}
                             </span>
-                            <span className="text-[10px] px-2 py-0.5 rounded-md bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                            <span className="text-[10px] px-2 py-0.5 rounded-md bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]">
                               {GROUP_LABELS[item.group_name ?? "all"]}
                             </span>
                           </div>
@@ -472,7 +471,7 @@ export default function WeeklySchedulePage() {
                               <button
                                 type="button"
                                 onClick={() => openEditModal(item)}
-                                className="p-1.5 rounded-lg text-zinc-400 hover:text-indigo-400"
+                                className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6]"
                                 aria-label={`تعديل ${item.subject_name}`}
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -480,7 +479,7 @@ export default function WeeklySchedulePage() {
                               <button
                                 type="button"
                                 onClick={() => void deleteWeeklyScheduleItem(item.id)}
-                                className="p-1.5 rounded-lg text-zinc-400 hover:text-red-500"
+                                className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-red-500"
                                 aria-label={`حذف ${item.subject_name}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -489,11 +488,11 @@ export default function WeeklySchedulePage() {
                           )}
                         </div>
 
-                        <h4 className="text-sm font-bold">{item.subject_name}</h4>
+                        <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{item.subject_name}</h4>
 
-                        <div className="space-y-1 text-xs text-zinc-500 dark:text-zinc-400">
-                          <p className="flex items-center gap-1.5 font-semibold text-zinc-700 dark:text-zinc-200">
-                            <Clock className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                        <div className="space-y-1 text-xs text-[#475569] dark:text-[#94A3B8]">
+                          <p className="flex items-center gap-1.5 font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                            <Clock className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6] shrink-0" />
                             <span>
                               {formatTime12Ar(item.start_time)} -{" "}
                               {formatTime12Ar(item.end_time)}
@@ -512,7 +511,7 @@ export default function WeeklySchedulePage() {
                             </p>
                           )}
                           {item.notes && (
-                            <p className="flex items-center gap-1.5 text-[11px] text-amber-500">
+                            <p className="flex items-center gap-1.5 text-[11px] text-[#92400E] dark:text-[#F59E0B]">
                               <StickyNote className="w-3.5 h-3.5 shrink-0" />
                               <span>{item.notes}</span>
                             </p>
@@ -529,30 +528,30 @@ export default function WeeklySchedulePage() {
       </div>
 
       {/* عرض الكمبيوتر: جدول أسبوعي منظم */}
-      <div className="hidden md:block rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden">
+      <div className="hidden md:block rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] overflow-hidden">
         <table className="w-full text-right border-collapse">
           <thead>
-            <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-xs text-zinc-500 dark:text-zinc-400">
+            <tr className="border-b border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs text-[#475569] dark:text-[#94A3B8]">
               <th className="py-3.5 px-4 font-bold w-36">اليوم</th>
               <th className="py-3.5 px-4 font-bold">الحصص والمحاضرات المجدولة</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1E293B]">
             {visibleDesktopDays.map((day) => (
               <tr
                 key={day.value}
                 className={
                   day.isToday
-                    ? "bg-indigo-500/6"
-                    : "hover:bg-zinc-50/60 dark:hover:bg-zinc-900/30 transition-colors"
+                    ? "bg-[#EFF6FF]/60 dark:bg-[rgba(59,130,246,0.08)]"
+                    : "hover:bg-[#F5F7FA]/70 dark:hover:bg-[#0B1120]/50 transition-colors"
                 }
               >
                 <td className="py-4 px-4 align-top">
                   <div className="flex items-center justify-between gap-2">
                     <div className="space-y-1">
-                      <span className="text-sm font-bold block">{day.label}</span>
+                      <span className="text-sm font-bold block text-[#0F172A] dark:text-[#F8FAFC]">{day.label}</span>
                       {day.isToday && (
-                        <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">
+                        <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1E40AF] dark:bg-[#3B82F6] text-white">
                           اليوم
                         </span>
                       )}
@@ -561,7 +560,7 @@ export default function WeeklySchedulePage() {
                       <button
                         type="button"
                         onClick={() => openCreateModal(day.value)}
-                        className="p-1.5 rounded-lg text-zinc-400 hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
                         title={`إضافة حصة ليوم ${day.label}`}
                       >
                         <Plus className="w-4 h-4" />
@@ -572,7 +571,7 @@ export default function WeeklySchedulePage() {
 
                 <td className="py-3.5 px-4">
                   {day.items.length === 0 ? (
-                    <span className="text-xs text-zinc-400">
+                    <span className="text-xs text-[#475569] dark:text-[#94A3B8]">
                       لا توجد حصص مجدولة
                     </span>
                   ) : (
@@ -582,7 +581,7 @@ export default function WeeklySchedulePage() {
                         return (
                           <div
                             key={item.id}
-                            className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3.5 space-y-2"
+                            className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3.5 space-y-2"
                             style={{
                               borderInlineStartWidth: "4px",
                               borderInlineStartColor: style.accent,
@@ -595,7 +594,7 @@ export default function WeeklySchedulePage() {
                                 >
                                   {item.session_type}
                                 </span>
-                                <span className="text-[10px] px-2 py-0.5 rounded-md bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                                <span className="text-[10px] px-2 py-0.5 rounded-md bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]">
                                   {GROUP_LABELS[item.group_name ?? "all"]}
                                 </span>
                               </div>
@@ -604,7 +603,7 @@ export default function WeeklySchedulePage() {
                                   <button
                                     type="button"
                                     onClick={() => openEditModal(item)}
-                                    className="p-1 rounded text-zinc-400 hover:text-indigo-400"
+                                    className="p-1 rounded text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6]"
                                     title="تعديل"
                                     aria-label={`تعديل ${item.subject_name}`}
                                   >
@@ -615,7 +614,7 @@ export default function WeeklySchedulePage() {
                                     onClick={() =>
                                       void deleteWeeklyScheduleItem(item.id)
                                     }
-                                    className="p-1 rounded text-zinc-400 hover:text-red-500"
+                                    className="p-1 rounded text-[#475569] dark:text-[#94A3B8] hover:text-red-500"
                                     title="حذف"
                                     aria-label={`حذف ${item.subject_name}`}
                                   >
@@ -625,13 +624,13 @@ export default function WeeklySchedulePage() {
                               )}
                             </div>
 
-                            <h4 className="text-sm font-bold leading-snug">
+                            <h4 className="text-sm font-bold leading-snug text-[#0F172A] dark:text-[#F8FAFC]">
                               {item.subject_name}
                             </h4>
 
-                            <div className="space-y-1 text-[11px] text-zinc-500 dark:text-zinc-400 pt-1">
-                              <p className="flex items-center gap-1.5 font-semibold text-zinc-700 dark:text-zinc-200">
-                                <Clock className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                            <div className="space-y-1 text-[11px] text-[#475569] dark:text-[#94A3B8] pt-1">
+                              <p className="flex items-center gap-1.5 font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                                <Clock className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6] shrink-0" />
                                 <span>
                                   {formatTime12Ar(item.start_time)} -{" "}
                                   {formatTime12Ar(item.end_time)}
@@ -650,7 +649,7 @@ export default function WeeklySchedulePage() {
                                 </p>
                               )}
                               {item.notes && (
-                                <p className="flex items-center gap-1.5 text-amber-500 truncate">
+                                <p className="flex items-center gap-1.5 text-[#92400E] dark:text-[#F59E0B] truncate">
                                   <StickyNote className="w-3.5 h-3.5 shrink-0" />
                                   <span className="truncate">{item.notes}</span>
                                 </p>
@@ -671,21 +670,21 @@ export default function WeeklySchedulePage() {
       {/* نافذة إضافة / تعديل حصة (للمسؤول فقط) */}
       {modalOpen && isAdmin && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-6 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                 {editingItem ? "تعديل الحصة الدراسية" : "إضافة حصة جديدة"}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -693,7 +692,7 @@ export default function WeeklySchedulePage() {
 
             <form onSubmit={handleSave} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                   اسم المادة / النشاط
                 </label>
                 <input
@@ -702,17 +701,17 @@ export default function WeeklySchedulePage() {
                   value={subjectName}
                   onChange={(e) => setSubjectName(e.target.value)}
                   placeholder="مثال: تصميم الويب"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">اليوم</label>
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">اليوم</label>
                   <select
                     value={dayOfWeek}
                     onChange={(e) => setDayOfWeek(Number(e.target.value))}
-                    className="w-full px-2.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+                    className="w-full px-2.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none"
                   >
                     {UNIVERSITY_WEEK_DAYS.map((d) => (
                       <option key={d.value} value={d.value}>
@@ -723,7 +722,7 @@ export default function WeeklySchedulePage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     النوع
                   </label>
                   <select
@@ -731,7 +730,7 @@ export default function WeeklySchedulePage() {
                     onChange={(e) =>
                       setSessionType(e.target.value as WeeklySessionType)
                     }
-                    className="w-full px-2.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+                    className="w-full px-2.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none"
                   >
                     {SESSION_TYPES.map((t) => (
                       <option key={t} value={t}>
@@ -742,7 +741,7 @@ export default function WeeklySchedulePage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     المجموعة
                   </label>
                   <select
@@ -750,7 +749,7 @@ export default function WeeklySchedulePage() {
                     onChange={(e) =>
                       setGroupName(e.target.value as ScheduleGroup)
                     }
-                    className="w-full px-2.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+                    className="w-full px-2.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none"
                   >
                     <option value="all">مشترك للجميع</option>
                     <option value="A">مجموعة A</option>
@@ -761,7 +760,7 @@ export default function WeeklySchedulePage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     وقت البداية
                   </label>
                   <input
@@ -770,11 +769,11 @@ export default function WeeklySchedulePage() {
                     dir="ltr"
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     وقت النهاية
                   </label>
                   <input
@@ -783,14 +782,14 @@ export default function WeeklySchedulePage() {
                     dir="ltr"
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     القاعة / المعمل
                   </label>
                   <input
@@ -798,11 +797,11 @@ export default function WeeklySchedulePage() {
                     value={room}
                     onChange={(e) => setRoom(e.target.value)}
                     placeholder="مثال: BOY ق 504"
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     اسم المحاضر
                   </label>
                   <input
@@ -810,13 +809,13 @@ export default function WeeklySchedulePage() {
                     value={lecturer}
                     onChange={(e) => setLecturer(e.target.value)}
                     placeholder="مثال: أ. محمد الحكيم"
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                   ملاحظات (اختياري)
                 </label>
                 <input
@@ -824,7 +823,7 @@ export default function WeeklySchedulePage() {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="مثال: إحضار اللابتوب أو تسليم شيت..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 />
               </div>
 
@@ -832,14 +831,14 @@ export default function WeeklySchedulePage() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-semibold"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+                  className="px-4 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold"
                 >
                   {saving ? "جارٍ الحفظ..." : "حفظ الحصة"}
                 </button>

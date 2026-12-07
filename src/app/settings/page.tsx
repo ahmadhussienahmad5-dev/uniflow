@@ -24,7 +24,6 @@ import {
   Save,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Sun,
   Trash2,
   User,
@@ -358,10 +357,10 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
           الإعدادات والنسخ الاحتياطي
         </h1>
-        <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
+        <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] mt-0.5">
           إدارة الحساب، المظهر، تصدير البيانات بصيغة JSON، وتجربة البيانات النموذجية.
         </p>
       </div>
@@ -370,14 +369,14 @@ export default function SettingsPage() {
         {/* بطاقة وضع العمل بدون إنترنت والمزامنة المحلية */}
         <section
           id="offline"
-          className="md:col-span-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4"
+          className="md:col-span-2 rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div
                 className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                   isOfflineActive
-                    ? "bg-amber-500/15 text-amber-500"
+                    ? "bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] text-[#92400E] dark:text-[#F59E0B]"
                     : "bg-emerald-500/15 text-emerald-500"
                 }`}
               >
@@ -388,10 +387,10 @@ export default function SettingsPage() {
                 )}
               </div>
               <div>
-                <h2 className="text-sm sm:text-base font-bold">
+                <h2 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   وضع بدون إنترنت والمزامنة المحلية (Offline Mode)
                 </h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                   شغّل هذا الوضع للاعتماد الكامل على نسخة IndexedDB وتوفير البيانات عند ضعف الشبكة داخل القاعات.
                 </p>
               </div>
@@ -404,27 +403,27 @@ export default function SettingsPage() {
               onClick={() => void toggleManualOfflineMode(!manualOfflineMode)}
               className={`inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors shrink-0 ${
                 manualOfflineMode
-                  ? "border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-300"
-                  : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300"
+                  ? "border-[#D97706]/40 dark:border-[#F59E0B]/40 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] text-[#92400E] dark:text-[#F59E0B]"
+                  : "border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC]"
               }`}
             >
               <span>وضع بدون إنترنت (Offline Mode)</span>
               <span
                 className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
-                  manualOfflineMode ? "bg-amber-500 justify-start" : "bg-zinc-400 dark:bg-zinc-700 justify-end"
+                  manualOfflineMode ? "bg-[#D97706] dark:bg-[#F59E0B] justify-start" : "bg-[#CBD5E1] dark:bg-[#1E293B] justify-end"
                 }`}
               >
-                <span className="w-4 h-4 rounded-full bg-white shadow" />
+                <span className="w-4 h-4 rounded-full bg-white" />
               </span>
             </button>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3">
-              <span className="text-[11px] text-zinc-500 block">الحالة الحالية</span>
+            <div className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3">
+              <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] block">الحالة الحالية</span>
               <strong
                 className={`mt-1 block ${
-                  isOfflineActive ? "text-amber-500" : "text-emerald-500"
+                  isOfflineActive ? "text-[#92400E] dark:text-[#F59E0B]" : "text-emerald-600 dark:text-emerald-400"
                 }`}
               >
                 {isOfflineActive
@@ -435,16 +434,16 @@ export default function SettingsPage() {
               </strong>
             </div>
 
-            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3">
-              <span className="text-[11px] text-zinc-500 block">بانتظار المزامنة</span>
-              <strong className="mt-1 block text-zinc-900 dark:text-zinc-100">
+            <div className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3">
+              <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] block">بانتظار المزامنة</span>
+              <strong className="mt-1 block text-[#0F172A] dark:text-[#F8FAFC]">
                 {pendingSyncCount} عناصر
               </strong>
             </div>
 
-            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3">
-              <span className="text-[11px] text-zinc-500 block">آخر تحديث أوفلاين</span>
-              <strong className="mt-1 block text-zinc-900 dark:text-zinc-100 truncate">
+            <div className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3">
+              <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] block">آخر تحديث أوفلاين</span>
+              <strong className="mt-1 block text-[#0F172A] dark:text-[#F8FAFC] truncate">
                 {lastSyncedAt
                   ? new Date(lastSyncedAt).toLocaleString("ar-SA", {
                       dateStyle: "short",
@@ -454,12 +453,12 @@ export default function SettingsPage() {
               </strong>
             </div>
 
-            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3">
-              <span className="text-[11px] text-zinc-500 flex items-center gap-1">
+            <div className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3">
+              <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] flex items-center gap-1">
                 <HardDrive className="w-3 h-3" />
                 حجم التخزين المحلي
               </span>
-              <strong className="mt-1 block text-zinc-900 dark:text-zinc-100">
+              <strong className="mt-1 block text-[#0F172A] dark:text-[#F8FAFC]">
                 {formatBytesArabic(offlineStorageBytes)}
               </strong>
             </div>
@@ -483,7 +482,7 @@ export default function SettingsPage() {
                   setSyncingOffline(false);
                 }
               }}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2.5 text-xs font-bold text-white transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-60 px-4 py-2.5 text-xs font-bold text-white transition-colors"
             >
               {syncingOffline ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -513,7 +512,7 @@ export default function SettingsPage() {
           </div>
 
           {offlineFeedback && (
-            <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs font-medium text-indigo-600 dark:text-indigo-200">
+            <div className="rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] px-3 py-2 text-xs font-medium text-[#1E40AF] dark:text-[#3B82F6]">
               {offlineFeedback}
             </div>
           )}
@@ -522,15 +521,15 @@ export default function SettingsPage() {
         {/* بطاقة الإشعارات والتنبيهات التلقائية */}
         <section
           id="notifications"
-          className="md:col-span-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4"
+          className="md:col-span-2 rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div
                 className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                   notifPrefs.enabled && notifPerm === "granted"
-                    ? "bg-indigo-500/15 text-indigo-500"
-                    : "bg-zinc-500/15 text-zinc-400"
+                    ? "bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
+                    : "bg-[#F5F7FA] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8]"
                 }`}
               >
                 {notifPrefs.enabled && notifPerm === "granted" ? (
@@ -541,16 +540,16 @@ export default function SettingsPage() {
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-sm sm:text-base font-bold">
+                  <h2 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                     إشعارات المحاضرات والمذيع الذكي
                   </h2>
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                       notifPerm === "granted"
-                        ? "bg-emerald-500/15 text-emerald-500"
+                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                         : notifPerm === "denied"
                           ? "bg-rose-500/15 text-rose-500"
-                          : "bg-amber-500/15 text-amber-500"
+                          : "bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] text-[#92400E] dark:text-[#F59E0B]"
                     }`}
                   >
                     {notifPerm === "granted"
@@ -562,7 +561,7 @@ export default function SettingsPage() {
                           : "بانتظار الإذن"}
                   </span>
                 </div>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                   تنبيهات أسبوعية تلقائية عند بدء وانتهاء محاضرات مجموعة {studentGroup}، بالإضافة إلى التنبيهات الفورية من المسؤول.
                 </p>
               </div>
@@ -576,8 +575,8 @@ export default function SettingsPage() {
               onClick={() => void handleToggleNotifications()}
               className={`inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors shrink-0 ${
                 notifPrefs.enabled && notifPerm === "granted"
-                  ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-600 dark:text-indigo-300"
-                  : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300"
+                  ? "border-[#1E40AF]/40 dark:border-[#3B82F6]/40 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
+                  : "border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC]"
               }`}
             >
               <span>
@@ -588,19 +587,19 @@ export default function SettingsPage() {
               <span
                 className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
                   notifPrefs.enabled && notifPerm === "granted"
-                    ? "bg-indigo-600 justify-start"
-                    : "bg-zinc-400 dark:bg-zinc-700 justify-end"
+                    ? "bg-[#1E40AF] dark:bg-[#3B82F6] justify-start"
+                    : "bg-[#CBD5E1] dark:bg-[#1E293B] justify-end"
                 }`}
               >
-                <span className="w-4 h-4 rounded-full bg-white shadow" />
+                <span className="w-4 h-4 rounded-full bg-white" />
               </span>
             </button>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3.5">
             <div>
-              <p className="text-xs font-bold">تنبيه قبل بدء المحاضرة بـ 10 دقائق</p>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">تنبيه قبل بدء المحاضرة بـ 10 دقائق</p>
+              <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                 إرسال تذكير تحضيري قبل موعد كل حصة بـ 10 دقائق إلى جانب إشعاري البدء والانتهاء.
               </p>
             </div>
@@ -612,19 +611,19 @@ export default function SettingsPage() {
               className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold shrink-0 ${
                 notifPrefs.preLectureReminder
                   ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
-                  : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
+                  : "border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
               }`}
             >
               <span>{notifPrefs.preLectureReminder ? "مفعّل" : "معطّل"}</span>
             </button>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3.5">
             <div className="flex items-start gap-2.5">
               <MessageSquareOff className="w-4 h-4 text-rose-500 mt-0.5 shrink-0" />
               <div>
-                <p className="text-xs font-bold">كتم إشعارات دردشة الدفعة بالكامل</p>
-                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">كتم إشعارات دردشة الدفعة بالكامل</p>
+                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                   عند التفعيل لن تصلك إشعارات أو عدّاد رسائل جديدة من أي غرفة دردشة.
                 </p>
               </div>
@@ -650,7 +649,7 @@ export default function SettingsPage() {
                 type="button"
                 disabled={notifBusy}
                 onClick={() => void handleToggleNotifications()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-xs font-bold text-white transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-60 px-4 py-2 text-xs font-bold text-white transition-colors"
               >
                 <Bell className="w-4 h-4" />
                 <span>طلب إذن الإشعارات وتفعيلها</span>
@@ -661,7 +660,7 @@ export default function SettingsPage() {
               type="button"
               disabled={notifBusy || notifPerm === "unsupported"}
               onClick={() => void handleResyncLectureNotifications()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-indigo-600 dark:text-indigo-300 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] hover:opacity-90 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-[#1E40AF] dark:text-[#3B82F6] transition-opacity"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>تحديث جدولة محاضرات مجموعة {studentGroup}</span>
@@ -671,29 +670,29 @@ export default function SettingsPage() {
               type="button"
               disabled={notifBusy || notifPerm === "unsupported"}
               onClick={() => void handleSendTestNotification()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 hover:border-indigo-500/40 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-zinc-700 dark:text-zinc-300 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] hover:border-[#1E40AF] dark:hover:border-[#3B82F6] disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] transition-colors"
             >
-              <BellRing className="w-3.5 h-3.5 text-amber-400" />
+              <BellRing className="w-3.5 h-3.5 text-[#D97706] dark:text-[#F59E0B]" />
               <span>إرسال إشعار تجريبي</span>
             </button>
           </div>
 
           {notifFeedback && (
-            <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs font-medium text-indigo-600 dark:text-indigo-200">
+            <div className="rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] px-3 py-2 text-xs font-medium text-[#1E40AF] dark:text-[#3B82F6]">
               {notifFeedback}
             </div>
           )}
         </section>
 
         {/* بطاقة الحساب والأمان */}
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4">
+        <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold">الحساب والأمان</h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">الحساب والأمان</h2>
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 {isDemoMode
                   ? "وضع المعاينة المحلي (Demo)"
                   : isSupabaseConfigured()
@@ -703,44 +702,44 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs space-y-2">
+          <div className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] text-xs space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-zinc-500">البريد المسجل:</span>
+              <span className="text-[#475569] dark:text-[#94A3B8]">البريد المسجل:</span>
               <span
                 className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                   isAdmin
-                    ? "bg-indigo-500/15 text-indigo-500"
-                    : "bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
+                    ? "bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
+                    : "bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
                 }`}
               >
                 {isAdmin ? "مسؤول (Admin)" : "طالب"}
               </span>
             </div>
-            <p className="font-bold" dir="ltr">
+            <p className="font-bold text-[#0F172A] dark:text-[#F8FAFC]" dir="ltr">
               {userEmail ?? "student@uniflow.demo"}
             </p>
           </div>
 
           {/* تعديل الاسم الرباعي */}
           <form onSubmit={handleSaveFullName} className="space-y-2">
-            <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+            <label className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
               الاسم الرباعي الكامل
             </label>
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
-                <User className="w-4 h-4 text-zinc-400 absolute start-3 top-1/2 -translate-y-1/2" />
+                <User className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute start-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={fullNameInput}
                   onChange={(e) => setFullNameInput(e.target.value)}
                   placeholder="مثال: أحمد محمد عبد الله الحسن"
-                  className="w-full ps-9 pe-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
+                  className="w-full ps-9 pe-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={savingName}
-                className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                className="px-3.5 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors"
               >
                 {savingName ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -765,7 +764,7 @@ export default function SettingsPage() {
           </form>
 
           <div className="space-y-1.5">
-            <span className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+            <span className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
               المجموعة الدراسية
             </span>
             <div className="grid grid-cols-2 gap-2">
@@ -774,8 +773,8 @@ export default function SettingsPage() {
                 onClick={() => void updateStudentGroup("A")}
                 className={`py-2 rounded-xl border text-xs font-bold transition-colors ${
                   studentGroup === "A"
-                    ? "border-indigo-500 bg-indigo-500/15 text-indigo-500"
-                    : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
+                    ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
+                    : "border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
                 }`}
               >
                 مجموعة A
@@ -785,8 +784,8 @@ export default function SettingsPage() {
                 onClick={() => void updateStudentGroup("B")}
                 className={`py-2 rounded-xl border text-xs font-bold transition-colors ${
                   studentGroup === "B"
-                    ? "border-indigo-500 bg-indigo-500/15 text-indigo-500"
-                    : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
+                    ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
+                    : "border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
                 }`}
               >
                 مجموعة B
@@ -796,7 +795,7 @@ export default function SettingsPage() {
 
           {isDemoMode && (
             <div className="space-y-1.5">
-              <span className="block text-[11px] text-zinc-500">
+              <span className="block text-[11px] text-[#475569] dark:text-[#94A3B8]">
                 معاينة الصلاحية (وضع التجربة المحلي):
               </span>
               <div className="grid grid-cols-2 gap-2">
@@ -805,8 +804,8 @@ export default function SettingsPage() {
                   onClick={() => setDemoRole("admin")}
                   className={`py-1.5 rounded-xl border text-[11px] font-bold ${
                     isAdmin
-                      ? "border-amber-500/50 bg-amber-500/15 text-amber-500"
-                      : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
+                      ? "border-[#D97706]/40 dark:border-[#F59E0B]/40 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] text-[#92400E] dark:text-[#F59E0B]"
+                      : "border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
                   }`}
                 >
                   معاينة كمسؤول
@@ -816,8 +815,8 @@ export default function SettingsPage() {
                   onClick={() => setDemoRole("student")}
                   className={`py-1.5 rounded-xl border text-[11px] font-bold ${
                     !isAdmin
-                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-500"
-                      : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
+                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                      : "border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
                   }`}
                 >
                   معاينة كطالب
@@ -837,18 +836,18 @@ export default function SettingsPage() {
         </div>
 
         {/* بطاقة المظهر وتثبيت التطبيق PWA */}
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4">
+        <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] flex items-center justify-center">
               {theme === "dark" ? (
                 <Moon className="w-5 h-5" />
               ) : (
-                <Sun className="w-5 h-5 text-amber-400" />
+                <Sun className="w-5 h-5 text-[#D97706]" />
               )}
             </div>
             <div>
-              <h2 className="text-sm font-bold">المظهر وتطبيق الجوال (PWA)</h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">المظهر وتطبيق الجوال (PWA)</h2>
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 تبديل الوضع الليلي/النهاري أو التثبيت كتطبيق مستقل
               </p>
             </div>
@@ -857,17 +856,17 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={toggleTheme}
-            className="w-full py-2.5 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 hover:border-indigo-500/40 text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+            className="w-full py-2.5 px-4 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] hover:border-[#1E40AF] dark:hover:border-[#3B82F6] text-xs font-bold flex items-center justify-center gap-2 transition-colors"
           >
             {theme === "dark" ? (
               <>
-                <Sun className="w-4 h-4 text-amber-400" />
+                <Sun className="w-4 h-4 text-[#F59E0B]" />
                 <span>التبديل إلى الوضع الفاتح</span>
               </>
             ) : (
               <>
-                <Moon className="w-4 h-4 text-indigo-500" />
-                <span>التبديل إلى الوضع الداكن (#09090B)</span>
+                <Moon className="w-4 h-4 text-[#1E40AF]" />
+                <span>التبديل إلى الوضع الداكن (#0B1120)</span>
               </>
             )}
           </button>
@@ -876,13 +875,13 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={() => void handleInstallPwa()}
-              className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-2"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold flex items-center justify-center gap-2"
             >
               <Smartphone className="w-4 h-4" />
               <span>تثبيت UniFlow كتطبيق على الجهاز</span>
             </button>
           ) : (
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
               لتثبيت التطبيق على ويندوز أو الجوال: افتح قائمة المتصفح واختر{" "}
               <strong>«تثبيت التطبيق / Add to Home Screen»</strong>.
             </p>
@@ -890,34 +889,34 @@ export default function SettingsPage() {
         </div>
 
         {/* بطاقة النسخ الاحتياطي JSON */}
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4">
+        <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-500 flex items-center justify-center">
               <Download className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold">النسخة الاحتياطية (JSON)</h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">النسخة الاحتياطية (JSON)</h2>
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 تحميل نسخة كاملة من المواد والمحاضرات والتكاليف والملاحظات
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 text-center text-[11px] text-zinc-500 dark:text-zinc-400">
-            <div className="p-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-              <p className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
+          <div className="grid grid-cols-3 gap-2 text-center text-[11px] text-[#475569] dark:text-[#94A3B8]">
+            <div className="p-2 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]">
+              <p className="font-bold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
                 {courses.length}
               </p>
               <span>مواد</span>
             </div>
-            <div className="p-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-              <p className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
+            <div className="p-2 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]">
+              <p className="font-bold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
                 {assignments.length}
               </p>
               <span>تكاليف</span>
             </div>
-            <div className="p-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-              <p className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
+            <div className="p-2 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]">
+              <p className="font-bold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
                 {notes.length + lectures.length + resources.length + studySessions.length}
               </p>
               <span>سجلات أخرى</span>
@@ -927,7 +926,7 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={exportBackupJson}
-            className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
           >
             <Download className="w-4 h-4" />
             <span>تحميل نسخة احتياطية JSON</span>
@@ -935,14 +934,14 @@ export default function SettingsPage() {
         </div>
 
         {/* بطاقة البيانات التجريبية */}
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4">
+        <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] flex items-center justify-center">
               <Database className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold">بيانات تجريبية سريعة</h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">بيانات تجريبية سريعة</h2>
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 إضافة 3 مواد وتكاليف ومحاضرات وملاحظات لتجربة النظام فوراً
               </p>
             </div>
@@ -959,9 +958,9 @@ export default function SettingsPage() {
             type="button"
             disabled={seeding}
             onClick={() => void handleSeed()}
-            className="w-full py-2.5 px-4 rounded-xl border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-300 text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+            className="w-full py-2.5 px-4 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] hover:opacity-90 text-[#1E40AF] dark:text-[#3B82F6] text-xs font-bold flex items-center justify-center gap-2 transition-opacity"
           >
-            <Sparkles className="w-4 h-4" />
+            <Database className="w-4 h-4" />
             <span>
               {seeding ? "جارٍ إضافة البيانات..." : "إضافة بيانات تجريبية (3 مواد)"}
             </span>
@@ -971,18 +970,18 @@ export default function SettingsPage() {
         {/* بطاقة إعدادات المساعد الذكي للمراجع */}
         <form
           onSubmit={handleSaveAiSettings}
-          className="md:col-span-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 space-y-4"
+          className="md:col-span-2 rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-4"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-violet-500/15 text-violet-400 flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] flex items-center justify-center">
                 <Bot className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-sm font-bold">
+                <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   المساعد الذكي للمراجع (توليد الملخصات والاختبارات)
                 </h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                   اختر مزوّد الذكاء الاصطناعي واسم النموذج وأدخل مفتاح API الخاص بك بأمان.
                 </p>
               </div>
@@ -997,7 +996,7 @@ export default function SettingsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold mb-1.5">
+              <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                 مزوّد الخدمة (Provider)
               </label>
               <select
@@ -1005,7 +1004,7 @@ export default function SettingsPage() {
                 onChange={(e) =>
                   handleProviderChange(e.target.value as AiProvider)
                 }
-                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
               >
                 <option value="gemini">Gemini API (Google)</option>
                 <option value="openrouter">OpenRouter</option>
@@ -1014,7 +1013,7 @@ export default function SettingsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1.5">
+              <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                 اسم النموذج (Model Name)
               </label>
               <input
@@ -1026,7 +1025,7 @@ export default function SettingsPage() {
                   setAiSettings((prev) => ({ ...prev, model: e.target.value }))
                 }
                 placeholder={AI_PROVIDER_META[aiSettings.provider].defaultModel}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500 text-left font-mono"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left font-mono"
               />
               <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                 {AI_PROVIDER_META[aiSettings.provider].suggestedModels.map(
@@ -1039,8 +1038,8 @@ export default function SettingsPage() {
                       }
                       className={`text-[10px] px-2 py-0.5 rounded-md border transition-colors font-mono ${
                         aiSettings.model === m
-                          ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-400"
-                          : "border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                          ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
+                          : "border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
                       }`}
                     >
                       {m}
@@ -1052,12 +1051,12 @@ export default function SettingsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold mb-1.5">
+            <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
               مفتاح API (API Key)
             </label>
             <div className="relative flex items-center gap-2">
               <div className="relative flex-1">
-                <KeyRound className="w-4 h-4 text-zinc-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
+                <KeyRound className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type={showApiKey ? "text" : "password"}
                   dir="ltr"
@@ -1069,12 +1068,12 @@ export default function SettingsPage() {
                   placeholder={
                     AI_PROVIDER_META[aiSettings.provider].placeholderKey
                   }
-                  className="w-full ps-10 pe-10 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500 text-left font-mono"
+                  className="w-full ps-10 pe-10 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left font-mono"
                 />
                 <button
                   type="button"
                   onClick={() => setShowApiKey((s) => !s)}
-                  className="absolute end-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
                   aria-label={showApiKey ? "إخفاء المفتاح" : "إظهار المفتاح"}
                 >
                   {showApiKey ? (
@@ -1097,7 +1096,7 @@ export default function SettingsPage() {
                 </button>
               )}
             </div>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1.5">
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-1.5">
               يُحفظ المفتاح محلياً على جهازك فقط ويُمرَّر عبر مسار الخادم الآمن عند طلب التلخيص أو توليد الاختبار، ولا يُخزَّن في قاعدة البيانات.
             </p>
           </div>
@@ -1112,7 +1111,7 @@ export default function SettingsPage() {
           <div className="flex justify-end">
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors"
+              className="px-5 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold transition-colors"
             >
               حفظ إعدادات المساعد الذكي
             </button>

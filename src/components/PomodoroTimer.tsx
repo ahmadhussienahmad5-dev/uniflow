@@ -111,21 +111,21 @@ export function PomodoroTimer() {
   );
 
   return (
-    <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 flex flex-col justify-between gap-4">
+    <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 flex flex-col justify-between gap-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] flex items-center justify-center">
             <Timer className="w-5 h-5" />
           </div>
           <div>
             <h3 className="text-sm font-bold">مؤقت المذاكرة (Pomodoro)</h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               {phase === "focus" ? "جلسة تركيز نشطة" : "استراحة قصيرة"}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-900 p-1 rounded-xl border border-zinc-200 dark:border-zinc-800">
+        <div className="flex items-center gap-1 bg-[#F5F7FA] dark:bg-[#0B1120] p-1 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B]">
           {PRESETS.map((p, i) => (
             <button
               key={p.label}
@@ -133,8 +133,8 @@ export function PomodoroTimer() {
               onClick={() => handleSelectPreset(i)}
               className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
                 presetIdx === i
-                  ? "bg-indigo-600 text-white"
-                  : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                  ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                  : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
               }`}
             >
               {p.label}
@@ -147,14 +147,16 @@ export function PomodoroTimer() {
       <div className="text-center py-2">
         <div
           dir="ltr"
-          className="text-4xl sm:text-5xl font-extrabold tracking-tight font-mono tabular-nums text-zinc-900 dark:text-white"
+          className="text-4xl sm:text-5xl font-extrabold tracking-tight font-mono tabular-nums text-[#0F172A] dark:text-[#F8FAFC]"
         >
           {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
         </div>
-        <div className="w-full h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 mt-3 overflow-hidden">
+        <div className="w-full h-1.5 rounded-full bg-[#E2E8F0] dark:bg-[#1E293B] mt-3 overflow-hidden">
           <div
             className={`h-full transition-all duration-500 ${
-              phase === "focus" ? "bg-indigo-500" : "bg-emerald-500"
+              phase === "focus"
+                ? "bg-[#1E40AF] dark:bg-[#3B82F6]"
+                : "bg-emerald-500"
             }`}
             style={{ width: `${progress}%` }}
           />
@@ -169,7 +171,7 @@ export function PomodoroTimer() {
             setSelectedCourseId(e.target.value);
             setSelectedAssignmentId("");
           }}
-          className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
+          className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           aria-label="ربط الجلسة بمادة"
         >
           <option value="">كل المواد (جلسة عامة)</option>
@@ -183,7 +185,7 @@ export function PomodoroTimer() {
         <select
           value={selectedAssignmentId}
           onChange={(e) => setSelectedAssignmentId(e.target.value)}
-          className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none focus:border-indigo-500"
+          className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
           aria-label="ربط الجلسة بتكليف"
         >
           <option value="">بدون ربط بتكليف محدد</option>
@@ -196,7 +198,7 @@ export function PomodoroTimer() {
       </div>
 
       {savedFeedback && (
-        <div className="flex items-center gap-2 text-xs text-emerald-500 bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-3 py-2">
+        <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-3 py-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{savedFeedback}</span>
         </div>
@@ -207,7 +209,7 @@ export function PomodoroTimer() {
         <button
           type="button"
           onClick={handleToggleRun}
-          className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+          className="flex-1 py-2.5 px-4 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
         >
           {isRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           <span>{isRunning ? "إيقاف مؤقت" : "بدء التركيز"}</span>
@@ -217,7 +219,7 @@ export function PomodoroTimer() {
           <button
             type="button"
             onClick={() => void handleSaveElapsed()}
-            className="py-2.5 px-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            className="py-2.5 px-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
             title="حفظ المدة المنجزة الآن"
           >
             <Save className="w-4 h-4" />
@@ -228,7 +230,7 @@ export function PomodoroTimer() {
         <button
           type="button"
           onClick={handleReset}
-          className="p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 transition-colors"
+          className="p-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] transition-colors"
           title="إعادة ضبط"
           aria-label="إعادة ضبط المؤقت"
         >

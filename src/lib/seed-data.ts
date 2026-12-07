@@ -32,7 +32,7 @@ export function createSampleDataset(userId?: string) {
       name: "هياكل البيانات والخوارزميات",
       code: "CS204",
       instructor: "د. أحمد المنصور",
-      color: "#6366F1",
+      color: "#1E40AF",
       credit_hours: 3,
       created_at: isoNow,
     },

@@ -7,6 +7,7 @@ import {
   CalendarClock,
   CheckCircle2,
   CheckSquare,
+  Download,
   Edit3,
   ExternalLink,
   FileText,
@@ -14,7 +15,6 @@ import {
   FolderOpen,
   Minus,
   Plus,
-  Sparkles,
   Trash2,
   User,
   X,
@@ -242,9 +242,9 @@ export default function CoursesPage() {
               type="button"
               disabled={seedingCourses}
               onClick={() => void handleImportSemester8()}
-              className="px-3.5 py-2.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:opacity-50 text-indigo-600 dark:text-indigo-300 text-xs font-bold flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-2.5 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] hover:opacity-90 disabled:opacity-50 text-[#1E40AF] dark:text-[#3B82F6] text-xs font-bold flex items-center gap-1.5 transition-opacity"
             >
-              <Sparkles className="w-4 h-4" />
+              <Download className="w-4 h-4" />
               <span>
                 {seedingCourses
                   ? "جارٍ التحميل..."
@@ -255,7 +255,7 @@ export default function CoursesPage() {
             <button
               type="button"
               onClick={openCreateModal}
-              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+              className="px-4 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>إضافة مادة جديدة</span>
@@ -272,10 +272,10 @@ export default function CoursesPage() {
       )}
 
       {courses.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-800 p-12 text-center space-y-3">
-          <BookOpen className="w-10 h-10 text-zinc-400 mx-auto" />
-          <p className="text-sm font-semibold">لا توجد مواد مسجلة بعد</p>
-          <p className="text-xs text-zinc-500">
+        <div className="rounded-2xl border border-dashed border-[#E2E8F0] dark:border-[#1E293B] p-12 text-center space-y-3">
+          <BookOpen className="w-10 h-10 text-[#475569] dark:text-[#94A3B8] mx-auto" />
+          <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">لا توجد مواد مسجلة بعد</p>
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             {isAdmin
               ? "اضغط على «تحميل مواد الفصل الـ 8 تلقائياً» أو أضف مادة جديدة."
               : "سيقوم مسؤول الدفعة بإضافة المواد الدراسية قريباً."}
@@ -290,7 +290,7 @@ export default function CoursesPage() {
             return (
               <div
                 key={course.id}
-                className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 flex flex-col justify-between gap-4 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors"
+                className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 flex flex-col justify-between gap-4 hover:border-[#1E40AF]/40 dark:hover:border-[#3B82F6]/40 transition-colors"
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
@@ -310,11 +310,11 @@ export default function CoursesPage() {
                           >
                             {course.code}
                           </span>
-                          <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                             {course.credit_hours} ساعات
                           </span>
                         </div>
-                        <h2 className="text-base font-bold mt-1 truncate">
+                        <h2 className="text-base font-bold mt-1 truncate text-[#0F172A] dark:text-[#F8FAFC]">
                           {course.name}
                         </h2>
                       </div>
@@ -325,7 +325,7 @@ export default function CoursesPage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(course)}
-                          className="p-1.5 rounded-lg text-zinc-400 hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                          className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
                           title="تعديل"
                           aria-label={`تعديل ${course.name}`}
                         >
@@ -407,7 +407,7 @@ export default function CoursesPage() {
                       zone === "danger"
                         ? "bg-rose-500/15 text-rose-500 border-rose-500/35"
                         : zone === "warning"
-                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/35"
+                          ? "bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] text-[#92400E] dark:text-[#F59E0B] border-[#D97706]/30 dark:border-[#F59E0B]/35"
                           : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30";
                     const statusLabel =
                       zone === "danger"
@@ -417,10 +417,10 @@ export default function CoursesPage() {
                           : "آمن";
 
                     return (
-                      <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-3 space-y-2">
+                      <div className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3 space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                            <span className="text-[11px] font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                               الغياب الشخصي
                             </span>
                             <span
@@ -444,7 +444,7 @@ export default function CoursesPage() {
                               }
                               disabled={abs.count <= 0}
                               aria-label={`إنقاص غياب ${course.name}`}
-                              className="w-6 h-6 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:border-indigo-500/50 disabled:opacity-40"
+                              className="w-6 h-6 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:border-[#1E40AF] dark:hover:border-[#3B82F6] disabled:opacity-40"
                             >
                               <Minus className="w-3 h-3" />
                             </button>
@@ -460,14 +460,14 @@ export default function CoursesPage() {
                                 }))
                               }
                               aria-label={`تسجيل غياب ${course.name}`}
-                              className="w-6 h-6 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:border-rose-500/50 hover:text-rose-500"
+                              className="w-6 h-6 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:border-rose-500/50 hover:text-rose-500"
                             >
                               <Plus className="w-3 h-3" />
                             </button>
                           </div>
                         </div>
 
-                        <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div className="h-2 rounded-full bg-[#E2E8F0] dark:bg-[#1E293B] overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${barColor}`}
                             style={{
@@ -476,7 +476,7 @@ export default function CoursesPage() {
                           />
                         </div>
 
-                        <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                        <div className="flex items-center justify-between text-[10px] text-[#475569] dark:text-[#94A3B8]">
                           <span>
                             {zone === "danger"
                               ? "تنبيه: بلغت الحد الأقصى للغياب في هذه المادة."
@@ -498,14 +498,14 @@ export default function CoursesPage() {
                                 }
                                 onBlur={() => setEditingMaxCourseId(null)}
                                 autoFocus
-                                className="w-11 px-1.5 py-0.5 rounded border border-indigo-500 bg-white dark:bg-slate-950 text-center text-[10px] font-bold outline-none"
+                                className="w-11 px-1.5 py-0.5 rounded border border-[#1E40AF] dark:border-[#3B82F6] bg-white dark:bg-[#0B1120] text-center text-[10px] font-bold outline-none"
                               />
                             </div>
                           ) : (
                             <button
                               type="button"
                               onClick={() => setEditingMaxCourseId(course.id)}
-                              className="text-indigo-500 hover:underline font-semibold"
+                              className="text-[#1E40AF] dark:text-[#3B82F6] hover:underline font-semibold"
                             >
                               تعديل الحد ({abs.max})
                             </button>
@@ -517,7 +517,7 @@ export default function CoursesPage() {
                 </div>
 
                 {/* ملخص العناصر المرتبطة */}
-                <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-3 gap-2 text-center text-[11px] text-zinc-500 dark:text-zinc-400">
+                <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#1E293B] grid grid-cols-3 gap-2 text-center text-[11px] text-[#475569] dark:text-[#94A3B8]">
                   <div className="flex items-center justify-center gap-1">
                     <CalendarClock className="w-3.5 h-3.5" />
                     <span>{st?.lecturesCount ?? 0} محاضرة</span>
@@ -540,21 +540,21 @@ export default function CoursesPage() {
       {/* نافذة إضافة / تعديل مادة (للمسؤول فقط) */}
       {modalOpen && isAdmin && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-6 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                 {editingCourse ? "تعديل المادة الدراسية" : "إضافة مادة دراسية"}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -562,7 +562,7 @@ export default function CoursesPage() {
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                   اسم المادة
                 </label>
                 <input
@@ -571,13 +571,13 @@ export default function CoursesPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="مثال: تصميم الويب"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     رمز المادة
                   </label>
                   <input
@@ -587,11 +587,11 @@ export default function CoursesPage() {
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     placeholder="WEB101"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500 text-left uppercase"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left uppercase"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     الساعات المعتمدة
                   </label>
                   <input
@@ -600,13 +600,13 @@ export default function CoursesPage() {
                     max={12}
                     value={creditHours}
                     onChange={(e) => setCreditHours(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                   اسم الدكتور / المحاضر
                 </label>
                 <input
@@ -614,12 +614,12 @@ export default function CoursesPage() {
                   value={instructor}
                   onChange={(e) => setInstructor(e.target.value)}
                   placeholder="أ. محمد الحكيم"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                   رابط مجلد Google Drive للمادة (اختياري)
                 </label>
                 <input
@@ -628,15 +628,15 @@ export default function CoursesPage() {
                   value={driveFolderUrl}
                   onChange={(e) => setDriveFolderUrl(e.target.value)}
                   placeholder="https://drive.google.com/drive/folders/..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500 text-left"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] text-left"
                 />
-                <p className="text-[11px] text-zinc-500 mt-1">
+                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-1">
                   اجعل مشاركة المجلد «أي شخص لديه الرابط (عارض)» لعرضه داخل التطبيق.
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-2">
+                <label className="block text-xs font-semibold mb-2 text-[#0F172A] dark:text-[#F8FAFC]">
                   اللون المميز للمادة
                 </label>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -647,7 +647,7 @@ export default function CoursesPage() {
                       onClick={() => setColor(c)}
                       className={`w-8 h-8 rounded-full transition-transform ${
                         color === c
-                          ? "scale-110 ring-2 ring-offset-2 ring-offset-white dark:ring-offset-[#18181B] ring-indigo-500"
+                          ? "scale-110 ring-2 ring-offset-2 ring-offset-white dark:ring-offset-[#131C31] ring-[#1E40AF] dark:ring-[#3B82F6]"
                           : "opacity-80 hover:opacity-100"
                       }`}
                       style={{ backgroundColor: c }}
@@ -661,14 +661,14 @@ export default function CoursesPage() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-semibold"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1.5"
                 >
                   <CheckSquare className="w-3.5 h-3.5" />
                   <span>{saving ? "جارٍ الحفظ..." : "حفظ المادة"}</span>
@@ -682,19 +682,19 @@ export default function CoursesPage() {
       {/* عارض مجلد Google Drive المدمج */}
       {driveModalCourse && parsedDriveModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/80 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/70"
           onClick={() => setDriveModalCourse(null)}
         >
           <div
-            className="w-full max-w-5xl h-[86vh] rounded-2xl border border-zinc-800 bg-[#18181B] text-white flex flex-col overflow-hidden shadow-2xl"
+            className="w-full max-w-5xl h-[86vh] rounded-2xl border border-[#1E293B] bg-[#131C31] text-[#F8FAFC] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-3">
+            <div className="px-4 py-3 border-b border-[#1E293B] flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-sm font-bold truncate">
                   مجلد Drive: {driveModalCourse.name} ({driveModalCourse.code})
                 </h3>
-                <p className="text-[11px] text-zinc-400 truncate">
+                <p className="text-[11px] text-[#94A3B8] truncate">
                   استعراض ملفات المادة مباشرة من Google Drive
                 </p>
               </div>
@@ -703,7 +703,7 @@ export default function CoursesPage() {
                   href={parsedDriveModal.openUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-semibold flex items-center gap-1.5"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>فتح في Google Drive</span>
@@ -711,14 +711,14 @@ export default function CoursesPage() {
                 <button
                   type="button"
                   onClick={() => setDriveModalCourse(null)}
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800"
+                  className="p-1.5 rounded-lg text-[#94A3B8] hover:text-white hover:bg-[#1E293B]"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 bg-zinc-950 flex items-center justify-center overflow-auto">
+            <div className="flex-1 bg-[#0B1120] flex items-center justify-center overflow-auto">
               {parsedDriveModal.embedUrl ? (
                 <iframe
                   src={parsedDriveModal.embedUrl}
@@ -727,14 +727,14 @@ export default function CoursesPage() {
                 />
               ) : (
                 <div className="p-6 text-center space-y-3">
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-[#94A3B8]">
                     تعذر استخراج معرف مجلد Drive للعرض المدمج. يمكنك فتحه مباشرة.
                   </p>
                   <a
                     href={parsedDriveModal.openUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1E40AF] dark:bg-[#3B82F6] text-white text-xs font-bold"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>فتح في Google Drive</span>

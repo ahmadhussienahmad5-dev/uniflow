@@ -169,28 +169,28 @@ export function AdminFeedbackTab({
   };
 
   return (
-    <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden">
-      <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] overflow-hidden">
+      <div className="p-5 border-b border-[#E2E8F0] dark:border-[#1E293B] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center">
             <MessageSquareWarning className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-sm font-bold">بلاغات الأخطاء واقتراحات الطلاب</h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               تابع ملاحظات الطلاب التقنية واقتراحاتهم وعلّمها كـ «تم الحل» بعد المعالجة.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 self-start sm:self-center">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] self-start sm:self-center">
           <button
             type="button"
             onClick={() => setFilter("open")}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               filter === "open"
-                ? "bg-indigo-600 text-white"
-                : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+                ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
             }`}
           >
             جديد ({openCount})
@@ -200,8 +200,8 @@ export function AdminFeedbackTab({
             onClick={() => setFilter("resolved")}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               filter === "resolved"
-                ? "bg-indigo-600 text-white"
-                : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+                ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
             }`}
           >
             تم الحل ({resolvedCount})
@@ -211,8 +211,8 @@ export function AdminFeedbackTab({
             onClick={() => setFilter("all")}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               filter === "all"
-                ? "bg-indigo-600 text-white"
-                : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+                ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
             }`}
           >
             الكل ({items.length})
@@ -227,16 +227,16 @@ export function AdminFeedbackTab({
       )}
 
       {loading ? (
-        <div className="p-8 text-center text-xs text-zinc-500 flex items-center justify-center gap-2">
+        <div className="p-8 text-center text-xs text-[#475569] dark:text-[#94A3B8] flex items-center justify-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin" />
           <span>جارٍ تحميل البلاغات والاقتراحات...</span>
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="p-8 text-center text-xs text-zinc-500">
+        <div className="p-8 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
           لا توجد عناصر ضمن هذا التصنيف حالياً.
         </div>
       ) : (
-        <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
+        <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E293B]">
           {filteredItems.map((item) => (
             <div
               key={item.id}
@@ -248,7 +248,7 @@ export function AdminFeedbackTab({
                     className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${
                       item.category === "bug"
                         ? "bg-rose-500/15 text-rose-500"
-                        : "bg-indigo-500/15 text-indigo-500"
+                        : "bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
                     }`}
                   >
                     {item.category === "bug" ? (
@@ -264,18 +264,18 @@ export function AdminFeedbackTab({
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                       item.status === "resolved"
-                        ? "bg-emerald-500/15 text-emerald-500"
-                        : "bg-amber-500/15 text-amber-500"
+                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                        : "bg-[#FEF3C7] text-[#92400E] dark:bg-[rgba(245,158,11,0.15)] dark:text-[#F59E0B]"
                     }`}
                   >
                     {item.status === "resolved" ? "تم الحل" : "جديد"}
                   </span>
 
-                  <span className="text-xs font-bold text-zinc-700 dark:text-zinc-200">
+                  <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                     {item.sender_name || "طالب"}
                   </span>
 
-                  <span className="text-[11px] text-zinc-500">
+                  <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                     {new Intl.DateTimeFormat("ar-SA", {
                       dateStyle: "medium",
                       timeStyle: "short",
@@ -283,7 +283,7 @@ export function AdminFeedbackTab({
                   </span>
                 </div>
 
-                <p className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-200 leading-relaxed whitespace-pre-wrap">
+                <p className="text-xs sm:text-sm text-[#0F172A] dark:text-[#F8FAFC] leading-relaxed whitespace-pre-wrap">
                   {item.message}
                 </p>
               </div>

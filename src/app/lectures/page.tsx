@@ -37,7 +37,7 @@ const MarkdownRenderer = dynamic(
   () => import("@/components/MarkdownRenderer").then((m) => m.MarkdownRenderer),
   {
     loading: () => (
-      <div className="h-28 rounded-xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+      <div className="h-28 rounded-xl bg-[#E2E8F0] dark:bg-[#1E293B] animate-pulse" />
     ),
   }
 );
@@ -49,7 +49,7 @@ const OfficialTimetableCard = dynamic(
     ),
   {
     loading: () => (
-      <div className="h-44 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse mb-6" />
+      <div className="h-44 rounded-2xl bg-[#E2E8F0] dark:bg-[#1E293B] animate-pulse mb-6" />
     ),
   }
 );
@@ -61,7 +61,7 @@ const NoteMediaAttachments = dynamic(
     ),
   {
     loading: () => (
-      <div className="h-20 rounded-xl bg-zinc-200/60 dark:bg-zinc-800/50 animate-pulse" />
+      <div className="h-20 rounded-xl bg-[#E2E8F0] dark:bg-[#1E293B] animate-pulse" />
     ),
   }
 );
@@ -805,23 +805,23 @@ export default function LecturesAndNotesPage() {
       {/* الترويسة */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
             المحاضرات والملاحظات الذكية
           </h1>
-          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] mt-0.5">
             الجدول الدراسي الأسبوعي ومحرر ملاحظات يدعم Markdown والأكواد ومعادلات LaTeX.
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center p-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B]">
+          <div className="flex items-center p-1 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31]">
             <button
               type="button"
               onClick={() => setActiveTab("schedule")}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                 activeTab === "schedule"
-                  ? "bg-indigo-600 text-white"
-                  : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                  ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                  : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
               }`}
             >
               <CalendarClock className="w-3.5 h-3.5" />
@@ -837,8 +837,8 @@ export default function LecturesAndNotesPage() {
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                 activeTab === "notes"
-                  ? "bg-indigo-600 text-white"
-                  : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                  ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                  : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
@@ -852,16 +852,16 @@ export default function LecturesAndNotesPage() {
                 type="button"
                 onClick={handleExportLecturesIcs}
                 disabled={lectures.length === 0}
-                className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] hover:border-indigo-500/40 disabled:opacity-50 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] hover:border-[#1E40AF] dark:hover:border-[#3B82F6] disabled:opacity-50 text-xs font-bold flex items-center gap-1.5 transition-colors"
               >
-                <CalendarPlus className="w-4 h-4 text-indigo-400" />
+                <CalendarPlus className="w-4 h-4 text-[#1E40AF] dark:text-[#3B82F6]" />
                 <span>تصدير للتقويم (.ics)</span>
               </button>
               <button
                 type="button"
                 onClick={() => openCreateLectureModal(0)}
                 disabled={courses.length === 0}
-                className="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5"
+                className="px-3.5 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 <span>محاضرة</span>
@@ -872,7 +872,7 @@ export default function LecturesAndNotesPage() {
               type="button"
               onClick={() => startNewNote()}
               disabled={courses.length === 0}
-              className="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5"
+              className="px-3.5 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>ملاحظة جديدة</span>
@@ -891,7 +891,7 @@ export default function LecturesAndNotesPage() {
       />
 
       {icsFeedback && (
-        <div className="rounded-2xl border border-indigo-500/35 bg-indigo-500/10 px-4 py-3 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
+        <div className="rounded-2xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] px-4 py-3 text-xs font-semibold text-[#1E40AF] dark:text-[#3B82F6]">
           {icsFeedback}
         </div>
       )}
@@ -907,28 +907,28 @@ export default function LecturesAndNotesPage() {
       {activeTab === "schedule" ? (
         <div className="space-y-4">
           {/* عرض سطح المكتب: جدول أسبوعي منظم */}
-          <div className="hidden md:block rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden">
+          <div className="hidden md:block rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] overflow-hidden">
             <table className="w-full text-right border-collapse">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-xs text-zinc-500 dark:text-zinc-400">
+                <tr className="border-b border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs text-[#475569] dark:text-[#94A3B8]">
                   <th className="py-3 px-4 font-bold w-32">اليوم</th>
                   <th className="py-3 px-4 font-bold">المحاضرات والمواعيد</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+              <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1E293B]">
                 {lecturesByDay.map((day) => (
                   <tr
                     key={day.value}
-                    className="hover:bg-zinc-50/60 dark:hover:bg-zinc-900/30 transition-colors"
+                    className="hover:bg-[#F5F7FA]/70 dark:hover:bg-[#0B1120]/50 transition-colors"
                   >
                     <td className="py-4 px-4 align-top">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-bold">{day.label}</span>
+                        <span className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{day.label}</span>
                         <button
                           type="button"
                           onClick={() => openCreateLectureModal(day.value)}
                           disabled={courses.length === 0}
-                          className="p-1 rounded-lg text-zinc-400 hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                          className="p-1 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
                           title={`إضافة محاضرة ليوم ${day.label}`}
                         >
                           <Plus className="w-3.5 h-3.5" />
@@ -937,7 +937,7 @@ export default function LecturesAndNotesPage() {
                     </td>
                     <td className="py-3 px-4">
                       {day.items.length === 0 ? (
-                        <span className="text-xs text-zinc-400">
+                        <span className="text-xs text-[#475569] dark:text-[#94A3B8]">
                           لا توجد محاضرات مجدولة
                         </span>
                       ) : (
@@ -947,11 +947,11 @@ export default function LecturesAndNotesPage() {
                             return (
                               <div
                                 key={lec.id}
-                                className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3 min-w-[230px] max-w-xs flex-1 space-y-1.5"
+                                className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3 min-w-[230px] max-w-xs flex-1 space-y-1.5"
                                 style={{
                                   borderInlineStartWidth: "4px",
                                   borderInlineStartColor:
-                                    course?.color ?? "#6366F1",
+                                    course?.color ?? "#1E40AF",
                                 }}
                               >
                                 <div className="flex items-center justify-between gap-2">
@@ -959,9 +959,9 @@ export default function LecturesAndNotesPage() {
                                     className="text-[10px] font-bold px-2 py-0.5 rounded-md"
                                     style={{
                                       backgroundColor: `${
-                                        course?.color ?? "#6366F1"
+                                        course?.color ?? "#1E40AF"
                                       }20`,
-                                      color: course?.color ?? "#818CF8",
+                                      color: course?.color ?? "#3B82F6",
                                     }}
                                   >
                                     {course?.code ?? "مادة"} •{" "}
@@ -971,21 +971,21 @@ export default function LecturesAndNotesPage() {
                                     <button
                                       type="button"
                                       onClick={() => openEditLectureModal(lec)}
-                                      className="p-1 rounded text-zinc-400 hover:text-indigo-400"
+                                      className="p-1 rounded text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6]"
                                     >
                                       <Edit3 className="w-3.5 h-3.5" />
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => void deleteLecture(lec.id)}
-                                      className="p-1 rounded text-zinc-400 hover:text-red-500"
+                                      className="p-1 rounded text-[#475569] dark:text-[#94A3B8] hover:text-red-500"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
                                   </div>
                                 </div>
-                                <p className="text-xs font-bold">{lec.title}</p>
-                                <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 pt-1">
+                                <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">{lec.title}</p>
+                                <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-[#94A3B8] pt-1">
                                   <span>
                                     {formatTime12Ar(lec.start_time)} -{" "}
                                     {formatTime12Ar(lec.end_time)}
@@ -1014,15 +1014,15 @@ export default function LecturesAndNotesPage() {
             {lecturesByDay.map((day) => (
               <div
                 key={day.value}
-                className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4 space-y-2.5"
+                className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-4 space-y-2.5"
               >
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-bold">{day.label}</h2>
+                  <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{day.label}</h2>
                   <button
                     type="button"
                     onClick={() => openCreateLectureModal(day.value)}
                     disabled={courses.length === 0}
-                    className="text-xs text-indigo-500 font-semibold flex items-center gap-1"
+                    className="text-xs text-[#1E40AF] dark:text-[#3B82F6] font-semibold flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>إضافة</span>
@@ -1030,7 +1030,7 @@ export default function LecturesAndNotesPage() {
                 </div>
 
                 {day.items.length === 0 ? (
-                  <p className="text-xs text-zinc-500">لا توجد محاضرات</p>
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">لا توجد محاضرات</p>
                 ) : (
                   <div className="space-y-2">
                     {day.items.map((lec) => {
@@ -1038,18 +1038,18 @@ export default function LecturesAndNotesPage() {
                       return (
                         <div
                           key={lec.id}
-                          className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3 space-y-1.5"
+                          className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] p-3 space-y-1.5"
                           style={{
                             borderInlineStartWidth: "4px",
-                            borderInlineStartColor: course?.color ?? "#6366F1",
+                            borderInlineStartColor: course?.color ?? "#1E40AF",
                           }}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span
                               className="text-[10px] font-bold px-2 py-0.5 rounded-md"
                               style={{
-                                backgroundColor: `${course?.color ?? "#6366F1"}20`,
-                                color: course?.color ?? "#818CF8",
+                                backgroundColor: `${course?.color ?? "#1E40AF"}20`,
+                                color: course?.color ?? "#3B82F6",
                               }}
                             >
                               {course?.code} • {LECTURE_TYPE_LABELS[lec.lecture_type]}
@@ -1058,21 +1058,21 @@ export default function LecturesAndNotesPage() {
                               <button
                                 type="button"
                                 onClick={() => openEditLectureModal(lec)}
-                                className="p-1 text-zinc-400"
+                                className="p-1 text-[#475569] dark:text-[#94A3B8] hover:text-[#1E40AF] dark:hover:text-[#3B82F6]"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void deleteLecture(lec.id)}
-                                className="p-1 text-zinc-400"
+                                className="p-1 text-[#475569] dark:text-[#94A3B8] hover:text-red-500"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </div>
-                          <p className="text-sm font-bold">{lec.title}</p>
-                          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                          <p className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{lec.title}</p>
+                          <div className="flex items-center justify-between text-xs text-[#475569] dark:text-[#94A3B8]">
                             <span>
                               {formatTime12Ar(lec.start_time)} -{" "}
                               {formatTime12Ar(lec.end_time)}
@@ -1099,11 +1099,11 @@ export default function LecturesAndNotesPage() {
           )}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-start">
           {/* قائمة الملاحظات */}
-          <div className="lg:col-span-1 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-3.5 space-y-3">
+          <div className="lg:col-span-1 rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-3.5 space-y-3">
             <select
               value={filterNoteCourse}
               onChange={(e) => setFilterNoteCourse(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+              className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none"
             >
               <option value="all">جميع المواد</option>
               {courses.map((c) => (
@@ -1117,7 +1117,7 @@ export default function LecturesAndNotesPage() {
               type="button"
               disabled={preparingPrint || !exportTargetCourse}
               onClick={() => void handleOpenCoursePrintPreview()}
-              className="w-full px-3 py-2 rounded-xl border border-indigo-500/35 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:opacity-50 text-indigo-600 dark:text-indigo-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+              className="w-full px-3 py-2 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] hover:opacity-90 disabled:opacity-50 text-[#1E40AF] dark:text-[#3B82F6] text-xs font-bold flex items-center justify-center gap-1.5 transition-opacity"
             >
               {preparingPrint ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1132,7 +1132,7 @@ export default function LecturesAndNotesPage() {
 
             <div className="space-y-1.5 max-h-[340px] lg:max-h-[540px] overflow-y-auto">
               {filteredNotes.length === 0 ? (
-                <p className="text-xs text-zinc-500 text-center py-6">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] text-center py-6">
                   لا توجد ملاحظات بعد
                 </p>
               ) : (
@@ -1145,16 +1145,16 @@ export default function LecturesAndNotesPage() {
                       onClick={() => loadNoteIntoEditor(note)}
                       className={`p-3 rounded-xl border cursor-pointer transition-colors space-y-1 ${
                         active
-                          ? "border-indigo-500/45 bg-indigo-500/10"
-                          : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900/50"
+                          ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)]"
+                          : "border-[#E2E8F0] dark:border-[#1E293B] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className="text-[10px] font-bold px-1.5 py-0.5 rounded"
                           style={{
-                            backgroundColor: `${course?.color ?? "#6366F1"}20`,
-                            color: course?.color ?? "#818CF8",
+                            backgroundColor: `${course?.color ?? "#1E40AF"}20`,
+                            color: course?.color ?? "#3B82F6",
                           }}
                         >
                           {course?.code ?? "مادة"}
@@ -1166,24 +1166,24 @@ export default function LecturesAndNotesPage() {
                             void deleteNote(note.id);
                             if (selectedNoteId === note.id) startNewNote();
                           }}
-                          className="p-1 text-zinc-400 hover:text-red-500"
+                          className="p-1 text-[#475569] dark:text-[#94A3B8] hover:text-red-500"
                           aria-label="حذف الملاحظة"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                      <p className="text-xs font-bold truncate">{note.title}</p>
+                      <p className="text-xs font-bold truncate text-[#0F172A] dark:text-[#F8FAFC]">{note.title}</p>
                       {Array.isArray(note.attachments) && note.attachments.length > 0 && (
-                        <div className="flex items-center gap-2 text-[10px] text-zinc-500 dark:text-zinc-400">
+                        <div className="flex items-center gap-2 text-[10px] text-[#475569] dark:text-[#94A3B8]">
                           {note.attachments.some((a) => a.type === "image") && (
                             <span className="inline-flex items-center gap-1">
-                              <ImagePlus className="w-3 h-3 text-sky-400" />
+                              <ImagePlus className="w-3 h-3 text-sky-500" />
                               {note.attachments.filter((a) => a.type === "image").length} صور
                             </span>
                           )}
                           {note.attachments.some((a) => a.type === "audio") && (
                             <span className="inline-flex items-center gap-1">
-                              <Mic className="w-3 h-3 text-indigo-400" />
+                              <Mic className="w-3 h-3 text-[#1E40AF] dark:text-[#3B82F6]" />
                               {note.attachments.filter((a) => a.type === "audio").length} صوت
                             </span>
                           )}
@@ -1208,7 +1208,7 @@ export default function LecturesAndNotesPage() {
                             e.stopPropagation();
                             handleGenerateFlashcardsFromNote(note);
                           }}
-                          className="px-2 py-1 rounded-lg bg-fuchsia-500/10 hover:bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-300 text-[10px] font-bold inline-flex items-center gap-1"
+                          className="px-2 py-1 rounded-lg bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] hover:opacity-90 text-[#1E40AF] dark:text-[#3B82F6] text-[10px] font-bold inline-flex items-center gap-1"
                         >
                           <Layers className="w-3 h-3" />
                           <span>بطاقات</span>
@@ -1224,7 +1224,7 @@ export default function LecturesAndNotesPage() {
           {/* محرر ومعاينة الملاحظة */}
           <form
             onSubmit={handleSaveNote}
-            className="lg:col-span-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4 sm:p-5 space-y-4"
+            className="lg:col-span-3 rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-4 sm:p-5 space-y-4"
           >
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
@@ -1233,7 +1233,7 @@ export default function LecturesAndNotesPage() {
                 value={noteTitle}
                 onChange={(e) => setNoteTitle(e.target.value)}
                 placeholder="عنوان الملاحظة..."
-                className="sm:col-span-1 px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold outline-none focus:border-indigo-500"
+                className="sm:col-span-1 px-3.5 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm font-semibold outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
               />
 
               <select
@@ -1243,7 +1243,7 @@ export default function LecturesAndNotesPage() {
                   setNoteCourseId(e.target.value);
                   setNoteLectureId("");
                 }}
-                className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+                className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none"
               >
                 <option value="">اختر المادة...</option>
                 {courses.map((c) => (
@@ -1256,7 +1256,7 @@ export default function LecturesAndNotesPage() {
               <select
                 value={noteLectureId}
                 onChange={(e) => setNoteLectureId(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs outline-none"
+                className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-xs outline-none"
               >
                 <option value="">ربط بمحاضرة (اختياري)</option>
                 {lecturesForNoteCourse.map((l) => (
@@ -1268,14 +1268,14 @@ export default function LecturesAndNotesPage() {
             </div>
 
             {/* شريط أدوات Markdown + LaTeX + تبديل العرض */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0] dark:border-[#1E293B]">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   type="button"
                   onClick={() => insertSnippet("```python\n# كود برمجي\n```")}
-                  className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold flex items-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] text-[11px] font-semibold flex items-center gap-1 hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
                 >
-                  <Code2 className="w-3.5 h-3.5 text-indigo-400" />
+                  <Code2 className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
                   <span>كتلة كود</span>
                 </button>
                 <button
@@ -1283,9 +1283,9 @@ export default function LecturesAndNotesPage() {
                   onClick={() =>
                     insertSnippet("$$\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}$$")
                   }
-                  className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold flex items-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] text-[11px] font-semibold flex items-center gap-1 hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
                 >
-                  <Sigma className="w-3.5 h-3.5 text-emerald-400" />
+                  <Sigma className="w-3.5 h-3.5 text-emerald-500" />
                   <span>معادلة LaTeX</span>
                 </button>
 
@@ -1330,9 +1330,9 @@ export default function LecturesAndNotesPage() {
                   type="button"
                   onClick={() => audioUploadInputRef.current?.click()}
                   disabled={isUploadingMedia}
-                  className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold flex items-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] text-[11px] font-semibold flex items-center gap-1 hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120] disabled:opacity-50"
                 >
-                  <FileAudio className="w-3.5 h-3.5 text-amber-400" />
+                  <FileAudio className="w-3.5 h-3.5 text-[#D97706] dark:text-[#F59E0B]" />
                   <span>رفع ملف صوتي</span>
                 </button>
 
@@ -1340,9 +1340,9 @@ export default function LecturesAndNotesPage() {
                   type="button"
                   onClick={() => cameraInputRef.current?.click()}
                   disabled={isUploadingMedia}
-                  className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold flex items-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] text-[11px] font-semibold flex items-center gap-1 hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120] disabled:opacity-50"
                 >
-                  <Camera className="w-3.5 h-3.5 text-sky-400" />
+                  <Camera className="w-3.5 h-3.5 text-sky-500" />
                   <span>التقاط صورة</span>
                 </button>
 
@@ -1350,9 +1350,9 @@ export default function LecturesAndNotesPage() {
                   type="button"
                   onClick={() => imageUploadInputRef.current?.click()}
                   disabled={isUploadingMedia}
-                  className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold flex items-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] text-[11px] font-semibold flex items-center gap-1 hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120] disabled:opacity-50"
                 >
-                  <ImagePlus className="w-3.5 h-3.5 text-violet-400" />
+                  <ImagePlus className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
                   <span>رفع صور</span>
                 </button>
 
@@ -1381,14 +1381,14 @@ export default function LecturesAndNotesPage() {
                 />
               </div>
 
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]">
                 <button
                   type="button"
                   onClick={() => setEditorView("edit")}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 ${
                     editorView === "edit"
-                      ? "bg-indigo-600 text-white"
-                      : "text-zinc-500"
+                      ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                      : "text-[#475569] dark:text-[#94A3B8]"
                   }`}
                 >
                   <PenLine className="w-3 h-3" />
@@ -1399,8 +1399,8 @@ export default function LecturesAndNotesPage() {
                   onClick={() => setEditorView("split")}
                   className={`hidden sm:flex px-2.5 py-1 rounded-lg text-[11px] font-semibold items-center gap-1 ${
                     editorView === "split"
-                      ? "bg-indigo-600 text-white"
-                      : "text-zinc-500"
+                      ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                      : "text-[#475569] dark:text-[#94A3B8]"
                   }`}
                 >
                   <span>تقسيم</span>
@@ -1410,8 +1410,8 @@ export default function LecturesAndNotesPage() {
                   onClick={() => setEditorView("preview")}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 ${
                     editorView === "preview"
-                      ? "bg-indigo-600 text-white"
-                      : "text-zinc-500"
+                      ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                      : "text-[#475569] dark:text-[#94A3B8]"
                   }`}
                 >
                   <Eye className="w-3 h-3" />
@@ -1422,8 +1422,8 @@ export default function LecturesAndNotesPage() {
 
             {/* معاينة التسجيل الصوتي قبل الإرفاق + حالة الرفع + المرفقات */}
             {pendingAudio && (
-              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-indigo-500/35 bg-indigo-500/10 p-3">
-                <span className="text-xs font-bold text-indigo-600 dark:text-indigo-200">
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] p-3">
+                <span className="text-xs font-bold text-[#1E40AF] dark:text-[#3B82F6]">
                   معاينة التسجيل ({formatDurationSeconds(pendingAudio.duration)}):
                 </span>
                 <audio
@@ -1436,7 +1436,7 @@ export default function LecturesAndNotesPage() {
                     type="button"
                     onClick={() => void handleAttachRecordedAudio()}
                     disabled={isUploadingMedia}
-                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-lg bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-semibold flex items-center gap-1"
                   >
                     {isUploadingMedia && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     <span>إرفاق بالملاحظة</span>
@@ -1444,7 +1444,7 @@ export default function LecturesAndNotesPage() {
                   <button
                     type="button"
                     onClick={handleDiscardPendingAudio}
-                    className="px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 text-xs text-zinc-600 dark:text-zinc-300"
+                    className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] text-xs text-[#475569] dark:text-[#94A3B8]"
                   >
                     إلغاء
                   </button>
@@ -1453,7 +1453,7 @@ export default function LecturesAndNotesPage() {
             )}
 
             {isUploadingMedia && (
-              <div className="flex items-center gap-2 text-xs text-indigo-400 font-medium">
+              <div className="flex items-center gap-2 text-xs text-[#1E40AF] dark:text-[#3B82F6] font-medium">
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>جاري معالجة ورفع الوسائط بأمان...</span>
               </div>
@@ -1466,8 +1466,8 @@ export default function LecturesAndNotesPage() {
             )}
 
             {noteAttachments.length > 0 && (
-              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 bg-zinc-50/50 dark:bg-zinc-950/40 space-y-2">
-                <div className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+              <div className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] p-3 bg-[#F5F7FA] dark:bg-[#0B1120] space-y-2">
+                <div className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   المرفقات والوسائط ({noteAttachments.length})
                 </div>
                 <NoteMediaAttachments
@@ -1489,12 +1489,12 @@ export default function LecturesAndNotesPage() {
                   value={noteContent}
                   onChange={(e) => setNoteContent(e.target.value)}
                   placeholder="اكتب ملاحظاتك بصيغة Markdown مع دعم $x^2$ أو $$...$$ للمعادلات و ``` للبرمجة..."
-                  className="w-full p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-sm font-mono leading-relaxed outline-none focus:border-indigo-500 resize-y"
+                  className="w-full p-3.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm font-mono leading-relaxed outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] resize-y"
                 />
               )}
 
               {(editorView === "preview" || editorView === "split") && (
-                <div className="min-h-[300px] max-h-[480px] overflow-y-auto p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60">
+                <div className="min-h-[300px] max-h-[480px] overflow-y-auto p-4 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120]">
                   <MarkdownRenderer content={noteContent} />
                 </div>
               )}
@@ -1524,7 +1524,7 @@ export default function LecturesAndNotesPage() {
                 <button
                   type="button"
                   onClick={() => handleGenerateFlashcardsFromNote()}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-500/35 bg-fuchsia-500/10 px-3 py-2 text-xs font-semibold text-fuchsia-600 dark:text-fuchsia-300 hover:bg-fuchsia-500/20"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] px-3 py-2 text-xs font-semibold text-[#1E40AF] dark:text-[#3B82F6] hover:opacity-90"
                 >
                   <Layers className="w-3.5 h-3.5" />
                   <span>توليد بطاقات مراجعة</span>
@@ -1532,7 +1532,7 @@ export default function LecturesAndNotesPage() {
                 <button
                   type="button"
                   onClick={() => void handleAskAssistantAboutNote()}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3 py-2 text-xs font-semibold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] px-3 py-2 text-xs font-semibold text-[#1E40AF] dark:text-[#3B82F6] hover:opacity-90"
                 >
                   <Bot className="w-4 h-4" />
                   <span>اسأل المساعد الذكي عن هذه الملاحظة</span>
@@ -1540,18 +1540,18 @@ export default function LecturesAndNotesPage() {
                 <button
                   type="button"
                   onClick={() => void handleOpenNoteInGemini()}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500/35 bg-violet-500/10 px-3 py-2 text-xs font-semibold text-violet-600 dark:text-violet-300 hover:bg-violet-500/20"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] px-3 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] hover:border-[#1E40AF] dark:hover:border-[#3B82F6]"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
                   <span>فتح في تطبيق Gemini</span>
                 </button>
-                <span className="text-xs text-emerald-500 font-semibold">
+                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
                   {noteSavedMsg ?? ""}
                 </span>
               </div>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold transition-colors"
               >
                 {selectedNoteId ? "حفظ التعديلات" : "إنشاء وحفظ الملاحظة"}
               </button>
@@ -1564,21 +1564,21 @@ export default function LecturesAndNotesPage() {
       {/* نافذة إضافة / تعديل محاضرة */}
       {lectureModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
           onClick={() => setLectureModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-6 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                 {editingLecture ? "تعديل المحاضرة" : "إضافة محاضرة للجدول"}
               </h2>
               <button
                 type="button"
                 onClick={() => setLectureModalOpen(false)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1586,12 +1586,12 @@ export default function LecturesAndNotesPage() {
 
             <form onSubmit={handleSaveLecture} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold mb-1.5">المادة</label>
+                <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">المادة</label>
                 <select
                   required
                   value={lecCourseId}
                   onChange={(e) => setLecCourseId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none"
                 >
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -1602,7 +1602,7 @@ export default function LecturesAndNotesPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                   عنوان أو موضوع المحاضرة
                 </label>
                 <input
@@ -1611,17 +1611,17 @@ export default function LecturesAndNotesPage() {
                   value={lecTitle}
                   onChange={(e) => setLecTitle(e.target.value)}
                   placeholder="مثال: محاضرة خوارزميات البحث"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">اليوم</label>
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">اليوم</label>
                   <select
                     value={lecDay}
                     onChange={(e) => setLecDay(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none"
                   >
                     {ARABIC_DAYS.map((d) => (
                       <option key={d.value} value={d.value}>
@@ -1632,11 +1632,11 @@ export default function LecturesAndNotesPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">النوع</label>
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">النوع</label>
                   <select
                     value={lecType}
                     onChange={(e) => setLecType(e.target.value as LectureType)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none"
                   >
                     <option value="lecture">محاضرة</option>
                     <option value="section">سكشن</option>
@@ -1648,7 +1648,7 @@ export default function LecturesAndNotesPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     وقت البداية
                   </label>
                   <input
@@ -1657,11 +1657,11 @@ export default function LecturesAndNotesPage() {
                     dir="ltr"
                     value={lecStart}
                     onChange={(e) => setLecStart(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                     وقت النهاية
                   </label>
                   <input
@@ -1670,13 +1670,13 @@ export default function LecturesAndNotesPage() {
                     dir="ltr"
                     value={lecEnd}
                     onChange={(e) => setLecEnd(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5 text-[#0F172A] dark:text-[#F8FAFC]">
                   المكان / القاعة
                 </label>
                 <input
@@ -1684,7 +1684,7 @@ export default function LecturesAndNotesPage() {
                   value={lecLocation}
                   onChange={(e) => setLecLocation(e.target.value)}
                   placeholder="مثال: مدرج 3 أو رابط Zoom"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6]"
                 />
               </div>
 
@@ -1692,13 +1692,13 @@ export default function LecturesAndNotesPage() {
                 <button
                   type="button"
                   onClick={() => setLectureModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-semibold"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+                  className="px-4 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold"
                 >
                   حفظ المحاضرة
                 </button>
@@ -1712,20 +1712,20 @@ export default function LecturesAndNotesPage() {
     {/* نافذة معاينة الطباعة / تصدير PDF لملاحظات المادة */}
     {printPreviewData && (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/80 backdrop-blur-sm print:static print:p-0 print:bg-white print:block"
+        className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/70 print:static print:p-0 print:bg-white print:block"
         onClick={() => setPrintPreviewData(null)}
       >
         <div
-          className="w-full max-w-4xl max-h-[90vh] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white text-slate-900 flex flex-col overflow-hidden shadow-2xl print:max-w-none print:max-h-none print:border-none print:shadow-none print:rounded-none"
+          className="w-full max-w-4xl max-h-[90vh] rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white text-[#0F172A] flex flex-col overflow-hidden print:max-w-none print:max-h-none print:border-none print:shadow-none print:rounded-none"
           onClick={(e) => e.stopPropagation()}
         >
           {/* شريط أدوات المعاينة (مخفي عند الطباعة) */}
-          <div className="no-print px-4 sm:px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+          <div className="no-print px-4 sm:px-5 py-3.5 border-b border-[#E2E8F0] bg-[#F5F7FA] flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <h3 className="text-sm font-bold truncate">
                 معاينة الطباعة / PDF: {printPreviewData.course.name} ({printPreviewData.course.code})
               </h3>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-[#475569]">
                 {printPreviewData.entries.length} ملاحظة • تاريخ التصدير: {printPreviewData.exportDateStr}
               </p>
             </div>
@@ -1734,7 +1734,7 @@ export default function LecturesAndNotesPage() {
               <button
                 type="button"
                 onClick={handleTriggerWebPrint}
-                className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-xs font-bold inline-flex items-center gap-1.5"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>طباعة / حفظ كـ PDF</span>
@@ -1742,7 +1742,7 @@ export default function LecturesAndNotesPage() {
               <button
                 type="button"
                 onClick={() => void handleDownloadOrShareCourseHtml()}
-                className="px-3.5 py-2 rounded-xl border border-indigo-500/35 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 text-xs font-bold inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl border border-[#1E40AF]/30 bg-[#EFF6FF] hover:opacity-90 text-[#1E40AF] text-xs font-bold inline-flex items-center gap-1.5"
               >
                 <Share2 className="w-3.5 h-3.5" />
                 <span>تنزيل / مشاركة ملف منسّق</span>
@@ -1750,7 +1750,7 @@ export default function LecturesAndNotesPage() {
               <button
                 type="button"
                 onClick={() => setPrintPreviewData(null)}
-                className="p-2 rounded-lg text-slate-500 hover:bg-slate-200"
+                className="p-2 rounded-lg text-[#475569] hover:bg-[#E2E8F0]"
                 aria-label="إغلاق المعاينة"
               >
                 <X className="w-4 h-4" />
@@ -1761,23 +1761,23 @@ export default function LecturesAndNotesPage() {
           {/* محتوى الورقة المنسقة للطباعة (RTL) */}
           <div
             dir="rtl"
-            className="print-only-sheet flex-1 overflow-y-auto p-6 sm:p-8 bg-white text-slate-900 space-y-6"
+            className="print-only-sheet flex-1 overflow-y-auto p-6 sm:p-8 bg-white text-[#0F172A] space-y-6"
           >
-            <div className="border-b-2 border-indigo-600 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div className="border-b-2 border-[#1E40AF] pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
-                <span className="text-xs font-bold text-indigo-600">
+                <span className="text-xs font-bold text-[#1E40AF]">
                   UniFlow • ملخص ملاحظات المادة
                 </span>
                 <h1 className="text-xl sm:text-2xl font-extrabold mt-1">
                   {printPreviewData.course.name} ({printPreviewData.course.code})
                 </h1>
                 {printPreviewData.course.instructor && (
-                  <p className="text-xs text-slate-600 mt-0.5">
+                  <p className="text-xs text-[#475569] mt-0.5">
                     المحاضر: {printPreviewData.course.instructor}
                   </p>
                 )}
               </div>
-              <div className="text-xs text-slate-600 sm:text-left space-y-0.5">
+              <div className="text-xs text-[#475569] sm:text-left space-y-0.5">
                 <p>تاريخ التصدير: {printPreviewData.exportDateStr}</p>
                 <p>عدد الملاحظات: {printPreviewData.entries.length}</p>
               </div>
@@ -1787,10 +1787,10 @@ export default function LecturesAndNotesPage() {
               {printPreviewData.entries.map(({ note, images }, idx) => (
                 <article
                   key={note.id}
-                  className="rounded-xl border border-slate-200 p-4 sm:p-5 space-y-3 break-inside-avoid"
+                  className="rounded-xl border border-[#E2E8F0] p-4 sm:p-5 space-y-3 break-inside-avoid"
                 >
-                  <div className="flex items-center justify-between text-[11px] text-slate-500">
-                    <span className="font-bold text-indigo-600">
+                  <div className="flex items-center justify-between text-[11px] text-[#475569]">
+                    <span className="font-bold text-[#1E40AF]">
                       ملاحظة {idx + 1}
                     </span>
                     <span>
