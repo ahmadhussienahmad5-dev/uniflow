@@ -1,25 +1,14 @@
 import { NextRequest } from "next/server";
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { jsonWithCors } from "@/lib/cors";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { isSupabaseConfigured } from "./config";
 import { createServerSupabaseClient } from "./server";
 
 export const PRIMARY_ADMIN_EMAIL = "ahmadhussienahmad5@gmail.com";
 
 export function createAdminSupabaseClient(): SupabaseClient | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-
-  if (!url || !serviceRoleKey) {
-    return null;
-  }
-
-  return createClient(url, serviceRoleKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  });
+  return createSupabaseAdminClient();
 }
 
 type AdminVerificationResult =

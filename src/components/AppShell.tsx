@@ -88,6 +88,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (
     pathname === "/login" ||
+    pathname === "/activate" ||
+    pathname.startsWith("/activate/") ||
+    pathname.startsWith("/staff") ||
     pathname.startsWith("/auth") ||
     pathname.startsWith("/reset-password")
   ) {

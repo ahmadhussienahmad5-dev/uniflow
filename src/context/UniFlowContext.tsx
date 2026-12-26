@@ -12,6 +12,11 @@ import React, {
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { DEMO_PREVIEW_COOKIE, isSupabaseConfigured } from "@/lib/supabase/config";
+import {
+  clearSupabaseAuthStorage,
+  isExplicitlySignedOut,
+  setExplicitSignOutFlag,
+} from "@/lib/supabase-storage";
 import { createSampleDataset } from "@/lib/seed-data";
 import {
   clearAiSettings,
@@ -20,7 +25,6 @@ import {
   saveAiSettings,
 } from "@/lib/ai-config";
 import {
-  clearOfflineSnapshots,
   enqueueOfflineOp,
   estimateOfflineStorageBytes,
   getOfflineMeta,
@@ -685,9 +689,19 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
 
       const browserOffline =
         typeof navigator !== "undefined" && !navigator.onLine;
-      const { hydrated, hasUser: hasCachedUser } = await hydrateFromIndexedDb();
       const { data: localSessionData } = await supabase.auth.getSession();
       const localSessionUser = localSessionData?.session?.user ?? null;
+      const explicitlySignedOut = localSessionUser
+        ? false
+        : await isExplicitlySignedOut();
+
+      if (localSessionUser) {
+        await setExplicitSignOutFlag(false);
+      }
+
+      const { hydrated, hasUser: hasCachedUser } = explicitlySignedOut
+        ? { hydrated: false, hasUser: false }
+        : await hydrateFromIndexedDb();
 
       if (hydrated && hasCachedUser) {
         // عرض فوري من الكاش بدون حجب الواجهة بـ Loading Spinner (Cache-First / SWR)
@@ -730,12 +744,10 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         setUserEmail(null);
         setUserProfile(null);
         setAllProfiles([]);
-        if (hydrated) {
-          await clearOfflineSnapshots();
-        }
         return;
       }
 
+      await setExplicitSignOutFlag(false);
       setIsDemoMode(false);
       setUserId(user.id);
       setUserEmail(user.email ?? null);
@@ -3272,18 +3284,37 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
   ]);
 
   const signOut = useCallback(async () => {
-    if (supabaseReady && supabase) {
-      await supabase.auth.signOut();
-    } else {
-      document.cookie = `${DEMO_PREVIEW_COOKIE}=; path=/; max-age=0`;
+    try {
+      await setExplicitSignOutFlag(true);
+      if (supabaseReady && supabase) {
+        // استخدام scope: "local" مع مهلة قصيرة لمنع تجميد التطبيق على Android أو عند ضعف الشبكة
+        await Promise.race([
+          supabase.auth.signOut({ scope: "local" }),
+          new Promise<void>((resolve) => {
+            window.setTimeout(resolve, 2500);
+          }),
+        ]);
+      } else {
+        document.cookie = `${DEMO_PREVIEW_COOKIE}=; path=/; max-age=0`;
+      }
+      await clearSupabaseAuthStorage();
+    } catch {
+      // ضمان مسح مفاتيح الجلسة المحلية دون تعطيل تسجيل الخروج أو مسح بيانات الأوفلاين
+      await clearSupabaseAuthStorage().catch(() => undefined);
+    } finally {
+      // نبقي على بيانات الأوفلاين المخبأة (IndexedDB) سليمة دون حذفها
+      setUserId(null);
+      setUserEmail(null);
+      setUserProfile(null);
+      setAllProfiles([]);
+      const targetLogin =
+        typeof window !== "undefined" &&
+        window.location.pathname.startsWith("/staff")
+          ? "/staff/login"
+          : "/login";
+      router.replace(targetLogin);
+      router.refresh();
     }
-    await clearOfflineSnapshots();
-    setUserId(null);
-    setUserEmail(null);
-    setUserProfile(null);
-    setAllProfiles([]);
-    router.replace("/login");
-    router.refresh();
   }, [router, supabase, supabaseReady]);
 
   const value: UniFlowContextValue = {
