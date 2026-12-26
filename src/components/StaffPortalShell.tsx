@@ -264,7 +264,7 @@ export function StaffPortalShell({
           <div>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#1E40AF] dark:text-[#3B82F6] mb-1">
               <LayoutDashboard className="w-3.5 h-3.5" />
-              <span>نظام الحضور والغياب الجامعي — المرحلة الأولى</span>
+              <span>نظام الحضور والغياب الجامعي — بوابة التشغيل الآمنة</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
               {title}

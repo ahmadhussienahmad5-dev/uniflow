@@ -75,6 +75,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (deviceId.length < 8 || deviceId.length > 128) {
+    return jsonWithCors(
+      request,
+      { error: "تعذر قراءة معرّف الجهاز. يرجى إعادة المحاولة." },
+      { status: 400 }
+    );
+  }
+
   const expectedEmail = buildUniversityEmail(academicId).toLowerCase();
   const actualEmail = (userData.user.email ?? "").toLowerCase();
   if (actualEmail !== expectedEmail) {

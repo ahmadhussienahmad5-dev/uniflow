@@ -1,118 +1,219 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { FileSearch, FileSpreadsheet, Users } from "lucide-react";
 import {
-  BookOpenCheck,
-  FileSpreadsheet,
-  KeyRound,
-  ShieldAlert,
-  UserCheck,
-} from "lucide-react";
-import { StaffPortalShell } from "@/components/StaffPortalShell";
+  StaffPortalShell,
+  type StaffContextInfo,
+} from "@/components/StaffPortalShell";
+import {
+  CoordinatorExcelImporter,
+  type ProgramOption,
+  type TermOption,
+} from "@/components/staff/CoordinatorExcelImporter";
+import {
+  CoordinatorRosterManager,
+  type RosterStats,
+  type RosterStudentItem,
+} from "@/components/staff/CoordinatorRosterManager";
+import { AuditLogsPanel } from "@/components/staff/AuditLogsPanel";
+import { staffFetch } from "@/lib/staff-api-client";
 
-const COORDINATOR_MODULES = [
-  {
-    title: "استيراد كشوفات الطلبة (Roster Import)",
-    description:
-      "رفع وتحديث قوائم طلاب التخصص وتوزيع المجموعات النظرية (م1/م2) والعملية (A/B/C/D).",
-    phase: "جاهز للمرحلة 2",
-    icon: FileSpreadsheet,
-    tone: "bg-[#EFF6FF] text-[#1E40AF] dark:bg-[rgba(59,130,246,0.14)] dark:text-[#3B82F6]",
-  },
-  {
-    title: "إصدار أكواد التفعيل المؤقتة",
-    description:
-      "توليد أكواد تفعيل آمنة (6 خانات مشفّرة بـ Hash) للطلبة الذين لم يصلهم بريد OTP الجامعي.",
-    phase: "جاهز للمرحلة 2",
-    icon: KeyRound,
-    tone: "bg-[#FEF3C7] text-[#92400E] dark:bg-[rgba(245,158,11,0.15)] dark:text-[#F59E0B]",
-  },
-  {
-    title: "إدارة الشعب والتسجيلات",
-    description:
-      "إنشاء شعب المقررات (نظري، عملي، تمارين، تكميلي) وإسنادها لأعضاء هيئة التدريس وتسجيل الطلبة.",
-    phase: "جاهز للمرحلة 2",
-    icon: BookOpenCheck,
-    tone: "bg-[#EFF6FF] text-[#1E40AF] dark:bg-[rgba(59,130,246,0.14)] dark:text-[#3B82F6]",
-  },
-  {
-    title: "إنذارات الغياب والحرمان والأعذار",
-    description:
-      "متابعة الطلبة المقتربين من نسبة الحرمان (25%) واعتماد الأعذار الطبية وتدقيق سجل التخصص.",
-    phase: "جاهز للمرحلة 3",
-    icon: ShieldAlert,
-    tone: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400",
-  },
-];
+interface RosterApiResponse {
+  students: RosterStudentItem[];
+  stats: RosterStats;
+  programs: ProgramOption[];
+  terms: TermOption[];
+  effectiveProgramId: string | null;
+}
+
+const EMPTY_STATS: RosterStats = {
+  total: 0,
+  activatedCount: 0,
+  pendingCount: 0,
+  activationRate: 0,
+  boundDeviceCount: 0,
+  theoryGroupCounts: {},
+  practicalGroupCounts: {},
+};
+
+function CoordinatorDashboardContent({ info }: { info: StaffContextInfo }) {
+  const [activeTab, setActiveTab] = useState<"roster" | "import" | "audit">(
+    "roster"
+  );
+  const [students, setStudents] = useState<RosterStudentItem[]>([]);
+  const [stats, setStats] = useState<RosterStats>(EMPTY_STATS);
+  const [programs, setPrograms] = useState<ProgramOption[]>([]);
+  const [terms, setTerms] = useState<TermOption[]>([]);
+  const [selectedProgramId, setSelectedProgramId] = useState<string>(
+    info.programId ?? ""
+  );
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const loadRoster = useCallback(async (programFilter: string) => {
+    setLoading(true);
+    setErrorMsg(null);
+    const qs = programFilter
+      ? `?programId=${encodeURIComponent(programFilter)}`
+      : "";
+    const res = await staffFetch<RosterApiResponse>(
+      `/api/staff/coordinator/roster${qs}`
+    );
+    if (!res.ok || !res.data) {
+      setErrorMsg(res.error ?? "تعذر تحميل بيانات التخصص.");
+      setLoading(false);
+      return;
+    }
+
+    setStudents(res.data.students ?? []);
+    setStats(res.data.stats ?? EMPTY_STATS);
+    setPrograms(res.data.programs ?? []);
+    setTerms(res.data.terms ?? []);
+
+    if (!programFilter && res.data.effectiveProgramId) {
+      setSelectedProgramId(res.data.effectiveProgramId);
+    } else if (!programFilter && res.data.programs?.length > 0) {
+      setSelectedProgramId(res.data.programs[0].id);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const qs = selectedProgramId
+      ? `?programId=${encodeURIComponent(selectedProgramId)}`
+      : "";
+    void staffFetch<RosterApiResponse>(
+      `/api/staff/coordinator/roster${qs}`
+    ).then((res) => {
+      if (!active) return;
+      if (!res.ok || !res.data) {
+        setErrorMsg(res.error ?? "تعذر تحميل بيانات التخصص.");
+        setLoading(false);
+        return;
+      }
+      setStudents(res.data.students ?? []);
+      setStats(res.data.stats ?? EMPTY_STATS);
+      setPrograms(res.data.programs ?? []);
+      setTerms(res.data.terms ?? []);
+      if (!selectedProgramId) {
+        const defaultProg =
+          res.data.effectiveProgramId ?? res.data.programs?.[0]?.id ?? "";
+        if (defaultProg) setSelectedProgramId(defaultProg);
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedProgramId]);
+
+  return (
+    <div className="space-y-5">
+      {/* شريط التبويبات ومحدّد البرنامج للمشرف الأعلى */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1.5 p-1 rounded-2xl bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B] self-start">
+          <button
+            type="button"
+            onClick={() => setActiveTab("roster")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+              activeTab === "roster"
+                ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>كشف الطلبة والأجهزة ({stats.total})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("import")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+              activeTab === "import"
+                ? "bg-[#D97706] dark:bg-[#F59E0B] text-white dark:text-[#0B1120]"
+                : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
+            }`}
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>استيراد الإكسل الموحّد</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("audit")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+              activeTab === "audit"
+                ? "bg-[#1E40AF] dark:bg-[#3B82F6] text-white"
+                : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
+            }`}
+          >
+            <FileSearch className="w-4 h-4" />
+            <span>سجل التدقيق</span>
+          </button>
+        </div>
+
+        {info.role === "super_admin" && programs.length > 0 && (
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
+              عرض برنامج:
+            </span>
+            <select
+              value={selectedProgramId}
+              onChange={(e) => setSelectedProgramId(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] text-xs font-semibold outline-none"
+            >
+              <option value="">جميع البرامج</option>
+              {programs.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.program_name} ({p.study_type})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      {errorMsg && (
+        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs">
+          {errorMsg}
+        </div>
+      )}
+
+      {activeTab === "roster" && (
+        <CoordinatorRosterManager
+          students={students}
+          stats={stats}
+          loading={loading}
+          onRefresh={() => void loadRoster(selectedProgramId)}
+        />
+      )}
+
+      {activeTab === "import" && (
+        <CoordinatorExcelImporter
+          role={info.role}
+          programs={programs}
+          terms={terms}
+          selectedProgramId={selectedProgramId || programs[0]?.id || ""}
+          onProgramChange={(pid) => setSelectedProgramId(pid)}
+          onImportCommitted={() => void loadRoster(selectedProgramId)}
+        />
+      )}
+
+      {activeTab === "audit" && <AuditLogsPanel />}
+    </div>
+  );
+}
 
 export default function StaffCoordinatorDashboardPage() {
   return (
     <StaffPortalShell
       allowedRoles={["coordinator", "super_admin"]}
-      title="لوحة منسق التخصص"
-      subtitle="إدارة كشوفات الطلبة، الشعب الدراسية، وأكواد التفعيل ضمن نطاق تخصصك الأكاديمي فقط."
+      title="لوحة تشغيل منسق التخصص"
+      subtitle="استيراد ملف الإكسل الموحّد، إدارة كشوفات الطلبة وأكواد التفعيل المؤقتة، وفك ارتباط الأجهزة برقابة Zero-Trust."
     >
-      {(info) => (
-        <div className="space-y-6">
-          <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] text-[#92400E] dark:text-[#F59E0B] flex items-center justify-center shrink-0">
-              <UserCheck className="w-5 h-5" />
-            </div>
-            <div className="space-y-1">
-              <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                نطاق العزل الأكاديمي مفعّل (Program-Scoped RLS)
-              </h2>
-              <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                جميع استعلاماتك محصورة تلقائياً بتخصصك المسجّل في قاعدة البيانات
-                {info.programId ? (
-                  <>
-                    {" "}
-                    (معرّف البرنامج:{" "}
-                    <code dir="ltr" className="font-mono text-[11px]">
-                      {info.programId.slice(0, 8)}...
-                    </code>
-                    )
-                  </>
-                ) : (
-                  ""
-                )}
-                . ستُفعّل أدوات الاستيراد وإدارة الشعب هنا في المرحلة الثانية.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {COORDINATOR_MODULES.map((mod) => {
-              const Icon = mod.icon;
-              return (
-                <div
-                  key={mod.title}
-                  className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-5 space-y-3"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center ${mod.tone}`}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#EFF6FF] text-[#1E40AF] dark:bg-[rgba(59,130,246,0.14)] dark:text-[#3B82F6]">
-                      {mod.phase}
-                    </span>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                      {mod.title}
-                    </h3>
-                    <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1 leading-relaxed">
-                      {mod.description}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {(info) => <CoordinatorDashboardContent info={info} />}
     </StaffPortalShell>
   );
 }
