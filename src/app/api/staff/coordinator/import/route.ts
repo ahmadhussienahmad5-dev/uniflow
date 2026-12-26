@@ -61,13 +61,30 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const effectiveProgramId =
-    role === "coordinator" ? callerProgramId : requestedProgramId || callerProgramId;
+  // super_admin مسموح له صراحةً باختيار أي برنامج دون اشتراط تطابق program_id الخاص به
+  let effectiveProgramId =
+    role === "super_admin"
+      ? requestedProgramId || callerProgramId
+      : callerProgramId;
+
+  if (!effectiveProgramId && role === "super_admin") {
+    const { data: firstProg } = await adminClient
+      .from("programs")
+      .select("id")
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    effectiveProgramId = (firstProg?.id as string | null) ?? null;
+  }
 
   if (!effectiveProgramId) {
     return jsonWithCors(
       request,
-      { error: "يرجى تحديد البرنامج الأكاديمي المستهدف قبل الاستيراد." },
+      {
+        code: "PROGRAM_REQUIRED",
+        reason: "TARGET_PROGRAM_NOT_RESOLVED",
+        error: "يرجى تحديد البرنامج الأكاديمي المستهدف قبل الاستيراد.",
+      },
       { status: 400 }
     );
   }

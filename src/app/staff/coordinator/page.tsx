@@ -176,7 +176,7 @@ function CoordinatorDashboardContent({ info }: { info: StaffContextInfo }) {
       </div>
 
       {errorMsg && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs">
+        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs leading-relaxed break-words">
           {errorMsg}
         </div>
       )}

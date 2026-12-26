@@ -13,7 +13,8 @@ function resolveAllowedOrigin(origin: string | null): string {
   if (ALLOWED_ORIGINS.has(origin)) return origin;
   if (
     origin.startsWith("http://localhost:") ||
-    origin.startsWith("https://localhost:")
+    origin.startsWith("https://localhost:") ||
+    (origin.startsWith("https://uniflow") && origin.endsWith(".vercel.app"))
   ) {
     return origin;
   }

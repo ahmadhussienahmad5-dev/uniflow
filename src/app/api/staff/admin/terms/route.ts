@@ -22,7 +22,12 @@ export async function GET(request: NextRequest) {
   if (error) {
     return jsonWithCors(
       request,
-      { error: "تعذر تحميل الفصول الدراسية." },
+      {
+        code: "TERMS_QUERY_ERROR",
+        reason: "ACADEMIC_TERMS_QUERY_FAILED",
+        error: "تعذر تحميل الفصول الدراسية.",
+        details: { dbCode: error.code ?? null, dbMessage: error.message },
+      },
       { status: 500 }
     );
   }

@@ -59,7 +59,15 @@ export async function GET(request: NextRequest) {
   if (rolesRes.error) {
     return jsonWithCors(
       request,
-      { error: "تعذر تحميل قائمة الكادر الأكاديمي." },
+      {
+        code: "STAFF_QUERY_ERROR",
+        reason: "USER_ROLES_LIST_FAILED",
+        error: "تعذر تحميل قائمة الكادر الأكاديمي.",
+        details: {
+          dbCode: rolesRes.error.code ?? null,
+          dbMessage: rolesRes.error.message,
+        },
+      },
       { status: 500 }
     );
   }

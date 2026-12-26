@@ -8,6 +8,99 @@ function assertServerOnly(): void {
   }
 }
 
+function cleanEnvValue(raw: string | undefined): string {
+  if (!raw) return "";
+  let trimmed = raw.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    trimmed = trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+export type ServiceRoleKeyKind =
+  | "missing"
+  | "service_role_jwt"
+  | "secret_key"
+  | "anon_or_publishable"
+  | "unknown";
+
+/**
+ * Safely classifies SUPABASE_SERVICE_ROLE_KEY without ever exposing its value.
+ * Helps immediately detect misconfigured Vercel/staging keys (e.g. anon key pasted instead of service_role).
+ */
+export function inspectSupabaseServiceKey(): {
+  urlPresent: boolean;
+  keyKind: ServiceRoleKeyKind;
+  jwtRoleClaim: string | null;
+} {
+  assertServerOnly();
+
+  const url =
+    cleanEnvValue(process.env.SUPABASE_URL) ||
+    cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const key = cleanEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
+
+  if (!key) {
+    return { urlPresent: Boolean(url), keyKind: "missing", jwtRoleClaim: null };
+  }
+
+  if (key.startsWith("sb_publishable_")) {
+    return {
+      urlPresent: Boolean(url),
+      keyKind: "anon_or_publishable",
+      jwtRoleClaim: "publishable",
+    };
+  }
+
+  if (key.startsWith("sb_secret_")) {
+    return {
+      urlPresent: Boolean(url),
+      keyKind: "secret_key",
+      jwtRoleClaim: "service_role",
+    };
+  }
+
+  const parts = key.split(".");
+  if (parts.length === 3) {
+    try {
+      const payload = JSON.parse(
+        Buffer.from(parts[1], "base64url").toString("utf8")
+      ) as { role?: string };
+      const roleClaim = typeof payload.role === "string" ? payload.role : null;
+      if (roleClaim === "service_role") {
+        return {
+          urlPresent: Boolean(url),
+          keyKind: "service_role_jwt",
+          jwtRoleClaim: roleClaim,
+        };
+      }
+      if (roleClaim === "anon" || roleClaim === "authenticated") {
+        return {
+          urlPresent: Boolean(url),
+          keyKind: "anon_or_publishable",
+          jwtRoleClaim: roleClaim,
+        };
+      }
+      return {
+        urlPresent: Boolean(url),
+        keyKind: "unknown",
+        jwtRoleClaim: roleClaim,
+      };
+    } catch {
+      return {
+        urlPresent: Boolean(url),
+        keyKind: "unknown",
+        jwtRoleClaim: null,
+      };
+    }
+  }
+
+  return { urlPresent: Boolean(url), keyKind: "unknown", jwtRoleClaim: null };
+}
+
 /**
  * Returns a server-only Supabase client authenticated with SUPABASE_SERVICE_ROLE_KEY.
  * Strictly guarded against client-side execution.
@@ -15,8 +108,10 @@ function assertServerOnly(): void {
 export function createSupabaseAdminClient(): SupabaseClient | null {
   assertServerOnly();
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const url =
+    cleanEnvValue(process.env.SUPABASE_URL) ||
+    cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const serviceRoleKey = cleanEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
 
   if (!url || !serviceRoleKey) {
     return null;
@@ -26,6 +121,7 @@ export function createSupabaseAdminClient(): SupabaseClient | null {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
+      detectSessionInUrl: false,
     },
   });
 }

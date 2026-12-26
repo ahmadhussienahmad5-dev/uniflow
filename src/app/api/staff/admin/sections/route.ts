@@ -38,7 +38,12 @@ export async function GET(request: NextRequest) {
   if (error) {
     return jsonWithCors(
       request,
-      { error: "تعذر تحميل الشعب الدراسية." },
+      {
+        code: "SECTIONS_QUERY_ERROR",
+        reason: "COURSE_SECTIONS_QUERY_FAILED",
+        error: "تعذر تحميل الشعب الدراسية.",
+        details: { dbCode: error.code ?? null, dbMessage: error.message },
+      },
       { status: 500 }
     );
   }

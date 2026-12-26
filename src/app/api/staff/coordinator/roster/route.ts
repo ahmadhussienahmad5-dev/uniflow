@@ -57,6 +57,22 @@ export async function GET(request: NextRequest) {
       .order("created_at", { ascending: false }),
   ]);
 
+  if (programsRes.error || termsRes.error) {
+    return jsonWithCors(
+      request,
+      {
+        code: "METADATA_QUERY_ERROR",
+        reason: "PROGRAMS_OR_TERMS_QUERY_FAILED",
+        error: "تعذر تحميل قائمة البرامج أو الفصول الدراسية من قاعدة البيانات.",
+        details: {
+          programsError: programsRes.error?.message ?? null,
+          termsError: termsRes.error?.message ?? null,
+        },
+      },
+      { status: 500 }
+    );
+  }
+
   let rosterQuery = adminClient
     .from("students_roster")
     .select(
@@ -66,10 +82,12 @@ export async function GET(request: NextRequest) {
 
   if (effectiveProgramId) {
     rosterQuery = rosterQuery.eq("program_id", effectiveProgramId);
-  } else if (role === "coordinator") {
+  } else if (role !== "super_admin") {
     return jsonWithCors(
       request,
       {
+        code: "COORDINATOR_PROGRAM_MISSING",
+        reason: "COORDINATOR_HAS_NO_PROGRAM_ID",
         error:
           "حساب المنسق غير مرتبط ببرنامج أكاديمي بعد. تواصل مع المشرف الأعلى.",
       },
@@ -81,7 +99,15 @@ export async function GET(request: NextRequest) {
   if (rosterErr) {
     return jsonWithCors(
       request,
-      { error: "تعذر تحميل كشف الطلبة من قاعدة البيانات." },
+      {
+        code: "ROSTER_QUERY_ERROR",
+        reason: "STUDENTS_ROSTER_QUERY_FAILED",
+        error: "تعذر تحميل كشف الطلبة من قاعدة البيانات.",
+        details: {
+          dbCode: rosterErr.code ?? null,
+          dbMessage: rosterErr.message,
+        },
+      },
       { status: 500 }
     );
   }
@@ -211,13 +237,22 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
+  // super_admin مسموح له صراحةً بدون اشتراط تطابق program_id
   if (
-    role === "coordinator" &&
+    role !== "super_admin" &&
     (!callerProgramId || student.program_id !== callerProgramId)
   ) {
     return jsonWithCors(
       request,
-      { error: "ممنوع: هذا الطالب لا يتبع التخصص المسند إليك." },
+      {
+        code: "PROGRAM_SCOPE_MISMATCH",
+        reason: "STUDENT_OUTSIDE_COORDINATOR_PROGRAM",
+        error: "ممنوع: هذا الطالب لا يتبع التخصص المسند إليك.",
+        details: {
+          callerProgramId,
+          studentProgramId: student.program_id ?? null,
+        },
+      },
       { status: 403 }
     );
   }

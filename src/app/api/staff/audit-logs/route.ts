@@ -31,7 +31,12 @@ export async function GET(request: NextRequest) {
   if (error) {
     return jsonWithCors(
       request,
-      { error: "تعذر تحميل سجل التدقيق." },
+      {
+        code: "AUDIT_LOGS_QUERY_ERROR",
+        reason: "AUDIT_LOGS_QUERY_FAILED",
+        error: "تعذر تحميل سجل التدقيق.",
+        details: { dbCode: error.code ?? null, dbMessage: error.message },
+      },
       { status: 500 }
     );
   }

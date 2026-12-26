@@ -21,7 +21,12 @@ export async function GET(request: NextRequest) {
   if (error) {
     return jsonWithCors(
       request,
-      { error: "تعذر تحميل البرامج الأكاديمية." },
+      {
+        code: "PROGRAMS_QUERY_ERROR",
+        reason: "PROGRAMS_QUERY_FAILED",
+        error: "تعذر تحميل البرامج الأكاديمية.",
+        details: { dbCode: error.code ?? null, dbMessage: error.message },
+      },
       { status: 500 }
     );
   }
