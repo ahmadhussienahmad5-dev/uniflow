@@ -55,6 +55,19 @@ interface PreviewSectionSample {
   room: string;
 }
 
+interface DetectedStudentColumnsInfo {
+  headerRowNumber: number | null;
+  detectionMode: "headers" | "fallback_values" | "none";
+  rawHeaders: string[];
+  mappedColumns: {
+    academic_id: string | null;
+    full_name: string | null;
+    theory_group: string | null;
+    practical_group: string | null;
+    level: string | null;
+  };
+}
+
 interface PreviewPayload {
   fileName: string;
   programId: string;
@@ -63,6 +76,9 @@ interface PreviewPayload {
     studentsSheetName: string | null;
     scheduleSheetName: string | null;
     sheetNames: string[];
+    detectedStudentColumns?: DetectedStudentColumnsInfo;
+    quickPreviewStudents?: PreviewStudentSample[];
+    rawStudentPreviewRows?: string[][];
     studentsSample: PreviewStudentSample[];
     courses: Array<{ code: string; name: string; level: string }>;
     sections: PreviewSectionSample[];
@@ -518,10 +534,142 @@ export function CoordinatorExcelImporter({
 
           {/* التنبيهات */}
           {previewData.preview.warnings.length > 0 && (
-            <div className="p-3 rounded-xl bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.14)] border border-[#D97706]/30 text-[#92400E] dark:text-[#F59E0B] text-xs space-y-1">
+            <div className="p-3 rounded-xl bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.14)] border border-[#D97706]/30 text-[#92400E] dark:text-[#F59E0B] text-xs space-y-1 leading-relaxed">
               {previewData.preview.warnings.map((w, idx) => (
                 <p key={idx}>• {w}</p>
               ))}
+            </div>
+          )}
+
+          {/* الأعمدة المكتشفة في ورقة الطلبة + معاينة سريعة لأول 3 صفوف */}
+          {previewData.preview.detectedStudentColumns && (
+            <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] space-y-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  الأعمدة المكتشفة في ورقة الطلبة
+                  {previewData.preview.detectedStudentColumns.headerRowNumber
+                    ? ` (صف العناوين #${previewData.preview.detectedStudentColumns.headerRowNumber})`
+                    : ""}
+                </h4>
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]">
+                  {previewData.preview.detectedStudentColumns.detectionMode ===
+                  "headers"
+                    ? "مطابقة العناوين"
+                    : previewData.preview.detectedStudentColumns
+                          .detectionMode === "fallback_values"
+                      ? "كشف تلقائي بالقيم (Fallback)"
+                      : "غير مكتشف"}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-2 text-[11px]">
+                <span className="px-2 py-1 rounded-lg bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B]">
+                  الرقم الأكاديمي:{" "}
+                  <strong>
+                    {previewData.preview.detectedStudentColumns.mappedColumns
+                      .academic_id ?? "غير موجود"}
+                  </strong>
+                </span>
+                <span className="px-2 py-1 rounded-lg bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B]">
+                  الاسم:{" "}
+                  <strong>
+                    {previewData.preview.detectedStudentColumns.mappedColumns
+                      .full_name ?? "غير موجود"}
+                  </strong>
+                </span>
+                <span className="px-2 py-1 rounded-lg bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B]">
+                  النظري:{" "}
+                  <strong>
+                    {previewData.preview.detectedStudentColumns.mappedColumns
+                      .theory_group ?? "غير موجود"}
+                  </strong>
+                </span>
+                <span className="px-2 py-1 rounded-lg bg-white dark:bg-[#131C31] border border-[#E2E8F0] dark:border-[#1E293B]">
+                  العملي:{" "}
+                  <strong>
+                    {previewData.preview.detectedStudentColumns.mappedColumns
+                      .practical_group ?? "غير موجود"}
+                  </strong>
+                </span>
+              </div>
+
+              {previewData.preview.detectedStudentColumns.rawHeaders.length >
+                0 && (
+                <p className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
+                  العناوين المقروءة:{" "}
+                  {previewData.preview.detectedStudentColumns.rawHeaders.join(
+                    " • "
+                  )}
+                </p>
+              )}
+
+              {previewData.preview.stats.validStudents === 0 &&
+                (previewData.preview.rawStudentPreviewRows?.length ?? 0) > 0 && (
+                  <div className="pt-2 space-y-1.5">
+                    <p className="text-[11px] font-bold text-[#92400E] dark:text-[#F59E0B]">
+                      معاينة أول 3 صفوف خام من ورقة الطلبة للتشخيص:
+                    </p>
+                    <div className="overflow-x-auto rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31]">
+                      <table className="w-full text-[11px] text-right">
+                        <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1E293B]">
+                          {previewData.preview.rawStudentPreviewRows?.map(
+                            (rawRow, rIdx) => (
+                              <tr key={rIdx}>
+                                {rawRow.slice(0, 8).map((cell, cIdx) => (
+                                  <td
+                                    key={cIdx}
+                                    className="p-2 border-e border-[#E2E8F0] dark:border-[#1E293B] whitespace-nowrap"
+                                  >
+                                    {cell || "—"}
+                                  </td>
+                                ))}
+                              </tr>
+                            )
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+            </div>
+          )}
+
+          {/* معاينة سريعة لأول 3 طلاب للتأكد البصري قبل الاعتماد */}
+          {(previewData.preview.quickPreviewStudents?.length ?? 0) > 0 && (
+            <div className="space-y-2">
+              <h4 className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                معاينة سريعة لأول{" "}
+                {previewData.preview.quickPreviewStudents?.length} صفوف طلبة
+                للتأكد البصري قبل الاعتماد
+              </h4>
+              <div className="overflow-x-auto rounded-xl border border-emerald-500/25">
+                <table className="w-full text-xs text-right">
+                  <thead className="bg-emerald-500/10 text-emerald-800 dark:text-emerald-300">
+                    <tr>
+                      <th className="p-2">الصف</th>
+                      <th className="p-2">الرقم الأكاديمي</th>
+                      <th className="p-2">الاسم</th>
+                      <th className="p-2">نظري</th>
+                      <th className="p-2">عملي</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1E293B]">
+                    {previewData.preview.quickPreviewStudents?.map((s) => (
+                      <tr key={`qp-${s.academic_id}`}>
+                        <td className="p-2 font-mono text-[11px]">
+                          #{s.rowNumber}
+                        </td>
+                        <td className="p-2 font-mono font-bold" dir="ltr">
+                          {s.academic_id}
+                        </td>
+                        <td className="p-2 font-semibold">{s.full_name}</td>
+                        <td className="p-2">{s.theory_group || "—"}</td>
+                        <td className="p-2">{s.practical_group || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 

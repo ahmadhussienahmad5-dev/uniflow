@@ -160,6 +160,8 @@ export async function POST(request: NextRequest) {
       termId: effectiveTermId,
       preview: {
         ...parsed,
+        detectedColumns: parsed.detectedStudentColumns,
+        quickPreviewRows: parsed.quickPreviewStudents,
         studentsSample: parsed.students.slice(0, 12),
         existingCount,
         newStudentsCount,
