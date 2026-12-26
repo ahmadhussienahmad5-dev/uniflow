@@ -68,12 +68,21 @@ interface DetectedStudentColumnsInfo {
   };
 }
 
+interface ReadStudentSheetSummary {
+  sheetName: string;
+  isMasterSheet: boolean;
+  validStudents: number;
+  detectionMode: "headers" | "fallback_values" | "none";
+  headerRowNumber: number | null;
+}
+
 interface PreviewPayload {
   fileName: string;
   programId: string;
   termId: string;
   preview: {
     studentsSheetName: string | null;
+    studentsSheetsRead?: ReadStudentSheetSummary[];
     scheduleSheetName: string | null;
     sheetNames: string[];
     detectedStudentColumns?: DetectedStudentColumnsInfo;
@@ -508,28 +517,52 @@ export function CoordinatorExcelImporter({
             </div>
           </div>
 
-          {/* توزيع المجموعات */}
-          <div className="flex flex-wrap gap-2 text-[11px]">
-            {Object.entries(previewData.preview.stats.theoryGroupCounts).map(
-              ([g, count]) => (
-                <span
-                  key={`t-${g}`}
-                  className="px-2.5 py-1 rounded-lg bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] font-semibold"
-                >
-                  نظري {g}: {count}
+          {/* أوراق الطلبة التي قُرئت + توزيع المجموعات */}
+          <div className="space-y-2.5">
+            {(previewData.preview.studentsSheetsRead?.length ?? 0) > 0 && (
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  أوراق الطلبة المقروءة:
                 </span>
-              )
+                {previewData.preview.studentsSheetsRead?.map((sh) => (
+                  <span
+                    key={sh.sheetName}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-semibold"
+                  >
+                    <span>{sh.sheetName}</span>
+                    <span className="font-mono">({sh.validStudents})</span>
+                    {sh.isMasterSheet && (
+                      <span className="px-1.5 py-0.5 rounded bg-emerald-600/20 text-[9px]">
+                        كشف موحّد
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </div>
             )}
-            {Object.entries(previewData.preview.stats.practicalGroupCounts).map(
-              ([g, count]) => (
+
+            <div className="flex flex-wrap gap-2 text-[11px]">
+              {Object.entries(previewData.preview.stats.theoryGroupCounts).map(
+                ([g, count]) => (
+                  <span
+                    key={`t-${g}`}
+                    className="px-2.5 py-1 rounded-lg bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] font-semibold"
+                  >
+                    نظري {g}: {count}
+                  </span>
+                )
+              )}
+              {Object.entries(
+                previewData.preview.stats.practicalGroupCounts
+              ).map(([g, count]) => (
                 <span
                   key={`p-${g}`}
                   className="px-2.5 py-1 rounded-lg bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] text-[#92400E] dark:text-[#F59E0B] font-semibold"
                 >
                   عملي {g}: {count}
                 </span>
-              )
-            )}
+              ))}
+            </div>
           </div>
 
           {/* التنبيهات */}
@@ -743,20 +776,41 @@ export function CoordinatorExcelImporter({
             </div>
           )}
 
-          {/* عينة الشعب والمقررات */}
+          {/* ملخص المقررات الموحّدة وجدول الشعب المكتشفة */}
+          {previewData.preview.courses.length > 0 && (
+            <div className="space-y-2">
+              <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                المقررات الموحّدة المكتشفة ({previewData.preview.courses.length})
+              </h4>
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                {previewData.preview.courses.map((c) => (
+                  <span
+                    key={c.code}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]"
+                  >
+                    <span className="font-mono text-[10px] text-[#1E40AF] dark:text-[#3B82F6] font-bold">
+                      {c.code}
+                    </span>
+                    <span className="font-medium">{c.name}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {previewData.preview.sections.length > 0 && (
             <div className="space-y-2">
               <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                المقررات والشعب المكتشفة ({previewData.preview.sections.length})
+                جدول الشعب المكتشفة للمراجعة البصرية ({previewData.preview.sections.length})
               </h4>
-              <div className="max-h-56 overflow-y-auto overflow-x-auto rounded-xl border border-[#E2E8F0] dark:border-[#1E293B]">
+              <div className="max-h-64 overflow-y-auto overflow-x-auto rounded-xl border border-[#E2E8F0] dark:border-[#1E293B]">
                 <table className="w-full text-xs text-right">
                   <thead className="bg-[#F5F7FA] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] sticky top-0">
                     <tr>
                       <th className="p-2.5">الرمز</th>
                       <th className="p-2.5">المقرر</th>
                       <th className="p-2.5">النوع</th>
-                      <th className="p-2.5">المجموعة</th>
+                      <th className="p-2.5">المجموعة المستهدفة</th>
                       <th className="p-2.5">المدرس</th>
                       <th className="p-2.5">القاعة</th>
                     </tr>
@@ -769,10 +823,20 @@ export function CoordinatorExcelImporter({
                         </td>
                         <td className="p-2.5 font-medium">{sec.course_name}</td>
                         <td className="p-2.5">
-                          {SECTION_TYPE_LABELS[sec.section_type] ??
-                            sec.section_type}
+                          <span
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                              sec.section_type === "practical"
+                                ? "bg-[#FEF3C7] text-[#92400E] dark:bg-[rgba(245,158,11,0.15)] dark:text-[#F59E0B]"
+                                : "bg-[#EFF6FF] text-[#1E40AF] dark:bg-[rgba(59,130,246,0.14)] dark:text-[#3B82F6]"
+                            }`}
+                          >
+                            {SECTION_TYPE_LABELS[sec.section_type] ??
+                              sec.section_type}
+                          </span>
                         </td>
-                        <td className="p-2.5">{sec.target_group || "الكل"}</td>
+                        <td className="p-2.5 font-semibold">
+                          {sec.target_group || "الكل"}
+                        </td>
                         <td className="p-2.5">{sec.lecturer_name || "—"}</td>
                         <td className="p-2.5">{sec.room || "—"}</td>
                       </tr>

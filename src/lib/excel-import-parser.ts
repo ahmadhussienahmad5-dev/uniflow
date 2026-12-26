@@ -13,6 +13,7 @@ export type SectionTypeValue =
 
 export interface ParsedStudentRow {
   rowNumber: number;
+  sheetName?: string;
   academic_id: string;
   full_name: string;
   level: string;
@@ -22,6 +23,7 @@ export interface ParsedStudentRow {
 
 export interface ParsedCourseRow {
   code: string;
+  normalizedKey: string;
   name: string;
   course_type: string;
   level: string;
@@ -32,6 +34,7 @@ export interface ParsedCourseRow {
 export interface ParsedSectionRow {
   rowNumber: number;
   course_code: string;
+  course_key: string;
   course_name: string;
   section_type: SectionTypeValue;
   target_group: string;
@@ -63,8 +66,17 @@ export interface DetectedStudentColumnsInfo {
   };
 }
 
+export interface ReadStudentSheetSummary {
+  sheetName: string;
+  isMasterSheet: boolean;
+  validStudents: number;
+  detectionMode: "headers" | "fallback_values" | "none";
+  headerRowNumber: number | null;
+}
+
 export interface UnifiedExcelParseResult {
   studentsSheetName: string | null;
+  studentsSheetsRead: ReadStudentSheetSummary[];
   scheduleSheetName: string | null;
   sheetNames: string[];
   detectedStudentColumns: DetectedStudentColumnsInfo;
@@ -128,7 +140,6 @@ export function cleanExcelAcademicId(raw: unknown): string {
   let str = normalizeDigits(cellToString(raw));
   if (!str) return "";
 
-  // Handle scientific notation like 2.02530100072E+11
   if (/^\d+(?:\.\d+)?e[+-]?\d+$/i.test(str.replace(/\s+/g, ""))) {
     const num = Number(str.replace(/\s+/g, ""));
     if (Number.isFinite(num)) {
@@ -136,10 +147,7 @@ export function cleanExcelAcademicId(raw: unknown): string {
     }
   }
 
-  // Strip trailing decimal zeros (e.g. "202530100072.0" or "202530100072.00")
   str = str.replace(/\.0+$/, "");
-
-  // Remove spaces, commas, hyphens, and invisible characters
   return str.replace(/[\s,\-_]+/g, "").trim();
 }
 
@@ -153,31 +161,44 @@ export function normalizeTheoryGroup(raw: string): string {
   if (!trimmed) return "";
   const norm = normalizeHeader(trimmed);
   const compact = norm.replace(/\s+/g, "");
+
   if (
     /^(م|g|t|ق)?1$/i.test(compact) ||
-    /^(مجموعه|شعبه|قاعه|نظري)\s*1$/.test(norm) ||
-    /^م\s*1$/.test(norm)
+    norm.includes("م 1") ||
+    norm.includes("م1") ||
+    norm.includes("الاولي") ||
+    norm.includes("مجموعه 1") ||
+    norm.includes("شعبه 1") ||
+    norm.includes("قاعه 1")
   ) {
     return "م1";
   }
   if (
     /^(م|g|t|ق)?2$/i.test(compact) ||
-    /^(مجموعه|شعبه|قاعه|نظري)\s*2$/.test(norm) ||
-    /^م\s*2$/.test(norm)
+    norm.includes("م 2") ||
+    norm.includes("م2") ||
+    norm.includes("الثانيه") ||
+    norm.includes("مجموعه 2") ||
+    norm.includes("شعبه 2") ||
+    norm.includes("قاعه 2")
   ) {
     return "م2";
   }
   if (
     /^(م|g|t|ق)?3$/i.test(compact) ||
-    /^(مجموعه|شعبه|قاعه|نظري)\s*3$/.test(norm) ||
-    /^م\s*3$/.test(norm)
+    norm.includes("م 3") ||
+    norm.includes("م3") ||
+    norm.includes("الثالثه") ||
+    norm.includes("مجموعه 3")
   ) {
     return "م3";
   }
   if (
     /^(م|g|t|ق)?4$/i.test(compact) ||
-    /^(مجموعه|شعبه|قاعه|نظري)\s*4$/.test(norm) ||
-    /^م\s*4$/.test(norm)
+    norm.includes("م 4") ||
+    norm.includes("م4") ||
+    norm.includes("الرابعه") ||
+    norm.includes("مجموعه 4")
   ) {
     return "م4";
   }
@@ -187,107 +208,211 @@ export function normalizeTheoryGroup(raw: string): string {
 export function normalizePracticalGroup(raw: string): string {
   const trimmed = normalizeDigits(cellToString(raw));
   if (!trimmed) return "";
-  const cleaned = trimmed
+
+  // First remove theory prefix if cell looks like "م1 - A" or "م2 / D"
+  const withoutTheory = trimmed
+    .replace(/م\s*[1-4]/gi, "")
+    .replace(/المجموع[هة]\s*(الأولى|الاولى|الثانية|الثانيه)/gi, "")
     .replace(/مجموع[هة]|شعب[هة]|معمل|مختبر|عملي|group|lab|practical/gi, "")
-    .replace(/[:\-_()]/g, "")
+    .replace(/[:\-_/()،,]/g, " ")
     .trim()
     .toUpperCase();
 
-  if (cleaned === "A" || cleaned === "أ" || cleaned === "ا") return "A";
-  if (cleaned === "B" || cleaned === "ب") return "B";
-  if (cleaned === "C" || cleaned === "ج") return "C";
-  if (cleaned === "D" || cleaned === "د") return "D";
-  if (cleaned === "E" || cleaned === "ه" || cleaned === "هـ") return "E";
-  return cleaned || trimmed;
+  // Check for standalone single Latin group letters A..E
+  const letterMatch = withoutTheory.match(/\b([A-E])\b/);
+  if (letterMatch) return letterMatch[1];
+
+  const compact = withoutTheory.replace(/\s+/g, "");
+  if (compact === "A" || compact === "أ" || compact === "ا") return "A";
+  if (compact === "B" || compact === "ب") return "B";
+  if (compact === "C" || compact === "ج") return "C";
+  if (compact === "D" || compact === "د") return "D";
+  if (compact === "E" || compact === "ه" || compact === "هـ") return "E";
+
+  return compact || "";
 }
 
 function isTheoryGroupValue(raw: unknown): boolean {
-  const norm = normalizeTheoryGroup(cellToString(raw));
+  const val = cellToString(raw);
+  if (!val || val.length > 24) return false;
+  const norm = normalizeTheoryGroup(val);
   return /^م[1-4]$/.test(norm);
 }
 
 function isPracticalGroupValue(raw: unknown): boolean {
   const val = cellToString(raw);
-  if (!val || val.length > 16) return false;
+  if (!val || val.length > 20) return false;
   const norm = normalizePracticalGroup(val);
   return /^[A-E]$/.test(norm);
 }
 
-function normalizeTargetGroup(raw: string, sectionType: SectionTypeValue): string {
-  const trimmed = normalizeDigits(raw).trim();
-  if (!trimmed) return "";
-  const norm = normalizeHeader(trimmed);
-  if (
+function isSharedGroupLabel(raw: string): boolean {
+  const norm = normalizeHeader(raw);
+  return (
     norm === "الكل" ||
     norm === "كل" ||
     norm === "جميع" ||
     norm === "الجميع" ||
     norm === "عام" ||
-    norm === "all"
-  ) {
+    norm === "مشترك" ||
+    norm === "مشتركه" ||
+    norm === "الدفعه" ||
+    norm === "كل الدفعه" ||
+    norm === "كل الطلاب" ||
+    norm === "all" ||
+    norm === "shared" ||
+    norm === "common"
+  );
+}
+
+function extractPracticalTokens(raw: string): string[] {
+  const tokens = raw
+    .split(/[,،/+&و]+/)
+    .map((part) => normalizePracticalGroup(part))
+    .filter((t) => /^[A-E]$/.test(t));
+  return Array.from(new Set(tokens));
+}
+
+function extractTheoryTokens(raw: string): string[] {
+  const tokens = raw
+    .split(/[,،/+&و]+/)
+    .map((part) => normalizeTheoryGroup(part))
+    .filter((t) => /^م[1-4]$/.test(t));
+  return Array.from(new Set(tokens));
+}
+
+function normalizeTargetGroup(raw: string, sectionType: SectionTypeValue): string {
+  const trimmed = normalizeDigits(cellToString(raw));
+  if (!trimmed) return "";
+
+  if (isSharedGroupLabel(trimmed)) {
     return "الكل";
   }
 
-  const parts = trimmed
-    .split(/[,،/+&]+/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-
-  if (parts.length > 1) {
-    return parts
-      .map((part) =>
-        sectionType === "theory"
-          ? normalizeTheoryGroup(part)
-          : normalizePracticalGroup(part)
-      )
-      .join(", ");
-  }
-
-  if (sectionType === "theory") {
-    return normalizeTheoryGroup(trimmed);
-  }
-  if (sectionType === "practical" || sectionType === "tutorial") {
-    if (/^م\s*\d+$/.test(trimmed)) {
-      return normalizeTheoryGroup(trimmed);
+  if (sectionType === "practical") {
+    const practicalTokens = extractPracticalTokens(trimmed);
+    if (practicalTokens.length > 0) {
+      return practicalTokens.join(", ");
     }
     return normalizePracticalGroup(trimmed);
   }
+
+  if (sectionType === "tutorial") {
+    const practicalTokens = extractPracticalTokens(trimmed);
+    if (practicalTokens.length > 0) {
+      return practicalTokens.join(", ");
+    }
+    const theoryTokens = extractTheoryTokens(trimmed);
+    if (theoryTokens.length > 0) {
+      return theoryTokens.join(", ");
+    }
+    return trimmed;
+  }
+
+  // theory / remedial / activity
+  const theoryTokens = extractTheoryTokens(trimmed);
+  if (theoryTokens.length > 0) {
+    return theoryTokens.join(", ");
+  }
+
   return trimmed;
 }
 
-function parseSectionType(raw: string): SectionTypeValue {
-  const norm = normalizeHeader(raw);
-  if (!norm) return "theory";
+function parseSectionType(
+  rawSectionType: string,
+  rawCourseName: string,
+  rawTargetGroup: string
+): SectionTypeValue {
+  const combined = normalizeHeader(`${rawSectionType} ${rawCourseName}`);
+  const typeOnly = normalizeHeader(rawSectionType);
+
   if (
-    norm.includes("عملي") ||
-    norm.includes("معمل") ||
-    norm.includes("مختبر") ||
-    norm.includes("practical") ||
-    norm.includes("lab")
+    typeOnly.includes("عملي") ||
+    typeOnly.includes("معمل") ||
+    typeOnly.includes("مختبر") ||
+    typeOnly.includes("practical") ||
+    typeOnly.includes("lab")
   ) {
     return "practical";
   }
   if (
-    norm.includes("تمارين") ||
-    norm.includes("تمرين") ||
-    norm.includes("تطبيق") ||
-    norm.includes("tutorial") ||
-    norm.includes("exercise")
+    typeOnly.includes("تمارين") ||
+    typeOnly.includes("تمرين") ||
+    typeOnly.includes("تطبيق") ||
+    typeOnly.includes("tutorial") ||
+    typeOnly.includes("exercise")
   ) {
     return "tutorial";
   }
   if (
-    norm.includes("تكميلي") ||
-    norm.includes("استدراكي") ||
-    norm.includes("تقويه") ||
-    norm.includes("remedial")
+    typeOnly.includes("تكميلي") ||
+    typeOnly.includes("استدراكي") ||
+    typeOnly.includes("تقويه") ||
+    typeOnly.includes("remedial")
   ) {
     return "remedial";
   }
-  if (norm.includes("نشاط") || norm.includes("activity")) {
+  if (typeOnly.includes("نشاط") || typeOnly.includes("activity")) {
     return "activity";
   }
+  if (
+    typeOnly.includes("نظري") ||
+    typeOnly.includes("محاضره") ||
+    typeOnly.includes("theory") ||
+    typeOnly.includes("lecture")
+  ) {
+    return "theory";
+  }
+
+  // Infer from course name suffix if section_type column is blank
+  if (
+    combined.includes("عملي") ||
+    combined.includes("معمل") ||
+    combined.includes("مختبر") ||
+    combined.includes("lab")
+  ) {
+    return "practical";
+  }
+  if (combined.includes("تمارين") || combined.includes("tutorial")) {
+    return "tutorial";
+  }
+  if (combined.includes("تكميلي") || combined.includes("remedial")) {
+    return "remedial";
+  }
+
+  // Infer from target group label (A/B/C/D -> practical; م1/م2 -> theory)
+  if (rawTargetGroup && !isSharedGroupLabel(rawTargetGroup)) {
+    const pTokens = extractPracticalTokens(rawTargetGroup);
+    const tTokens = extractTheoryTokens(rawTargetGroup);
+    if (pTokens.length > 0 && tTokens.length === 0) {
+      return "practical";
+    }
+  }
+
   return "theory";
+}
+
+/**
+ * Strips section-type suffixes (نظري / عملي / تمارين / معمل) from a course name
+ * so theory & practical rows unify under the exact same canonical course.
+ */
+export function cleanCanonicalCourseName(rawName: string): string {
+  return rawName
+    .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, "")
+    .replace(
+      /\s*[-–—:/|]?\s*\(?\s*(نظري|عملي|تمارين|معمل|مختبر|محاضرة|theory|practical|lab|tutorial)\s*\)?\s*$/gi,
+      ""
+    )
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function buildNormalizedCourseKey(rawName: string): string {
+  const cleaned = cleanCanonicalCourseName(rawName);
+  return normalizeHeader(cleaned)
+    .replace(/\b(نظري|عملي|تمارين|معمل|مختبر|theory|practical|lab|tutorial)\b/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function parseDayOfWeek(raw: string): number | null {
@@ -344,7 +469,7 @@ function parseTimeRange(raw: string): { start: string | null; end: string | null
 }
 
 function deriveCourseCode(courseName: string, index: number): string {
-  const norm = normalizeHeader(courseName);
+  const norm = buildNormalizedCourseKey(courseName);
   const knownMap: Array<[string, string]> = [
     ["تصميم الويب", "WEB101"],
     ["التصميم المنطقي", "DLD102"],
@@ -354,6 +479,9 @@ function deriveCourseCode(courseName: string, index: number): string {
     ["اساسيات تقنيه المعلومات", "IT101"],
     ["اللغه العربيه", "ARB102"],
     ["اللغه الانجليزيه", "ENG102"],
+    ["الثقافه الاسلاميه", "ISL102"],
+    ["مبادئ الاداره", "MGT101"],
+    ["مهارات الحاسوب", "CS100"],
   ];
 
   for (const [needle, code] of knownMap) {
@@ -484,16 +612,19 @@ const SCHEDULE_COLUMN_ALIASES: Record<string, string[]> = {
     "نوع الشعبه",
     "نوع الجلسه",
     "نوع المحاضره",
+    "نوع الحصه",
     "النوع",
     "section type",
     "session type",
     "type",
   ],
   target_group: [
+    "المجموعه المستهدفه",
     "المجموعه",
     "الشعبه",
-    "المجموعه المستهدفه",
     "المجموعات",
+    "مجموعه",
+    "شعبه",
     "target group",
     "group",
     "section",
@@ -522,14 +653,12 @@ function matchColumnAlias(
 ): string | null {
   if (!headerText || headerText.length > 60) return null;
 
-  // 1) Exact match first
   for (const [key, list] of Object.entries(aliases)) {
     for (const alias of list) {
       if (headerText === alias) return key;
     }
   }
 
-  // 2) Substring match (longest aliases first to prevent short generic matches overriding specific ones)
   let bestMatch: { key: string; len: number } | null = null;
   for (const [key, list] of Object.entries(aliases)) {
     for (const alias of list) {
@@ -543,13 +672,44 @@ function matchColumnAlias(
   return bestMatch ? bestMatch.key : null;
 }
 
+/**
+ * Expands vertical-only merged cells (same column spanning multiple rows)
+ * so grouped Excel tables (e.g. merged group or course cells) don't lose values.
+ */
+function sheetToRawRowsWithVerticalMerges(ws: XLSX.WorkSheet): unknown[][] {
+  const rawRows = XLSX.utils.sheet_to_json<unknown[]>(ws, {
+    header: 1,
+    defval: "",
+    raw: false,
+    blankrows: true,
+  });
+
+  const merges = ws["!merges"] ?? [];
+  for (const m of merges) {
+    // Only fill vertical single-column merges (avoid duplicating horizontal title banners)
+    if (m.s.c === m.e.c && m.e.r > m.s.r) {
+      const sourceRow = rawRows[m.s.r];
+      const val = Array.isArray(sourceRow) ? sourceRow[m.s.c] : "";
+      if (cellToString(val) !== "") {
+        for (let r = m.s.r + 1; r <= Math.min(m.e.r, rawRows.length - 1); r++) {
+          if (Array.isArray(rawRows[r]) && cellToString(rawRows[r][m.s.c]) === "") {
+            rawRows[r][m.s.c] = val;
+          }
+        }
+      }
+    }
+  }
+
+  return rawRows;
+}
+
 function countAcademicIdsBelow(
   rows: unknown[][],
   headerRowIndex: number,
   colIndex: number
 ): number {
   let count = 0;
-  const end = Math.min(rows.length, headerRowIndex + 30);
+  const end = Math.min(rows.length, headerRowIndex + 40);
   for (let r = headerRowIndex + 1; r < end; r++) {
     const row = rows[r];
     if (Array.isArray(row) && isCandidateAcademicIdDigits(row[colIndex])) {
@@ -573,7 +733,6 @@ function findStudentHeaderRow(
     const row = rows[i];
     if (!Array.isArray(row)) continue;
 
-    // Ignore single-cell merged banner rows
     const nonEmptyCells = row.filter((cell) => cellToString(cell).length > 0);
     if (nonEmptyCells.length < 2) continue;
 
@@ -595,7 +754,7 @@ function findStudentHeaderRow(
       score += 20;
       const validIdsBelow = countAcademicIdsBelow(rows, i, colMap.academic_id);
       if (validIdsBelow > 0) {
-        score += 100 + Math.min(validIdsBelow, 25);
+        score += 100 + Math.min(validIdsBelow, 30);
       }
     }
     if (colMap.full_name !== undefined) score += 15;
@@ -610,13 +769,6 @@ function findStudentHeaderRow(
   return best;
 }
 
-/**
- * Fallback column detector when header names do not match known aliases:
- * - Academic ID column: values with 9–14 digits
- * - Theory group column: values matching م1 / م2 / م3 / م4
- * - Practical group column: values matching A / B / C / D / E
- * - Full name column: remaining column with highest count of multi-character text names
- */
 function inferStudentColumnsFromValues(
   rows: unknown[][]
 ): {
@@ -627,14 +779,14 @@ function inferStudentColumnsFromValues(
   if (rows.length === 0) return null;
 
   let maxCols = 0;
-  for (let r = 0; r < Math.min(rows.length, 60); r++) {
+  for (let r = 0; r < Math.min(rows.length, 80); r++) {
     if (Array.isArray(rows[r]) && rows[r].length > maxCols) {
       maxCols = rows[r].length;
     }
   }
   if (maxCols === 0) return null;
 
-  const sampleRows = rows.slice(0, Math.min(rows.length, 80));
+  const sampleRows = rows.slice(0, Math.min(rows.length, 120));
   const idCounts = new Array<number>(maxCols).fill(0);
   const theoryCounts = new Array<number>(maxCols).fill(0);
   const practicalCounts = new Array<number>(maxCols).fill(0);
@@ -656,7 +808,6 @@ function inferStudentColumnsFromValues(
       if (isPracticalGroupValue(val)) {
         practicalCounts[c]++;
       }
-      // Likely full name: has Arabic or Latin letters, >= 6 chars, not purely numeric, not email
       if (
         val.length >= 6 &&
         !val.includes("@") &&
@@ -726,7 +877,6 @@ function inferStudentColumnsFromValues(
     colMap.full_name = bestNameCol;
   }
 
-  // Locate first row containing a candidate academic ID in bestIdCol
   let dataStartIndex = 0;
   for (let r = 0; r < rows.length; r++) {
     const row = rows[r];
@@ -774,55 +924,92 @@ function findScheduleHeaderRow(
   return best ? { rowIndex: best.rowIndex, colMap: best.colMap } : null;
 }
 
+/**
+ * Strict section-to-student matching:
+ * - theory / activity / remedial -> matches ONLY student's theory_group (or shared "الكل").
+ * - practical -> matches ONLY student's practical_group (never matches empty practical_group or theory_group).
+ * - tutorial -> matches practical_group when target is A/B/C/D, or theory_group when target is م1/م2 (or shared "الكل").
+ */
 export function doesStudentMatchSection(
   student: Pick<ParsedStudentRow, "theory_group" | "practical_group">,
   section: Pick<ParsedSectionRow, "section_type" | "target_group">
 ): boolean {
   const target = section.target_group.trim();
-  if (!target || target === "الكل" || target.toLowerCase() === "all") {
-    return true;
-  }
-
-  const tokens = target
-    .split(/[,،/+&]+/)
-    .map((t) => t.trim())
-    .filter(Boolean);
-
   const studentTheory = normalizeTheoryGroup(student.theory_group);
   const studentPractical = normalizePracticalGroup(student.practical_group);
 
-  for (const token of tokens) {
-    const asTheory = normalizeTheoryGroup(token);
-    const asPractical = normalizePracticalGroup(token);
+  if (section.section_type === "practical") {
+    // Practical sections require a defined student practical group (A/B/C/D/E)
+    if (!studentPractical) return false;
+    if (!target) return false;
+    if (isSharedGroupLabel(target)) return true;
 
-    if (studentTheory && asTheory === studentTheory) return true;
-    if (studentPractical && asPractical === studentPractical) return true;
-    if (
-      student.theory_group &&
-      token.toLowerCase() === student.theory_group.trim().toLowerCase()
-    ) {
-      return true;
-    }
-    if (
-      student.practical_group &&
-      token.toLowerCase() === student.practical_group.trim().toLowerCase()
-    ) {
-      return true;
-    }
+    const practicalTargets = extractPracticalTokens(target);
+    return practicalTargets.includes(studentPractical);
   }
 
-  return false;
+  if (section.section_type === "tutorial") {
+    if (!target) return false;
+    if (isSharedGroupLabel(target)) return true;
+
+    const practicalTargets = extractPracticalTokens(target);
+    if (practicalTargets.length > 0) {
+      return Boolean(studentPractical) && practicalTargets.includes(studentPractical);
+    }
+    const theoryTargets = extractTheoryTokens(target);
+    if (theoryTargets.length > 0) {
+      return Boolean(studentTheory) && theoryTargets.includes(studentTheory);
+    }
+    return false;
+  }
+
+  // theory / remedial / activity
+  if (!target || isSharedGroupLabel(target)) {
+    return true;
+  }
+
+  const theoryTargets = extractTheoryTokens(target);
+  if (theoryTargets.length > 0) {
+    return Boolean(studentTheory) && theoryTargets.includes(studentTheory);
+  }
+
+  // Fallback exact match against theory_group for custom theory labels
+  return (
+    Boolean(studentTheory) &&
+    target
+      .split(/[,،/+&]+/)
+      .map((t) => normalizeHeader(t))
+      .includes(normalizeHeader(studentTheory))
+  );
+}
+
+function isMasterStudentSheetName(sheetName: string): boolean {
+  const norm = normalizeHeader(sheetName);
+  return (
+    norm.includes("كل") ||
+    norm.includes("الدفعه") ||
+    norm.includes("الشامل") ||
+    norm.includes("الموحد") ||
+    norm.includes("جميع") ||
+    norm.includes("all") ||
+    norm.includes("master") ||
+    norm.includes("complete")
+  );
 }
 
 function isStudentSheetName(sheetName: string): boolean {
   const norm = normalizeHeader(sheetName);
   return (
+    isMasterStudentSheetName(sheetName) ||
     norm.includes("طلاب") ||
     norm.includes("طلبه") ||
-    norm.includes("دفعه") ||
     norm.includes("كشف") ||
+    norm.includes("مجموعه") ||
+    norm.includes("م1") ||
+    norm.includes("م2") ||
     norm.includes("student") ||
-    norm.includes("roster")
+    norm.includes("roster") ||
+    norm.includes("group")
   );
 }
 
@@ -839,10 +1026,259 @@ function isScheduleSheetName(sheetName: string): boolean {
   );
 }
 
+function inferDefaultTheoryFromSheetName(sheetName: string): string {
+  const norm = normalizeHeader(sheetName);
+  if (norm.includes("م1") || norm.includes("م 1") || norm.includes("الاولي")) {
+    return "م1";
+  }
+  if (norm.includes("م2") || norm.includes("م 2") || norm.includes("الثانيه")) {
+    return "م2";
+  }
+  if (norm.includes("م3") || norm.includes("م 3") || norm.includes("الثالثه")) {
+    return "م3";
+  }
+  if (norm.includes("م4") || norm.includes("م 4") || norm.includes("الرابعه")) {
+    return "م4";
+  }
+  return "";
+}
+
+interface ParsedStudentSheetResult {
+  sheetName: string;
+  isMasterSheet: boolean;
+  rows: unknown[][];
+  students: ParsedStudentRow[];
+  errors: ImportRowError[];
+  warnings: string[];
+  totalStudentRows: number;
+  detectedColumns: DetectedStudentColumnsInfo;
+  rawPreviewRows: string[][];
+}
+
+function parseSingleStudentSheet(
+  sheetName: string,
+  rows: unknown[][]
+): ParsedStudentSheetResult {
+  const isMasterSheet = isMasterStudentSheetName(sheetName);
+  const rawPreviewRows = rows
+    .filter((r) => Array.isArray(r) && r.some((c) => cellToString(c) !== ""))
+    .slice(0, 3)
+    .map((r) => r.map((c) => cellToString(c)));
+
+  const sHeader = findStudentHeaderRow(rows);
+  const sHeaderHasIds =
+    sHeader && sHeader.colMap.academic_id !== undefined
+      ? countAcademicIdsBelow(rows, sHeader.rowIndex, sHeader.colMap.academic_id)
+      : 0;
+
+  let headerRowIndex = -1;
+  let dataStartIndex = 0;
+  let colMap: Record<string, number> | null = null;
+  let detectionMode: "headers" | "fallback_values" | "none" = "none";
+
+  if (
+    sHeader &&
+    sHeader.colMap.academic_id !== undefined &&
+    sHeader.colMap.full_name !== undefined &&
+    sHeaderHasIds > 0
+  ) {
+    headerRowIndex = sHeader.rowIndex;
+    dataStartIndex = sHeader.rowIndex + 1;
+    colMap = sHeader.colMap;
+    detectionMode = "headers";
+  } else {
+    const inferred = inferStudentColumnsFromValues(rows);
+    if (inferred) {
+      const mergedColMap = { ...inferred.colMap };
+      if (sHeader && sHeader.rowIndex === inferred.headerRowIndex) {
+        for (const [k, v] of Object.entries(sHeader.colMap)) {
+          if (mergedColMap[k] === undefined) {
+            mergedColMap[k] = v;
+          }
+        }
+      }
+      headerRowIndex = inferred.headerRowIndex;
+      dataStartIndex = inferred.dataStartIndex;
+      colMap = mergedColMap;
+      detectionMode = "fallback_values";
+    } else if (
+      sHeader &&
+      sHeader.colMap.academic_id !== undefined &&
+      sHeader.colMap.full_name !== undefined
+    ) {
+      headerRowIndex = sHeader.rowIndex;
+      dataStartIndex = sHeader.rowIndex + 1;
+      colMap = sHeader.colMap;
+      detectionMode = "headers";
+    }
+  }
+
+  const headerRow = headerRowIndex >= 0 ? rows[headerRowIndex] ?? [] : [];
+  const rawHeaders = Array.isArray(headerRow)
+    ? headerRow.map((h) => cellToString(h)).filter(Boolean)
+    : [];
+
+  const headerLabel = (colIdx: number | undefined): string | null => {
+    if (colIdx === undefined) return null;
+    const fromHeader =
+      Array.isArray(headerRow) && headerRow[colIdx] !== undefined
+        ? cellToString(headerRow[colIdx])
+        : "";
+    return fromHeader || `عمود #${colIdx + 1}`;
+  };
+
+  const detectedColumns: DetectedStudentColumnsInfo = {
+    headerRowNumber: headerRowIndex >= 0 ? headerRowIndex + 1 : null,
+    detectionMode,
+    rawHeaders,
+    mappedColumns: {
+      academic_id: headerLabel(colMap?.academic_id),
+      full_name: headerLabel(colMap?.full_name),
+      theory_group: headerLabel(colMap?.theory_group),
+      practical_group: headerLabel(colMap?.practical_group),
+      level: headerLabel(colMap?.level),
+    },
+  };
+
+  const students: ParsedStudentRow[] = [];
+  const errors: ImportRowError[] = [];
+  const warnings: string[] = [];
+  const seenInSheet = new Set<string>();
+  let totalStudentRows = 0;
+
+  if (!colMap) {
+    return {
+      sheetName,
+      isMasterSheet,
+      rows,
+      students,
+      errors,
+      warnings,
+      totalStudentRows,
+      detectedColumns,
+      rawPreviewRows,
+    };
+  }
+
+  const defaultSheetTheory = isMasterSheet
+    ? ""
+    : inferDefaultTheoryFromSheetName(sheetName);
+
+  for (let r = dataStartIndex; r < rows.length; r++) {
+    const row = rows[r];
+    if (!Array.isArray(row)) continue;
+
+    const rawId =
+      colMap.academic_id !== undefined
+        ? cellToString(row[colMap.academic_id])
+        : "";
+    const rawName =
+      colMap.full_name !== undefined
+        ? cellToString(row[colMap.full_name])
+        : "";
+    const rawTheory =
+      colMap.theory_group !== undefined
+        ? cellToString(row[colMap.theory_group])
+        : "";
+    const rawPractical =
+      colMap.practical_group !== undefined
+        ? cellToString(row[colMap.practical_group])
+        : "";
+    const rawLevel =
+      colMap.level !== undefined ? cellToString(row[colMap.level]) : "";
+
+    if (!rawId && !rawName && !rawTheory && !rawPractical) continue;
+
+    // Skip repeated header rows inside the sheet
+    const normIdCheck = normalizeHeader(rawId);
+    if (
+      normIdCheck &&
+      matchColumnAlias(normIdCheck, STUDENT_COLUMN_ALIASES) === "academic_id"
+    ) {
+      continue;
+    }
+
+    // Skip footer/summary rows without academic ID
+    const normNameCheck = normalizeHeader(rawName);
+    if (
+      !rawId &&
+      (normNameCheck.includes("الاجمالي") ||
+        normNameCheck.includes("المجموع") ||
+        normNameCheck.includes("العدد") ||
+        normNameCheck.includes("total"))
+    ) {
+      continue;
+    }
+
+    totalStudentRows++;
+    const excelRowNumber = r + 1;
+    const academicId = cleanExcelAcademicId(rawId);
+
+    if (!ACADEMIC_ID_REGEX.test(academicId)) {
+      errors.push({
+        sheetName,
+        rowNumber: excelRowNumber,
+        field: "academic_id",
+        message:
+          "الرقم الأكاديمي يجب أن يتكون من 12 رقماً بالضبط بعد إزالة المسافات والكسور.",
+        rawValue: rawId || "(فارغ)",
+      });
+      continue;
+    }
+
+    if (seenInSheet.has(academicId)) {
+      errors.push({
+        sheetName,
+        rowNumber: excelRowNumber,
+        field: "academic_id",
+        message: "رقم أكاديمي مكرر داخل نفس الورقة.",
+        rawValue: academicId,
+      });
+      continue;
+    }
+
+    if (rawName.length < 2) {
+      errors.push({
+        sheetName,
+        rowNumber: excelRowNumber,
+        field: "full_name",
+        message: "اسم الطالب مفقود أو قصير جداً.",
+        rawValue: rawName || "(فارغ)",
+      });
+      continue;
+    }
+
+    seenInSheet.add(academicId);
+    students.push({
+      rowNumber: excelRowNumber,
+      sheetName,
+      academic_id: academicId,
+      full_name: rawName.replace(/\s+/g, " ").trim(),
+      level: rawLevel || "الأول",
+      theory_group: normalizeTheoryGroup(rawTheory) || defaultSheetTheory,
+      practical_group: normalizePracticalGroup(rawPractical),
+    });
+  }
+
+  return {
+    sheetName,
+    isMasterSheet,
+    rows,
+    students,
+    errors,
+    warnings,
+    totalStudentRows,
+    detectedColumns,
+    rawPreviewRows,
+  };
+}
+
 /**
- * Parses a unified university Excel workbook (students roster + schedule/courses)
- * using raw 2D arrays (`header: 1, defval: '', raw: false`), Arabic header normalization,
- * first-15-row header scanning, and value-based column detection fallback.
+ * Parses a unified university Excel workbook (students roster + schedule/courses):
+ * 1. Scans ALL sheets; gives highest priority to a unified master sheet (e.g. كل_طلاب_الدفعة)
+ *    if it yields valid students, or merges all group student sheets (م1 + م2 + ...) deduplicated by academic_id.
+ * 2. Unifies duplicate courses by normalized Arabic/English name.
+ * 3. Computes strict student-section enrollments preventing duplicate enrollments per (student, course, section_type).
  */
 export function parseUnifiedExcelBuffer(
   buffer: ArrayBuffer | Buffer
@@ -853,123 +1289,54 @@ export function parseUnifiedExcelBuffer(
   const errors: ImportRowError[] = [];
   const warnings: string[] = [];
 
-  type StudentHeaderCandidate = {
-    rowIndex: number;
-    dataStartIndex: number;
-    colMap: Record<string, number>;
-    detectionMode: "headers" | "fallback_values";
-    score: number;
-  };
-
-  let studentsSheetName: string | null = null;
+  const sheetRowsCache = new Map<string, unknown[][]>();
   let scheduleSheetName: string | null = null;
-  let studentHeaderInfo: StudentHeaderCandidate | null = null;
   let scheduleHeaderInfo: {
     rowIndex: number;
     colMap: Record<string, number>;
   } | null = null;
 
-  const sheetRowsCache = new Map<string, unknown[][]>();
-
+  // First pass: load all sheets (expanding vertical merges) and detect the schedule sheet
   for (const name of sheetNames) {
     const ws = workbook.Sheets[name];
     if (!ws) continue;
 
-    // Raw 2D matrix with formatted strings (raw: false) so Excel numbers/formulas read cleanly
-    const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, {
-      header: 1,
-      defval: "",
-      raw: false,
-      blankrows: false,
-    });
+    const rows = sheetToRawRowsWithVerticalMerges(ws);
     sheetRowsCache.set(name, rows);
 
-    const prefersStudentName = isStudentSheetName(name);
-    const prefersScheduleName = isScheduleSheetName(name);
-
-    // 1) Try header-based student sheet detection
-    const sHeader = findStudentHeaderRow(rows);
-    const sHeaderHasIds =
-      sHeader && sHeader.colMap.academic_id !== undefined
-        ? countAcademicIdsBelow(rows, sHeader.rowIndex, sHeader.colMap.academic_id)
-        : 0;
-
-    let candidateStudentInfo: StudentHeaderCandidate | null = null;
-    if (
-      sHeader &&
-      sHeader.colMap.academic_id !== undefined &&
-      sHeader.colMap.full_name !== undefined &&
-      sHeaderHasIds > 0
-    ) {
-      candidateStudentInfo = {
-        rowIndex: sHeader.rowIndex,
-        dataStartIndex: sHeader.rowIndex + 1,
-        colMap: sHeader.colMap,
-        detectionMode: "headers",
-        score: sHeader.score + (prefersStudentName ? 60 : 0),
-      };
-    } else {
-      // 2) Fallback: infer student columns directly from cell values (9-14 digit IDs, م1/م2, A/B/C/D)
-      const inferred = inferStudentColumnsFromValues(rows);
-      if (inferred && (!prefersScheduleName || prefersStudentName)) {
-        // Merge any known header columns (like level/full_name) if the row above data is a valid header
-        const mergedColMap = { ...inferred.colMap };
-        if (sHeader && sHeader.rowIndex === inferred.headerRowIndex) {
-          for (const [k, v] of Object.entries(sHeader.colMap)) {
-            if (mergedColMap[k] === undefined) {
-              mergedColMap[k] = v;
-            }
-          }
-        }
-        candidateStudentInfo = {
-          rowIndex: inferred.headerRowIndex,
-          dataStartIndex: inferred.dataStartIndex,
-          colMap: mergedColMap,
-          detectionMode: "fallback_values",
-          score: 90 + (prefersStudentName ? 60 : 0),
-        };
-      } else if (
-        sHeader &&
-        sHeader.colMap.academic_id !== undefined &&
-        sHeader.colMap.full_name !== undefined
-      ) {
-        candidateStudentInfo = {
-          rowIndex: sHeader.rowIndex,
-          dataStartIndex: sHeader.rowIndex + 1,
-          colMap: sHeader.colMap,
-          detectionMode: "headers",
-          score: sHeader.score + (prefersStudentName ? 40 : 0),
-        };
-      } else if (prefersStudentName && !studentsSheetName) {
-        // Remember sheet by name so we can emit a helpful diagnostic warning if empty/unmatched
-        studentsSheetName = name;
-      }
-    }
-
-    if (
-      candidateStudentInfo &&
-      (!studentHeaderInfo || candidateStudentInfo.score > studentHeaderInfo.score)
-    ) {
-      studentsSheetName = name;
-      studentHeaderInfo = candidateStudentInfo;
-    }
-
-    const cHeader = findScheduleHeaderRow(rows);
-    if (cHeader && cHeader.colMap.name !== undefined) {
-      if (
-        name !== studentsSheetName &&
-        (!scheduleSheetName || prefersScheduleName)
-      ) {
+    if (isScheduleSheetName(name)) {
+      const cHeader = findScheduleHeaderRow(rows);
+      if (cHeader && cHeader.colMap.name !== undefined) {
         scheduleSheetName = name;
         scheduleHeaderInfo = cHeader;
       }
     }
   }
 
-  // Ensure schedule sheet wasn't accidentally dropped if studentsSheetName was reassigned later
+  // Second pass: parse ALL non-schedule sheets that look like student sheets
+  const parsedStudentSheets: ParsedStudentSheetResult[] = [];
+  for (const name of sheetNames) {
+    if (name === scheduleSheetName) continue;
+    const rows = sheetRowsCache.get(name) ?? [];
+    const parsed = parseSingleStudentSheet(name, rows);
+    if (
+      parsed.students.length > 0 ||
+      parsed.detectedColumns.detectionMode !== "none" ||
+      isStudentSheetName(name)
+    ) {
+      parsedStudentSheets.push(parsed);
+    }
+  }
+
+  // Fallback schedule detection if no sheet name matched schedule keywords
   if (!scheduleSheetName) {
+    const studentSheetWithData = new Set(
+      parsedStudentSheets
+        .filter((s) => s.students.length > 0)
+        .map((s) => s.sheetName)
+    );
     for (const name of sheetNames) {
-      if (name === studentsSheetName) continue;
+      if (studentSheetWithData.has(name)) continue;
       const rows = sheetRowsCache.get(name) ?? [];
       const cHeader = findScheduleHeaderRow(rows);
       if (cHeader && cHeader.colMap.name !== undefined) {
@@ -980,204 +1347,173 @@ export function parseUnifiedExcelBuffer(
     }
   }
 
-  const students: ParsedStudentRow[] = [];
-  const seenAcademicIds = new Set<string>();
-  let totalStudentRows = 0;
+  // Select student sheets with Master Priority, or merge all group sheets if master is empty/absent
+  const masterSheetsWithStudents = parsedStudentSheets
+    .filter((s) => s.isMasterSheet && s.students.length > 0)
+    .sort((a, b) => b.students.length - a.students.length);
 
-  let detectedStudentColumns: DetectedStudentColumnsInfo = {
-    headerRowNumber: null,
-    detectionMode: "none",
-    rawHeaders: [],
-    mappedColumns: {
-      academic_id: null,
-      full_name: null,
-      theory_group: null,
-      practical_group: null,
-      level: null,
-    },
-  };
+  const allSheetsWithStudents = parsedStudentSheets.filter(
+    (s) => s.students.length > 0
+  );
 
-  let rawStudentPreviewRows: string[][] = [];
-
-  if (studentsSheetName) {
-    const rows = sheetRowsCache.get(studentsSheetName) ?? [];
-    rawStudentPreviewRows = rows
-      .filter((r) => Array.isArray(r) && r.some((c) => cellToString(c) !== ""))
-      .slice(0, 3)
-      .map((r) => r.map((c) => cellToString(c)));
-
-    if (studentHeaderInfo) {
-      const { rowIndex, dataStartIndex, colMap, detectionMode } =
-        studentHeaderInfo;
-      const headerRow = rowIndex >= 0 ? rows[rowIndex] ?? [] : [];
-      const rawHeaders = Array.isArray(headerRow)
-        ? headerRow.map((h) => cellToString(h)).filter(Boolean)
-        : [];
-
-      const headerLabel = (colIdx: number | undefined): string | null => {
-        if (colIdx === undefined) return null;
-        const fromHeader =
-          Array.isArray(headerRow) && headerRow[colIdx] !== undefined
-            ? cellToString(headerRow[colIdx])
-            : "";
-        return fromHeader || `عمود #${colIdx + 1}`;
-      };
-
-      detectedStudentColumns = {
-        headerRowNumber: rowIndex >= 0 ? rowIndex + 1 : null,
-        detectionMode,
-        rawHeaders,
-        mappedColumns: {
-          academic_id: headerLabel(colMap.academic_id),
-          full_name: headerLabel(colMap.full_name),
-          theory_group: headerLabel(colMap.theory_group),
-          practical_group: headerLabel(colMap.practical_group),
-          level: headerLabel(colMap.level),
-        },
-      };
-
-      // If fallback detected only academic_id/groups without full_name, warn clearly
-      if (colMap.full_name === undefined) {
-        warnings.push(
-          `تم التعرف على عمود الرقم الأكاديمي في ورقة «${studentsSheetName}» لكن لم يتم العثور على عمود «اسم الطالب».`
-        );
-      }
-
-      for (let r = dataStartIndex; r < rows.length; r++) {
-        const row = rows[r];
-        if (!Array.isArray(row)) continue;
-
-        const rawId =
-          colMap.academic_id !== undefined
-            ? cellToString(row[colMap.academic_id])
-            : "";
-        const rawName =
-          colMap.full_name !== undefined
-            ? cellToString(row[colMap.full_name])
-            : "";
-        const rawTheory =
-          colMap.theory_group !== undefined
-            ? cellToString(row[colMap.theory_group])
-            : "";
-        const rawPractical =
-          colMap.practical_group !== undefined
-            ? cellToString(row[colMap.practical_group])
-            : "";
-        const rawLevel =
-          colMap.level !== undefined ? cellToString(row[colMap.level]) : "";
-
-        // Skip totally blank rows or repeated sub-header rows inside the sheet
-        if (!rawId && !rawName && !rawTheory && !rawPractical) continue;
-        const normIdHeaderCheck = normalizeHeader(rawId);
-        if (
-          normIdHeaderCheck &&
-          matchColumnAlias(normIdHeaderCheck, STUDENT_COLUMN_ALIASES) ===
-            "academic_id"
-        ) {
-          continue;
-        }
-
-        // Skip summary/total rows at the bottom (e.g. "الإجمالي" with no academic ID)
-        const normNameCheck = normalizeHeader(rawName);
-        if (
-          !rawId &&
-          (normNameCheck.includes("الاجمالي") ||
-            normNameCheck.includes("المجموع") ||
-            normNameCheck.includes("total"))
-        ) {
-          continue;
-        }
-
-        totalStudentRows++;
-
-        const excelRowNumber = r + 1;
-        const academicId = cleanExcelAcademicId(rawId);
-
-        if (!ACADEMIC_ID_REGEX.test(academicId)) {
-          errors.push({
-            sheetName: studentsSheetName,
-            rowNumber: excelRowNumber,
-            field: "academic_id",
-            message:
-              "الرقم الأكاديمي يجب أن يتكون من 12 رقماً بالضبط بعد إزالة المسافات والكسور.",
-            rawValue: rawId || "(فارغ)",
-          });
-          continue;
-        }
-
-        if (seenAcademicIds.has(academicId)) {
-          errors.push({
-            sheetName: studentsSheetName,
-            rowNumber: excelRowNumber,
-            field: "academic_id",
-            message: "رقم أكاديمي مكرر داخل ملف الإكسل.",
-            rawValue: academicId,
-          });
-          continue;
-        }
-
-        if (rawName.length < 2) {
-          errors.push({
-            sheetName: studentsSheetName,
-            rowNumber: excelRowNumber,
-            field: "full_name",
-            message: "اسم الطالب مفقود أو قصير جداً.",
-            rawValue: rawName || "(فارغ)",
-          });
-          continue;
-        }
-
-        seenAcademicIds.add(academicId);
-        students.push({
-          rowNumber: excelRowNumber,
-          academic_id: academicId,
-          full_name: rawName.replace(/\s+/g, " ").trim(),
-          level: rawLevel || "الأول",
-          theory_group: normalizeTheoryGroup(rawTheory),
-          practical_group: normalizePracticalGroup(rawPractical),
-        });
-      }
-
-      if (students.length === 0) {
-        const nonEmptyRowsCount = rows.filter(
-          (row) => Array.isArray(row) && row.some((c) => cellToString(c) !== "")
-        ).length;
-        if (nonEmptyRowsCount > 0) {
-          warnings.push(
-            `ورقة الطلبة «${studentsSheetName}» تحتوي على ${nonEmptyRowsCount} صفاً غير فارغ، لكن تم استخراج 0 طالب صالح (صف العناوين المكتشف: ${detectedStudentColumns.headerRowNumber ?? "غير محدد"}، الأعمدة: ${rawHeaders.join(" | ") || "غير واضحة"}). تحقق من وجود أرقام أكاديمية من 12 رقماً.`
-          );
-        }
-      }
-    } else {
-      const nonEmptyRowsCount = rows.filter(
-        (row) => Array.isArray(row) && row.some((c) => cellToString(c) !== "")
-      ).length;
-      warnings.push(
-        `تم اكتشاف ورقة «${studentsSheetName}» (${nonEmptyRowsCount} صفاً غير فارغ)، لكن لم يتم العثور على صف عناوين مطابق أو أرقام أكاديمية (9-14 رقماً). راجع المعاينة الخام للصفوف الأولى.`
-      );
+  // Also check total unique students across non-master group sheets
+  const nonMasterSheetsWithStudents = allSheetsWithStudents.filter(
+    (s) => !s.isMasterSheet
+  );
+  const nonMasterUniqueIds = new Set<string>();
+  for (const sheet of nonMasterSheetsWithStudents) {
+    for (const st of sheet.students) {
+      nonMasterUniqueIds.add(st.academic_id);
     }
-  } else {
-    warnings.push(
-      "لم يتم العثور على ورقة كشف طلبة تحتوي على عمودي «الرقم الأكاديمي» و«الاسم» أو أرقام أكاديمية صالحة."
-    );
   }
 
-  const coursesMap = new Map<string, ParsedCourseRow>();
+  let selectedStudentSheets: ParsedStudentSheetResult[] = [];
+  if (masterSheetsWithStudents.length > 0) {
+    const primaryMaster = masterSheetsWithStudents[0];
+    selectedStudentSheets = [primaryMaster];
+    // If group sheets contain additional students missing from the master sheet, include them too!
+    const masterIds = new Set(primaryMaster.students.map((s) => s.academic_id));
+    for (const gSheet of nonMasterSheetsWithStudents) {
+      const hasMissing = gSheet.students.some(
+        (st) => !masterIds.has(st.academic_id)
+      );
+      if (hasMissing) {
+        selectedStudentSheets.push(gSheet);
+      }
+    }
+  } else if (allSheetsWithStudents.length > 0) {
+    // No valid master sheet -> merge ALL group student sheets (e.g. م1 + م2)
+    selectedStudentSheets = allSheetsWithStudents;
+  } else if (parsedStudentSheets.length > 0) {
+    // Keep candidate sheets for diagnostic warning output
+    const masterEmpty = parsedStudentSheets.find((s) => s.isMasterSheet);
+    selectedStudentSheets = [masterEmpty ?? parsedStudentSheets[0]];
+  }
+
+  // Merge selected student sheets, deduplicating strictly by academic_id and enriching missing groups
+  const mergedStudentsMap = new Map<string, ParsedStudentRow>();
+  let totalStudentRows = 0;
+
+  for (const sheet of selectedStudentSheets) {
+    totalStudentRows += sheet.totalStudentRows;
+    errors.push(...sheet.errors);
+    warnings.push(...sheet.warnings);
+
+    for (const student of sheet.students) {
+      const existing = mergedStudentsMap.get(student.academic_id);
+      if (!existing) {
+        mergedStudentsMap.set(student.academic_id, { ...student });
+      } else {
+        // Fill in any missing group or level from complementary group sheet without creating duplicates
+        if (!existing.theory_group && student.theory_group) {
+          existing.theory_group = student.theory_group;
+        }
+        if (!existing.practical_group && student.practical_group) {
+          existing.practical_group = student.practical_group;
+        }
+        if ((!existing.level || existing.level === "الأول") && student.level) {
+          existing.level = student.level;
+        }
+      }
+    }
+  }
+
+  const students = Array.from(mergedStudentsMap.values());
+  const primarySheet = selectedStudentSheets[0] ?? null;
+  const studentsSheetName =
+    selectedStudentSheets.length > 1
+      ? selectedStudentSheets.map((s) => s.sheetName).join(" + ")
+      : primarySheet?.sheetName ?? null;
+
+  const studentsSheetsRead: ReadStudentSheetSummary[] =
+    selectedStudentSheets.map((s) => ({
+      sheetName: s.sheetName,
+      isMasterSheet: s.isMasterSheet,
+      validStudents: s.students.length,
+      detectionMode: s.detectedColumns.detectionMode,
+      headerRowNumber: s.detectedColumns.headerRowNumber,
+    }));
+
+  const detectedStudentColumns: DetectedStudentColumnsInfo =
+    primarySheet?.detectedColumns ?? {
+      headerRowNumber: null,
+      detectionMode: "none",
+      rawHeaders: [],
+      mappedColumns: {
+        academic_id: null,
+        full_name: null,
+        theory_group: null,
+        practical_group: null,
+        level: null,
+      },
+    };
+
+  const rawStudentPreviewRows = primarySheet?.rawPreviewRows ?? [];
+
+  if (students.length === 0) {
+    if (primarySheet) {
+      const nonEmptyRowsCount = primarySheet.rows.filter(
+        (row) => Array.isArray(row) && row.some((c) => cellToString(c) !== "")
+      ).length;
+      if (nonEmptyRowsCount > 0) {
+        warnings.push(
+          `ورقة الطلبة «${primarySheet.sheetName}» تحتوي على ${nonEmptyRowsCount} صفاً غير فارغ، لكن تم استخراج 0 طالب صالح (صف العناوين: ${detectedStudentColumns.headerRowNumber ?? "غير محدد"}). راجع المعاينة الخام أدناه.`
+        );
+      }
+    } else {
+      warnings.push(
+        "لم يتم العثور على ورقة كشف طلبة تحتوي على عمودي «الرقم الأكاديمي» و«الاسم» أو أرقام أكاديمية صالحة."
+      );
+    }
+  }
+
+  // --- Parse Schedule / Courses Sheet (Deduplicated Canonical Courses & Clean Sections) ---
+  const coursesByKey = new Map<string, ParsedCourseRow>();
   const sections: ParsedSectionRow[] = [];
+  const seenSectionKeys = new Set<string>();
 
   if (scheduleSheetName && scheduleHeaderInfo) {
     const rows = sheetRowsCache.get(scheduleSheetName) ?? [];
     const { rowIndex, colMap } = scheduleHeaderInfo;
 
+    let currentBlockGroup = "";
+
     for (let r = rowIndex + 1; r < rows.length; r++) {
       const row = rows[r];
       if (!Array.isArray(row)) continue;
+
+      const nonEmptyCells = row
+        .map((c) => cellToString(c))
+        .filter((v) => v.length > 0);
+      if (nonEmptyCells.length === 0) continue;
+
+      // Detect section-header banner rows inside the schedule sheet (e.g. "المجموعة الأولى (م1)" or "المجموعة العملية A")
+      if (nonEmptyCells.length === 1) {
+        const bannerText = nonEmptyCells[0];
+        if (
+          isTheoryGroupValue(bannerText) ||
+          isPracticalGroupValue(bannerText) ||
+          isSharedGroupLabel(bannerText)
+        ) {
+          currentBlockGroup = bannerText;
+        }
+        continue;
+      }
 
       const rawName = cellToString(row[colMap.name]);
       const rawCode =
         colMap.code !== undefined ? cellToString(row[colMap.code]) : "";
 
       if (!rawName && !rawCode) continue;
+
+      // Skip repeated header rows inside the schedule sheet
+      const normNameHeader = normalizeHeader(rawName);
+      if (
+        normNameHeader &&
+        matchColumnAlias(normNameHeader, SCHEDULE_COLUMN_ALIASES) === "name"
+      ) {
+        continue;
+      }
 
       const excelRowNumber = r + 1;
       if (!rawName) {
@@ -1191,11 +1527,9 @@ export function parseUnifiedExcelBuffer(
         continue;
       }
 
-      const courseCode = (
-        rawCode || deriveCourseCode(rawName, coursesMap.size)
-      )
-        .trim()
-        .toUpperCase();
+      const canonicalName = cleanCanonicalCourseName(rawName);
+      const courseKey = buildNormalizedCourseKey(canonicalName);
+      if (!courseKey) continue;
 
       const rawCourseType =
         colMap.course_type !== undefined
@@ -1207,7 +1541,18 @@ export function parseUnifiedExcelBuffer(
         colMap.section_type !== undefined
           ? cellToString(row[colMap.section_type])
           : "";
-      const sectionType = parseSectionType(rawSectionType);
+      const rawGroupCell =
+        colMap.target_group !== undefined
+          ? cellToString(row[colMap.target_group])
+          : "";
+      const effectiveRawGroup = rawGroupCell || currentBlockGroup;
+
+      const sectionType = parseSectionType(
+        rawSectionType,
+        rawName,
+        effectiveRawGroup
+      );
+      const targetGroup = normalizeTargetGroup(effectiveRawGroup, sectionType);
 
       const rawIsRemedial =
         colMap.is_remedial !== undefined
@@ -1233,21 +1578,28 @@ export function parseUnifiedExcelBuffer(
           ? Math.round(rawLimit)
           : 25;
 
-      if (!coursesMap.has(courseCode)) {
-        coursesMap.set(courseCode, {
+      // Unify courses strictly by normalized Arabic/English courseKey so theory & practical share ONE course
+      let courseRecord = coursesByKey.get(courseKey);
+      if (!courseRecord) {
+        const courseCode = (
+          rawCode || deriveCourseCode(canonicalName, coursesByKey.size)
+        )
+          .trim()
+          .toUpperCase();
+        courseRecord = {
           code: courseCode,
-          name: rawName.replace(/\s+/g, " ").trim(),
+          normalizedKey: courseKey,
+          name: canonicalName,
           course_type: rawCourseType || "core",
           level: rawLevel || "الأول",
           is_remedial: isRemedial,
           absence_limit_percent: absenceLimit,
-        });
+        };
+        coursesByKey.set(courseKey, courseRecord);
+      } else if (rawCode && courseRecord.code.startsWith("CRS-")) {
+        courseRecord.code = rawCode.trim().toUpperCase();
       }
 
-      const rawGroup =
-        colMap.target_group !== undefined
-          ? cellToString(row[colMap.target_group])
-          : "";
       const rawLecturer =
         colMap.lecturer_name !== undefined
           ? cellToString(row[colMap.lecturer_name])
@@ -1274,12 +1626,20 @@ export function parseUnifiedExcelBuffer(
         endTime = endTime ?? range.end;
       }
 
+      // Deduplicate identical sections for (courseKey, section_type, targetGroup)
+      const dedupeKey = `${courseKey}|${sectionType}|${normalizeHeader(targetGroup)}`;
+      if (seenSectionKeys.has(dedupeKey)) {
+        continue;
+      }
+      seenSectionKeys.add(dedupeKey);
+
       sections.push({
         rowNumber: excelRowNumber,
-        course_code: courseCode,
-        course_name: rawName.replace(/\s+/g, " ").trim(),
+        course_code: courseRecord.code,
+        course_key: courseKey,
+        course_name: courseRecord.name,
         section_type: sectionType,
-        target_group: normalizeTargetGroup(rawGroup, sectionType),
+        target_group: targetGroup || (sectionType === "theory" ? "الكل" : ""),
         lecturer_name: rawLecturer.replace(/\s+/g, " ").trim(),
         room: rawRoom.replace(/\s+/g, " ").trim(),
         day_of_week: parseDayOfWeek(rawDay),
@@ -1303,10 +1663,17 @@ export function parseUnifiedExcelBuffer(
     practicalGroupCounts[pKey] = (practicalGroupCounts[pKey] ?? 0) + 1;
   }
 
+  // Estimate enrollments strictly enforcing:
+  // 1) exact group match (theory -> theory_group, practical -> practical_group)
+  // 2) at most ONE enrollment per (student, course, section_type)
   let estimatedEnrollments = 0;
   for (const student of students) {
+    const enrolledCourseTypes = new Set<string>();
     for (const sec of sections) {
+      const uniqueTypeKey = `${sec.course_key}|${sec.section_type}`;
+      if (enrolledCourseTypes.has(uniqueTypeKey)) continue;
       if (doesStudentMatchSection(student, sec)) {
+        enrolledCourseTypes.add(uniqueTypeKey);
         estimatedEnrollments++;
       }
     }
@@ -1314,20 +1681,21 @@ export function parseUnifiedExcelBuffer(
 
   return {
     studentsSheetName,
+    studentsSheetsRead,
     scheduleSheetName,
     sheetNames,
     detectedStudentColumns,
     quickPreviewStudents: students.slice(0, 3),
     rawStudentPreviewRows,
     students,
-    courses: Array.from(coursesMap.values()),
+    courses: Array.from(coursesByKey.values()),
     sections,
     errors,
     warnings,
     stats: {
       totalStudentRows,
       validStudents: students.length,
-      validCourses: coursesMap.size,
+      validCourses: coursesByKey.size,
       validSections: sections.length,
       estimatedEnrollments,
       theoryGroupCounts,

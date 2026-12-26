@@ -3,6 +3,7 @@ import { corsOptionsResponse, jsonWithCors } from "@/lib/cors";
 import { verifyStaffRequest } from "@/lib/staff-server-auth";
 import { writeAuditLog } from "@/lib/supabase-admin";
 import {
+  buildNormalizedCourseKey,
   doesStudentMatchSection,
   parseUnifiedExcelBuffer,
 } from "@/lib/excel-import-parser";
@@ -218,7 +219,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 2. Upsert courses scoped to effectiveProgramId (never overwriting legacy v1 courses in other programs)
+  // 2. Upsert courses scoped to effectiveProgramId (unifying by normalized name or code)
   const courseCodeToId = new Map<string, string>();
   let coursesCreated = 0;
   let coursesUpdated = 0;
@@ -230,17 +231,24 @@ export async function POST(request: NextRequest) {
       .eq("program_id", effectiveProgramId);
 
     const existingByCode = new Map<string, string>();
-    const existingByName = new Map<string, string>();
+    const existingByNormName = new Map<string, string>();
 
     for (const c of existingProgramCourses ?? []) {
-      existingByCode.set(String(c.code ?? "").trim().toUpperCase(), c.id as string);
-      existingByName.set(String(c.name ?? "").trim(), c.id as string);
+      existingByCode.set(
+        String(c.code ?? "").trim().toUpperCase(),
+        c.id as string
+      );
+      existingByNormName.set(
+        buildNormalizedCourseKey(String(c.name ?? "")),
+        c.id as string
+      );
     }
 
     for (const course of parsed.courses) {
       const normCode = course.code.trim().toUpperCase();
       const existingId =
-        existingByCode.get(normCode) ?? existingByName.get(course.name.trim());
+        existingByNormName.get(course.normalizedKey) ??
+        existingByCode.get(normCode);
 
       if (existingId) {
         const { error: updateErr } = await adminClient
@@ -262,6 +270,7 @@ export async function POST(request: NextRequest) {
           );
         }
         courseCodeToId.set(normCode, existingId);
+        existingByNormName.set(course.normalizedKey, existingId);
         coursesUpdated++;
       } else {
         const { data: inserted, error: insertErr } = await adminClient
@@ -289,6 +298,7 @@ export async function POST(request: NextRequest) {
           );
         }
         courseCodeToId.set(normCode, inserted.id as string);
+        existingByNormName.set(course.normalizedKey, inserted.id as string);
         coursesCreated++;
       }
     }
@@ -297,6 +307,7 @@ export async function POST(request: NextRequest) {
   // 3. Reconcile course_sections for effectiveTermId (preserving existing lecturer_user_id!)
   const importedSections: Array<{
     id: string;
+    course_id: string;
     section_type: "theory" | "practical" | "tutorial" | "remedial" | "activity";
     target_group: string;
   }> = [];
@@ -316,11 +327,8 @@ export async function POST(request: NextRequest) {
     const makeSecKey = (
       courseId: string,
       sectionType: string,
-      targetGroup: string,
-      dayOfWeek: number | null,
-      startTime: string | null
-    ) =>
-      `${courseId}|${sectionType}|${targetGroup.trim().toUpperCase()}|${dayOfWeek ?? -1}|${startTime ?? ""}`;
+      targetGroup: string
+    ) => `${courseId}|${sectionType}|${targetGroup.trim().toUpperCase()}`;
 
     const existingSecMap = new Map<string, string>();
     for (const sec of existingSections ?? []) {
@@ -328,9 +336,7 @@ export async function POST(request: NextRequest) {
         makeSecKey(
           sec.course_id as string,
           sec.section_type as string,
-          (sec.target_group as string) ?? "",
-          (sec.day_of_week as number | null) ?? null,
-          (sec.start_time as string | null) ?? null
+          (sec.target_group as string) ?? ""
         ),
         sec.id as string
       );
@@ -340,13 +346,7 @@ export async function POST(request: NextRequest) {
       const courseId = courseCodeToId.get(sec.course_code.trim().toUpperCase());
       if (!courseId) continue;
 
-      const key = makeSecKey(
-        courseId,
-        sec.section_type,
-        sec.target_group,
-        sec.day_of_week,
-        sec.start_time
-      );
+      const key = makeSecKey(courseId, sec.section_type, sec.target_group);
       const existingId = existingSecMap.get(key);
 
       if (existingId) {
@@ -354,6 +354,8 @@ export async function POST(request: NextRequest) {
           .from("course_sections")
           .update({
             room: sec.room,
+            day_of_week: sec.day_of_week,
+            start_time: sec.start_time,
             end_time: sec.end_time,
             lecturer_name: sec.lecturer_name,
           })
@@ -361,6 +363,7 @@ export async function POST(request: NextRequest) {
 
         importedSections.push({
           id: existingId,
+          course_id: courseId,
           section_type: sec.section_type,
           target_group: sec.target_group,
         });
@@ -393,6 +396,7 @@ export async function POST(request: NextRequest) {
         existingSecMap.set(key, insertedSec.id as string);
         importedSections.push({
           id: insertedSec.id as string,
+          course_id: courseId,
           section_type: sec.section_type,
           target_group: sec.target_group,
         });
@@ -401,11 +405,11 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 4. Automatically link student_enrollments matching each student's theory & practical groups
+  // 4. Automatically link student_enrollments strictly by matching theory/practical groups
+  //    and preventing duplicate enrollments for the same (student, course_id, section_type)
   let enrollmentsLinked = 0;
 
   if (parsed.students.length > 0) {
-    // Also consider already-existing sections for this program+term if file had only students sheet
     let sectionsForEnrollment = importedSections;
     if (sectionsForEnrollment.length === 0) {
       const { data: progCourses } = await adminClient
@@ -416,11 +420,12 @@ export async function POST(request: NextRequest) {
       if (progCourseIds.length > 0) {
         const { data: existingTermSecs } = await adminClient
           .from("course_sections")
-          .select("id, section_type, target_group")
+          .select("id, course_id, section_type, target_group")
           .eq("term_id", effectiveTermId)
           .in("course_id", progCourseIds);
         sectionsForEnrollment = (existingTermSecs ?? []).map((s) => ({
           id: s.id as string,
+          course_id: s.course_id as string,
           section_type: s.section_type as
             | "theory"
             | "practical"
@@ -439,8 +444,12 @@ export async function POST(request: NextRequest) {
       }> = [];
 
       for (const student of parsed.students) {
+        const enrolledCourseTypes = new Set<string>();
         for (const sec of sectionsForEnrollment) {
+          const typeKey = `${sec.course_id}|${sec.section_type}`;
+          if (enrolledCourseTypes.has(typeKey)) continue;
           if (doesStudentMatchSection(student, sec)) {
+            enrolledCourseTypes.add(typeKey);
             enrollmentPairs.push({
               student_academic_id: student.academic_id,
               section_id: sec.id,
