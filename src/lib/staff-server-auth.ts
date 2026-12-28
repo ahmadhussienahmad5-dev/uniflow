@@ -18,6 +18,7 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getClientIp } from "@/lib/rate-limit";
+import { isStudentMode } from "@/lib/app-mode";
 
 export type StaffVerificationResult =
   | {
@@ -140,6 +141,18 @@ export async function verifyStaffRequest(
     allowedRoles: StaffRole[];
   }
 ): Promise<StaffVerificationResult> {
+  // Defense-in-depth: block all staff APIs with 404 when running in isolated student mode
+  if (isStudentMode()) {
+    return {
+      ok: false,
+      response: jsonWithCors(
+        request,
+        { code: "NOT_FOUND", error: "Not Found" },
+        { status: 404 }
+      ),
+    };
+  }
+
   if (!isSupabaseConfigured()) {
     return {
       ok: false,

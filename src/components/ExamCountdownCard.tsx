@@ -4,19 +4,47 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   CalendarCheck2,
   Clock,
-  Filter,
   ListFilter,
-  MapPin,
   Timer,
+  UserCheck,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
-import type { ExamType, ScheduleGroup } from "@/types/uniflow";
+import { staffFetch } from "@/lib/staff-api-client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import type { ExamType } from "@/types/uniflow";
 
 export const EXAM_TYPE_LABELS: Record<ExamType, string> = {
   midterm: "اختبار نصفي",
   practical: "اختبار عملي",
   quiz: "كويز",
   final: "اختبار نهائي",
+};
+
+interface StaffExamAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  category: "exam" | "announcement" | "schedule_change" | "urgent";
+  target_scope: "all_m1" | "group_A" | "group_B" | "section";
+  section_label: string | null;
+  exam_date: string | null;
+  is_pinned: boolean;
+  author_name: string;
+  author_role: "super_admin" | "coordinator" | "lecturer";
+  created_at: string;
+}
+
+const ROLE_LABELS_AR: Record<StaffExamAnnouncement["author_role"], string> = {
+  super_admin: "إدارة النظام",
+  coordinator: "منسق التخصص",
+  lecturer: "أستاذ المادة",
+};
+
+const SCOPE_LABELS_AR: Record<StaffExamAnnouncement["target_scope"], string> = {
+  all_m1: "كل دفعة م1",
+  group_A: "مجموعة A",
+  group_B: "مجموعة B",
+  section: "شعبة محددة",
 };
 
 function getRemainingParts(targetDateIso: string, nowMs: number) {
@@ -60,61 +88,67 @@ function getUrgencyStyle(totalDaysFloat: number) {
   };
 }
 
-export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: boolean }) {
-  const { exams, courses, studentGroup } = useUniFlow();
+/**
+ * ExamCountdownCard — Single Source of Truth:
+ * Reads upcoming exams directly from public.staff_announcements (category = 'exam' AND exam_date >= now())
+ * automatically scoped to the student's practical group (A/B) and enrolled sections.
+ */
+export function ExamCountdownCard({
+  showListToggle = true,
+}: {
+  showListToggle?: boolean;
+}) {
+  const { studentGroup } = useUniFlow();
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [listExpanded, setListExpanded] = useState(false);
-  const [filterGroup, setFilterGroup] = useState<ScheduleGroup>(studentGroup);
-  const [filterCourseId, setFilterCourseId] = useState<string>("all");
+  const [staffExams, setStaffExams] = useState<StaffExamAnnouncement[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const courseMap = useMemo(() => {
-    const map = new Map<string, (typeof courses)[number]>();
-    courses.forEach((c) => map.set(c.id, c));
-    return map;
-  }, [courses]);
+  useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      return;
+    }
+    let active = true;
+    void staffFetch<{ announcements?: StaffExamAnnouncement[] }>(
+      "/api/announcements"
+    ).then((res) => {
+      if (!active) return;
+      if (res.ok && res.data && Array.isArray(res.data.announcements)) {
+        setStaffExams(
+          res.data.announcements.filter(
+            (a) => a.category === "exam" && Boolean(a.exam_date)
+          )
+        );
+      }
+      setLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const studentUpcomingExams = useMemo(() => {
-    return exams
-      .filter((ex) => {
-        const isFuture = new Date(ex.exam_date).getTime() > nowMs;
-        const matchesGroup =
-          ex.target_group === "all" || ex.target_group === studentGroup;
-        return isFuture && matchesGroup;
-      })
+  const upcomingExams = useMemo(() => {
+    return staffExams
+      .filter(
+        (ex) =>
+          Boolean(ex.exam_date) && new Date(ex.exam_date!).getTime() > nowMs
+      )
       .sort(
         (a, b) =>
-          new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()
+          new Date(a.exam_date!).getTime() - new Date(b.exam_date!).getTime()
       );
-  }, [exams, nowMs, studentGroup]);
+  }, [staffExams, nowMs]);
 
-  const filteredUpcomingExams = useMemo(() => {
-    return exams
-      .filter((ex) => {
-        const isFuture = new Date(ex.exam_date).getTime() > nowMs;
-        const matchesGroup =
-          filterGroup === "all" ||
-          ex.target_group === "all" ||
-          ex.target_group === filterGroup;
-        const matchesCourse =
-          filterCourseId === "all" || ex.course_id === filterCourseId;
-        return isFuture && matchesGroup && matchesCourse;
-      })
-      .sort(
-        (a, b) =>
-          new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()
-      );
-  }, [exams, filterCourseId, filterGroup, nowMs]);
-
-  const nextExam = studentUpcomingExams[0] ?? null;
-  const nextCourse = nextExam ? courseMap.get(nextExam.course_id) : null;
-  const nextTiming = nextExam
-    ? getRemainingParts(nextExam.exam_date, nowMs)
-    : null;
+  const nextExam = upcomingExams[0] ?? null;
+  const nextTiming =
+    nextExam && nextExam.exam_date
+      ? getRemainingParts(nextExam.exam_date, nowMs)
+      : null;
   const urgency = nextTiming
     ? getUrgencyStyle(nextTiming.totalDaysFloat)
     : null;
@@ -129,12 +163,12 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
           <div>
             <h2 className="text-sm font-bold">الاختبار القادم (عدّاد تنازلي حي)</h2>
             <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-              أقرب اختبار لمجموعة {studentGroup} • يتحدث كل ثانية
+              مرتبط مباشرة بإعلانات الاختبارات الرسمية لمجموعة {studentGroup} • يتحدث كل ثانية
             </p>
           </div>
         </div>
 
-        {showListToggle && exams.length > 0 && (
+        {showListToggle && upcomingExams.length > 1 && (
           <button
             type="button"
             onClick={() => setListExpanded((v) => !v)}
@@ -143,30 +177,22 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
             <ListFilter className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
             <span>
               {listExpanded
-                ? "إخفاء جميع الاختبارات"
-                : `جميع الاختبارات القادمة (${studentUpcomingExams.length})`}
+                ? "إخفاء بقية الاختبارات"
+                : `جميع الاختبارات القادمة (${upcomingExams.length})`}
             </span>
           </button>
         )}
       </div>
 
-      {nextExam && nextTiming && urgency ? (
+      {nextExam && nextExam.exam_date && nextTiming && urgency ? (
         <div className={`rounded-xl border p-4 space-y-3 ${urgency.box}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
-              {nextCourse && (
-                <span
-                  className="text-[11px] font-bold px-2 py-0.5 rounded-md"
-                  style={{
-                    backgroundColor: `${nextCourse.color}20`,
-                    color: nextCourse.color,
-                  }}
-                >
-                  {nextCourse.code} — {nextCourse.name}
-                </span>
-              )}
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] dark:bg-[rgba(245,158,11,0.15)] dark:text-[#F59E0B]">
+                خبر اختبار رسمي
+              </span>
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/80 dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]">
-                {EXAM_TYPE_LABELS[nextExam.exam_type]}
+                {nextExam.section_label ?? SCOPE_LABELS_AR[nextExam.target_scope]}
               </span>
             </div>
 
@@ -186,21 +212,19 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
               <div className="flex flex-wrap items-center gap-3 text-xs text-[#475569] dark:text-[#94A3B8]">
                 <span className="inline-flex items-center gap-1">
                   <CalendarCheck2 className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
-                  {new Date(nextExam.exam_date).toLocaleString("ar-SA", {
+                  {new Date(nextExam.exam_date).toLocaleString("ar-YE", {
                     dateStyle: "medium",
                     timeStyle: "short",
                   })}
                 </span>
-                {nextExam.location && (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-emerald-500" />
-                    {nextExam.location}
-                  </span>
-                )}
+                <span className="inline-flex items-center gap-1 font-semibold text-[#1E40AF] dark:text-[#60A5FA]">
+                  <UserCheck className="w-3.5 h-3.5" />
+                  {nextExam.author_name} ({ROLE_LABELS_AR[nextExam.author_role]})
+                </span>
               </div>
-              {nextExam.notes && (
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                  {nextExam.notes}
+              {nextExam.body && (
+                <p className="text-xs text-[#475569] dark:text-[#CBD5E1] line-clamp-2">
+                  {nextExam.body}
                 </p>
               )}
             </div>
@@ -220,7 +244,9 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
                   key={cell.label}
                   className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0B1120] px-2.5 py-2 min-w-[54px]"
                 >
-                  <div className={`text-lg font-black tabular-nums ${urgency.digit}`}>
+                  <div
+                    className={`text-lg font-black tabular-nums ${urgency.digit}`}
+                  >
                     {String(cell.val).padStart(2, "0")}
                   </div>
                   <div className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
@@ -233,105 +259,52 @@ export function ExamCountdownCard({ showListToggle = true }: { showListToggle?: 
         </div>
       ) : (
         <div className="rounded-xl border border-dashed border-[#E2E8F0] dark:border-[#1E293B] p-5 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
-          لا توجد اختبارات قادمة مسجلة لمجموعة {studentGroup} حالياً.
+          {loaded || !isSupabaseConfigured()
+            ? `لا توجد اختبارات قادمة معلنة لمجموعة ${studentGroup} حالياً. ستظهر تلقائياً فور نشرها من المنسق أو أستاذ المادة.`
+            : "جارٍ التحقق من مواعيد الاختبارات القادمة..."}
         </div>
       )}
 
-      {/* قائمة جميع الاختبارات القادمة مع التصفية */}
-      {listExpanded && (
-        <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#1E293B] space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold">
-              <Filter className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#3B82F6]" />
-              <span>قائمة الاختبارات القادمة</span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={filterGroup}
-                onChange={(e) => setFilterGroup(e.target.value as ScheduleGroup)}
-                aria-label="تصفية الاختبارات حسب المجموعة"
-                className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] px-2.5 py-1.5 text-xs outline-none"
+      {listExpanded && upcomingExams.length > 1 && (
+        <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#1E293B] space-y-2 max-h-64 overflow-y-auto">
+          {upcomingExams.slice(1).map((ex) => {
+            if (!ex.exam_date) return null;
+            const t = getRemainingParts(ex.exam_date, nowMs);
+            const u = getUrgencyStyle(t.totalDaysFloat);
+            return (
+              <div
+                key={ex.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] px-3 py-2.5"
               >
-                <option value="all">جميع المجموعات</option>
-                <option value="A">مجموعة A</option>
-                <option value="B">مجموعة B</option>
-              </select>
-
-              <select
-                value={filterCourseId}
-                onChange={(e) => setFilterCourseId(e.target.value)}
-                aria-label="تصفية الاختبارات حسب المادة"
-                className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] px-2.5 py-1.5 text-xs outline-none"
-              >
-                <option value="all">جميع المواد</option>
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} - {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {filteredUpcomingExams.length === 0 ? (
-            <p className="text-xs text-[#475569] dark:text-[#94A3B8] text-center py-4">
-              لا توجد اختبارات مطابقة للتصفية الحالية.
-            </p>
-          ) : (
-            <div className="space-y-2 max-h-64 overflow-y-auto">
-              {filteredUpcomingExams.map((ex) => {
-                const course = courseMap.get(ex.course_id);
-                const t = getRemainingParts(ex.exam_date, nowMs);
-                const u = getUrgencyStyle(t.totalDaysFloat);
-                return (
-                  <div
-                    key={ex.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] px-3 py-2.5"
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {course && (
-                          <span
-                            className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-                            style={{
-                              backgroundColor: `${course.color}20`,
-                              color: course.color,
-                            }}
-                          >
-                            {course.code}
-                          </span>
-                        )}
-                        <span className="text-xs font-bold">{ex.title}</span>
-                        <span className="text-[10px] text-zinc-500">
-                          •{" "}
-                          {ex.target_group === "all"
-                            ? "الكل"
-                            : `مجموعة ${ex.target_group}`}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3 text-[11px] text-zinc-500">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {new Date(ex.exam_date).toLocaleString("ar-SA", {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          })}
-                        </span>
-                        {ex.location && <span>📍 {ex.location}</span>}
-                      </div>
-                    </div>
-
-                    <span
-                      className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${u.badge}`}
-                    >
-                      متبقي {t.days}ي {t.hours}س {t.minutes}د
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-bold">{ex.title}</span>
+                    <span className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
+                      • {ex.section_label ?? SCOPE_LABELS_AR[ex.target_scope]}
                     </span>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                  <div className="flex items-center gap-3 text-[11px] text-[#64748B]">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {new Date(ex.exam_date).toLocaleString("ar-YE", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </span>
+                    <span>
+                      {ex.author_name} ({ROLE_LABELS_AR[ex.author_role]})
+                    </span>
+                  </div>
+                </div>
+
+                <span
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${u.badge}`}
+                >
+                  متبقي {t.days}ي {t.hours}س {t.minutes}د
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
     </section>

@@ -6,6 +6,7 @@ import {
   isStaffRole,
   requiresMfaForRole,
 } from "@/lib/attendance-auth";
+import { getAppMode } from "@/lib/app-mode";
 
 const PUBLIC_PATHS = [
   "/login",
@@ -18,6 +19,7 @@ const ASSET_PREFIXES = [
   "/_next",
   "/icons",
   "/manifest.json",
+  "/manifest-staff.json",
   "/sw.js",
   "/favicon.ico",
 ];
@@ -42,17 +44,49 @@ function redirectTo(request: NextRequest, targetPath: string, query?: string) {
 
 export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const appMode = getAppMode();
+  const isStaffPath = pathname === "/staff" || pathname.startsWith("/staff/");
+  const isStaffApiPath =
+    pathname === "/api/staff" || pathname.startsWith("/api/staff/");
 
   if (
     request.method === "OPTIONS" ||
-    pathname.startsWith("/api/") ||
-    pathname === "/api" ||
     ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   ) {
     return NextResponse.next();
   }
 
-  const isStaffPath = pathname === "/staff" || pathname.startsWith("/staff/");
+  // Strict APP_MODE = "student" isolation: immediately 404 all /staff/* and /api/staff/*
+  if (appMode === "student" && (isStaffPath || isStaffApiPath)) {
+    if (isStaffApiPath) {
+      return applySecurityHeaders(
+        NextResponse.json({ error: "Not Found" }, { status: 404 })
+      );
+    }
+    return applySecurityHeaders(new NextResponse("Not Found", { status: 404 }));
+  }
+
+  // Let allowed API routes pass straight through to their own Zero-Trust handlers
+  if (pathname.startsWith("/api/") || pathname === "/api") {
+    return NextResponse.next();
+  }
+
+  // Strict APP_MODE = "staff" isolation: redirect "/" -> "/staff/login", block student pages
+  if (appMode === "staff") {
+    if (pathname === "/") {
+      return redirectTo(request, "/staff/login");
+    }
+    const allowedInStaffMode =
+      isStaffPath ||
+      pathname.startsWith("/auth") ||
+      pathname.startsWith("/reset-password");
+    if (!allowedInStaffMode) {
+      return applySecurityHeaders(
+        new NextResponse("Not Found", { status: 404 })
+      );
+    }
+  }
+
   const isStaffLoginPath = pathname === "/staff/login";
   const isPublic = PUBLIC_PATHS.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`)

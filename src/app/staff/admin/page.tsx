@@ -36,6 +36,7 @@ import type {
   TermOption,
 } from "@/components/staff/CoordinatorExcelImporter";
 import { staffFetch } from "@/lib/staff-api-client";
+import { isStaffMode } from "@/lib/app-mode";
 
 type AdminTab =
   | "staff"
@@ -150,13 +151,15 @@ function StaffAdminDashboardContent({ info }: { info: StaffContextInfo }) {
             <FileSpreadsheet className="w-4 h-4" />
             <span>استيراد الإكسل وكشوفات الطلبة</span>
           </Link>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] text-white text-xs font-bold transition-colors"
-          >
-            <GraduationCap className="w-4 h-4" />
-            <span>واجهة الطالب</span>
-          </Link>
+          {!isStaffMode() && (
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] text-white text-xs font-bold transition-colors"
+            >
+              <GraduationCap className="w-4 h-4" />
+              <span>واجهة الطالب</span>
+            </Link>
+          )}
         </div>
       </div>
 

@@ -5,6 +5,7 @@ import {
   writeAuditLog,
 } from "@/lib/supabase-admin";
 import { getClientIp } from "@/lib/rate-limit";
+import { isStudentMode } from "@/lib/app-mode";
 
 const LOCKOUT_MAX_ATTEMPTS = 5;
 const LOCKOUT_WINDOW_MINUTES = 15;
@@ -22,6 +23,10 @@ export async function OPTIONS(request: NextRequest) {
  *   updates last_login_* on user_roles, and logs an alert for super_admin on anomaly.
  */
 export async function POST(request: NextRequest) {
+  if (isStudentMode()) {
+    return jsonWithCors(request, { error: "Not Found" }, { status: 404 });
+  }
+
   const adminClient = createSupabaseAdminClient();
   if (!adminClient) {
     return jsonWithCors(

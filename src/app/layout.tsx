@@ -5,6 +5,7 @@ import { UniFlowProvider } from "@/context/UniFlowContext";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
 import { CapacitorBridge } from "@/components/CapacitorBridge";
 import { AppShell } from "@/components/AppShell";
+import { isStaffMode } from "@/lib/app-mode";
 
 const ibmPlexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
@@ -13,15 +14,20 @@ const ibmPlexArabic = IBM_Plex_Sans_Arabic({
   display: "swap",
 });
 
+const staffOnlyDeployment = isStaffMode();
+
 export const metadata: Metadata = {
-  title: "UniFlow | إدارة الحياة الجامعية",
-  description:
-    "تطبيق ويب متكامل لإدارة المواد الدراسية، التكاليف، المحاضرات، الملاحظات الذكية، والمراجع الجامعية.",
-  manifest: "/manifest.json",
+  title: staffOnlyDeployment
+    ? "UniFlow Staff | بوابة الكادر الأكاديمي"
+    : "UniFlow | إدارة الحياة الجامعية",
+  description: staffOnlyDeployment
+    ? "البوابة المستقلة لأعضاء هيئة التدريس ومنسقي التخصصات وإدارة نظام الحضور والغياب الجامعي."
+    : "تطبيق ويب متكامل لإدارة المواد الدراسية، التكاليف، المحاضرات، الملاحظات الذكية، والمراجع الجامعية.",
+  manifest: staffOnlyDeployment ? "/manifest-staff.json" : "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "UniFlow",
+    title: staffOnlyDeployment ? "UniFlow Staff" : "UniFlow",
   },
   icons: {
     icon: [

@@ -25,6 +25,7 @@ import {
   requiresMfaForRole,
   type StaffRole,
 } from "@/lib/attendance-auth";
+import { isStaffMode, isStudentMode } from "@/lib/app-mode";
 
 export interface StaffContextInfo {
   userId: string;
@@ -62,6 +63,10 @@ export function StaffPortalShell({
     let active = true;
 
     const verifyAccess = async () => {
+      if (isStudentMode()) {
+        router.replace("/");
+        return;
+      }
       if (!isSupabaseConfigured()) {
         router.replace("/login");
         return;
@@ -255,8 +260,8 @@ export function StaffPortalShell({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* الصلاحية المزدوجة الحصرية لـ super_admin للدخول لواجهة الطالب */}
-            {staffInfo.role === "super_admin" && (
+            {/* الصلاحية المزدوجة الحصرية لـ super_admin للدخول لواجهة الطالب (تُخفى في وضع بوابة الكادر المستقلة staff) */}
+            {staffInfo.role === "super_admin" && !isStaffMode() && (
               <Link
                 href="/"
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6] text-xs font-semibold hover:opacity-90 transition-opacity"

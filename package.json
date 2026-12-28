@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build && node scripts/build-sw.mjs && node scripts/build-capacitor.mjs",
     "build:capacitor": "node scripts/build-capacitor.mjs",
+    "build:capacitor:staff": "node scripts/build-capacitor.mjs --staff",
     "start": "next start",
     "lint": "eslint"
   },

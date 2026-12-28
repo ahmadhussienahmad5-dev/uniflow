@@ -7,6 +7,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api/|_next/static|_next/image|favicon.ico|manifest.json|sw.js|sw-precache.json|icons/.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/api/staff/:path*",
+    "/((?!api/|_next/static|_next/image|favicon.ico|manifest.json|manifest-staff.json|sw.js|sw-precache.json|icons/.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

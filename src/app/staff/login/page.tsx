@@ -31,6 +31,7 @@ import {
 } from "@/lib/attendance-auth";
 import { setExplicitSignOutFlag } from "@/lib/supabase-storage";
 import { resolveApiEndpoint } from "@/lib/capacitor-native";
+import { isStudentMode } from "@/lib/app-mode";
 
 type StaffAuthStage = "credentials" | "mfa-verify" | "mfa-enroll";
 
@@ -400,6 +401,19 @@ export default function StaffLoginPage() {
     setErrorMsg(null);
     setInfoMsg(null);
   };
+
+  if (isStudentMode()) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-2 bg-[#F5F7FA] dark:bg-[#0B1120] text-center p-6">
+        <p className="text-3xl font-black text-[#1E40AF] dark:text-[#3B82F6]">
+          404
+        </p>
+        <p className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+          الصفحة غير موجودة
+        </p>
+      </div>
+    );
+  }
 
   if (bootChecking) {
     return (

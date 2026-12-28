@@ -32,6 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import { useOfficialTimetable } from "@/hooks/useOfficialTimetable";
 
 const MarkdownRenderer = dynamic(
   () => import("@/components/MarkdownRenderer").then((m) => m.MarkdownRenderer),
@@ -102,8 +103,8 @@ export default function LecturesAndNotesPage() {
   const {
     studentGroup,
     isAdmin,
-    courses,
-    lectures,
+    courses: contextCourses,
+    lectures: contextLectures,
     notes,
     addLecture,
     updateLecture,
@@ -116,6 +117,69 @@ export default function LecturesAndNotesPage() {
     deleteNoteMedia,
     submitSharedSummary,
   } = useUniFlow();
+
+  const {
+    courses: officialCourses,
+    sections: officialSections,
+    studentGroupFromRoster,
+  } = useOfficialTimetable();
+
+  const effectiveGroup = studentGroupFromRoster ?? studentGroup;
+
+  // Unify courses from active-term official courses + any personal context courses (Single Source of Truth)
+  const courses = useMemo<Course[]>(() => {
+    const byId = new Map<string, Course>();
+    for (const oc of officialCourses) {
+      byId.set(oc.id, {
+        id: oc.id,
+        name: oc.name,
+        code: oc.code,
+        instructor: oc.instructor || "",
+        color: oc.color || "#1E40AF",
+        credit_hours: oc.credit_hours || 3,
+        drive_folder_url: oc.drive_folder_url || "",
+        created_at: "",
+      });
+    }
+    for (const cc of contextCourses) {
+      if (!byId.has(cc.id)) {
+        byId.set(cc.id, cc);
+      }
+    }
+    return Array.from(byId.values());
+  }, [contextCourses, officialCourses]);
+
+  // Unify lectures from official course_sections (filtered to student's group) + any personal lectures
+  const lectures = useMemo<Lecture[]>(() => {
+    const officialMapped: Lecture[] = officialSections
+      .filter(
+        (sec) =>
+          sec.group_name === "all" || sec.group_name === effectiveGroup
+      )
+      .map((sec) => ({
+        id: sec.id,
+        course_id: sec.course_id,
+        title: `${sec.course_name} (${sec.session_type}${sec.target_group && sec.target_group !== "م1" ? ` ${sec.target_group}` : ""})`,
+        day_of_week: sec.day_of_week,
+        start_time: sec.start_time,
+        end_time: sec.end_time,
+        location: sec.room_name || "",
+        lecture_type:
+          sec.section_type === "practical"
+            ? "lab"
+            : sec.section_type === "tutorial"
+              ? "section"
+              : "lecture",
+        created_at: "",
+      }));
+
+    if (officialMapped.length === 0) return contextLectures;
+    const seen = new Set(officialMapped.map((l) => l.id));
+    return [
+      ...officialMapped,
+      ...contextLectures.filter((l) => !seen.has(l.id)),
+    ];
+  }, [contextLectures, effectiveGroup, officialSections]);
 
   const [activeTab, setActiveTab] = useState<"schedule" | "notes">("schedule");
   const [selectedOfficialSlot, setSelectedOfficialSlot] =

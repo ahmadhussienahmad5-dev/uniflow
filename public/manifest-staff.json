@@ -1,0 +1,46 @@
+{
+  "id": "/staff/login",
+  "name": "UniFlow Staff - بوابة الكادر الأكاديمي",
+  "short_name": "UniFlow Staff",
+  "description": "البوابة المستقلة لأعضاء هيئة التدريس ومنسقي التخصصات وإدارة نظام الحضور والغياب الجامعي في UniFlow.",
+  "start_url": "/staff/login",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#0B1120",
+  "theme_color": "#1E40AF",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

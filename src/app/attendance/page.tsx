@@ -211,6 +211,14 @@ export default function StudentAttendancePage() {
       if (excRes.ok && excRes.data) {
         setExcuses(excRes.data.excuses ?? []);
       }
+      if (
+        meRes.data.canCheckInNow &&
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("scan") === "1"
+      ) {
+        setCheckInTab("qr");
+        setModalOpen(true);
+      }
       setLoading(false);
     });
     return () => {
