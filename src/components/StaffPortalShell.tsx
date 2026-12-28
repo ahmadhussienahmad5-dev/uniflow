@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Building2,
+  Clock,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -40,6 +41,9 @@ interface StaffPortalShellProps {
   children: (info: StaffContextInfo) => React.ReactNode;
 }
 
+const STAFF_IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+const STAFF_IDLE_WARNING_MS = 2 * 60 * 1000; // warn during last 2 minutes
+
 export function StaffPortalShell({
   allowedRoles,
   title,
@@ -51,6 +55,8 @@ export function StaffPortalShell({
   const { theme, toggleTheme, signOut } = useUniFlow();
   const [staffInfo, setStaffInfo] = useState<StaffContextInfo | null>(null);
   const [checking, setChecking] = useState(true);
+  const [idleWarningSecs, setIdleWarningSecs] = useState<number | null>(null);
+  const lastActivityRef = useRef<number>(0);
 
   useEffect(() => {
     let active = true;
@@ -79,11 +85,17 @@ export function StaffPortalShell({
 
       const { data: roleRow } = await supabase
         .from("user_roles")
-        .select("role, program_id")
+        .select("role, program_id, is_suspended")
         .eq("user_id", user.id)
         .maybeSingle();
 
       if (!active) return;
+
+      if (roleRow?.is_suspended === true) {
+        await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+        router.replace("/staff/login?suspended=1");
+        return;
+      }
 
       const role = roleRow?.role ?? null;
       if (!isStaffRole(role)) {
@@ -129,6 +141,53 @@ export function StaffPortalShell({
       active = false;
     };
   }, [allowedRoles, router]);
+
+  // 30-Minute Idle Session Timeout for Anti-Takeover Hardening
+  useEffect(() => {
+    if (!staffInfo) return;
+    lastActivityRef.current = Date.now();
+
+    const recordActivity = () => {
+      lastActivityRef.current = Date.now();
+      setIdleWarningSecs((prev) => (prev !== null ? null : prev));
+    };
+
+    const events: Array<keyof WindowEventMap> = [
+      "mousemove",
+      "keydown",
+      "click",
+      "scroll",
+      "touchstart",
+    ];
+    for (const ev of events) {
+      window.addEventListener(ev, recordActivity, { passive: true });
+    }
+
+    const interval = window.setInterval(() => {
+      const elapsed = Date.now() - lastActivityRef.current;
+      const remaining = STAFF_IDLE_TIMEOUT_MS - elapsed;
+      if (remaining <= 0) {
+        window.clearInterval(interval);
+        const supabase = createClient();
+        void (supabase?.auth.signOut({ scope: "local" }).catch(() => undefined) ?? Promise.resolve()).finally(
+          () => {
+            router.replace("/staff/login?idle=1");
+          }
+        );
+      } else if (remaining <= STAFF_IDLE_WARNING_MS) {
+        setIdleWarningSecs(Math.ceil(remaining / 1000));
+      } else {
+        setIdleWarningSecs((prev) => (prev !== null ? null : prev));
+      }
+    }, 10_000);
+
+    return () => {
+      window.clearInterval(interval);
+      for (const ev of events) {
+        window.removeEventListener(ev, recordActivity);
+      }
+    };
+  }, [router, staffInfo]);
 
   if (checking || !staffInfo) {
     return (
@@ -283,6 +342,15 @@ export function StaffPortalShell({
             </span>
           </div>
         </div>
+
+        {idleWarningSecs !== null && (
+          <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-800 dark:text-amber-200 text-xs font-semibold flex items-center gap-2">
+            <Clock className="w-4 h-4 shrink-0" />
+            <span>
+              تنبيه أمان: سيتم تسجيل خروجك تلقائياً خلال {idleWarningSecs} ثانية بسبب الخمول (30 دقيقة). حرّك المؤشر أو انقر في الصفحة للمتابعة.
+            </span>
+          </div>
+        )}
 
         {children(staffInfo)}
       </main>

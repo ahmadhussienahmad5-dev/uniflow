@@ -77,7 +77,8 @@ export function isStaffRole(role: string | null | undefined): role is StaffRole 
 }
 
 export function requiresMfaForRole(role: string | null | undefined): boolean {
-  return role === "coordinator" || role === "super_admin";
+  // Zero-Trust Phase 3.5: enforce MFA AAL2 across ALL staff roles without exception
+  return isStaffRole(role);
 }
 
 export function getStaffDashboardPath(

@@ -22,11 +22,22 @@ const ASSET_PREFIXES = [
   "/favicon.ico",
 ];
 
+function applySecurityHeaders(response: NextResponse): NextResponse {
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  response.headers.set(
+    "Permissions-Policy",
+    "camera=(self), microphone=(), geolocation=()"
+  );
+  return response;
+}
+
 function redirectTo(request: NextRequest, targetPath: string, query?: string) {
   const url = request.nextUrl.clone();
   url.pathname = targetPath;
   url.search = query ?? "";
-  return NextResponse.redirect(url);
+  return applySecurityHeaders(NextResponse.redirect(url));
 }
 
 export async function updateSession(request: NextRequest) {
@@ -107,11 +118,15 @@ export async function updateSession(request: NextRequest) {
 
     const { data: roleRow } = await supabase
       .from("user_roles")
-      .select("role")
+      .select("role, is_suspended")
       .eq("user_id", user.id)
       .maybeSingle();
 
     const role = roleRow?.role ?? null;
+
+    if (roleRow?.is_suspended === true) {
+      return redirectTo(request, "/staff/login", "?suspended=1");
+    }
 
     // رفض أي مستخدم يحمل دور student أو بدون دور كادر وإعادته تلقائياً لصفحة الطلاب
     if (!isStaffRole(role)) {
@@ -164,7 +179,7 @@ export async function updateSession(request: NextRequest) {
       return redirectTo(request, expectedDashboard);
     }
 
-    return supabaseResponse;
+    return applySecurityHeaders(supabaseResponse);
   }
 
   // حارس بوابة الطلاب (يسمح لـ super_admin بالصلاحية المزدوجة على واجهة الطالب أيضاً)
@@ -176,5 +191,5 @@ export async function updateSession(request: NextRequest) {
     return redirectTo(request, "/");
   }
 
-  return supabaseResponse;
+  return applySecurityHeaders(supabaseResponse);
 }

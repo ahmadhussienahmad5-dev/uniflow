@@ -8,6 +8,8 @@ import {
   FileSearch,
   FileSpreadsheet,
   GraduationCap,
+  Megaphone,
+  ShieldAlert,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -27,13 +29,21 @@ import {
   type CourseSectionItem,
 } from "@/components/staff/AdminSectionAssignmentManager";
 import { AuditLogsPanel } from "@/components/staff/AuditLogsPanel";
+import { AdminSecurityPanel } from "@/components/staff/AdminSecurityPanel";
+import { StaffAnnouncementsManager } from "@/components/staff/StaffAnnouncementsManager";
 import type {
   ProgramOption,
   TermOption,
 } from "@/components/staff/CoordinatorExcelImporter";
 import { staffFetch } from "@/lib/staff-api-client";
 
-type AdminTab = "staff" | "sections" | "structure" | "audit";
+type AdminTab =
+  | "staff"
+  | "sections"
+  | "structure"
+  | "announcements"
+  | "security"
+  | "audit";
 
 function StaffAdminDashboardContent({ info }: { info: StaffContextInfo }) {
   const [activeTab, setActiveTab] = useState<AdminTab>("staff");
@@ -193,6 +203,32 @@ function StaffAdminDashboardContent({ info }: { info: StaffContextInfo }) {
 
         <button
           type="button"
+          onClick={() => setActiveTab("announcements")}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+            activeTab === "announcements"
+              ? "bg-[#D97706] dark:bg-[#F59E0B] text-white dark:text-[#0B1120]"
+              : "text-[#475569] dark:text-[#94A3B8]"
+          }`}
+        >
+          <Megaphone className="w-4 h-4" />
+          <span>أخبار الاختبارات والإعلانات</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("security")}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+            activeTab === "security"
+              ? "bg-rose-600 text-white"
+              : "text-[#475569] dark:text-[#94A3B8]"
+          }`}
+        >
+          <ShieldAlert className="w-4 h-4" />
+          <span>الأمان والتنبيهات</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveTab("audit")}
           className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
             activeTab === "audit"
@@ -246,6 +282,14 @@ function StaffAdminDashboardContent({ info }: { info: StaffContextInfo }) {
             void loadAllAdminData(selectedTermId, selectedProgramId)
           }
         />
+      )}
+
+      {activeTab === "announcements" && (
+        <StaffAnnouncementsManager role={info.role} />
+      )}
+
+      {activeTab === "security" && (
+        <AdminSecurityPanel currentUserId={info.userId} />
       )}
 
       {activeTab === "audit" && <AuditLogsPanel />}

@@ -30,6 +30,7 @@ import {
   type StaffRole,
 } from "@/lib/attendance-auth";
 import { setExplicitSignOutFlag } from "@/lib/supabase-storage";
+import { resolveApiEndpoint } from "@/lib/capacitor-native";
 
 type StaffAuthStage = "credentials" | "mfa-verify" | "mfa-enroll";
 
@@ -53,8 +54,20 @@ export default function StaffLoginPage() {
 
   const [loading, setLoading] = useState(false);
   const [bootChecking, setBootChecking] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const params = new URLSearchParams(window.location.search);
+    return params.get("suspended") === "1"
+      ? "تم تجميد حسابك أمنياً بواسطة المشرف الأعلى وإنهاء جميع جلساتك. تواصل مع إدارة النظام."
+      : null;
+  });
+  const [infoMsg, setInfoMsg] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const params = new URLSearchParams(window.location.search);
+    return params.get("idle") === "1"
+      ? "تم تسجيل خروجك تلقائياً لحماية الحساب بعد 30 دقيقة من الخمول. يرجى إعادة التحقق للمتابعة."
+      : null;
+  });
 
   const startTotpEnrollment = useCallback(async () => {
     const supabase = createClient();
@@ -108,9 +121,17 @@ export default function StaffLoginPage() {
 
     const { data: roleRow } = await supabase
       .from("user_roles")
-      .select("role")
+      .select("role, is_suspended")
       .eq("user_id", user.id)
       .maybeSingle();
+
+    if (roleRow?.is_suspended === true) {
+      await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+      setErrorMsg(
+        "تم تجميد حسابك أمنياً بواسطة المشرف الأعلى. تواصل مع الإدارة لاستعادة الصلاحية."
+      );
+      return true;
+    }
 
     const role = roleRow?.role ?? null;
     if (!isStaffRole(role)) {
@@ -132,6 +153,30 @@ export default function StaffLoginPage() {
       requiresMfaForRole(role) || nextAal === "aal2";
 
     if (!mustUseMfa || currentAal === "aal2") {
+      // Record successful staff login + IP/User-Agent anomaly check on server
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (accessToken) {
+        const guardRes = await fetch(resolveApiEndpoint("/api/staff/auth/guard"), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            action: "record_success",
+            email: user.email ?? "",
+          }),
+        }).catch(() => null);
+        if (guardRes && guardRes.status === 403) {
+          await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+          setErrorMsg(
+            "تم تجميد حسابك أمنياً بواسطة المشرف الأعلى. لا يمكن إكمال الدخول."
+          );
+          return true;
+        }
+      }
+
       const target = getStaffDashboardPath(role) ?? "/staff/lecturer";
       await refreshAll();
       router.replace(target);
@@ -159,7 +204,7 @@ export default function StaffLoginPage() {
     return true;
   }, [refreshAll, router, startTotpEnrollment]);
 
-  // فحص الجلسة الحالية عند فتح /staff/login (مثل التحويل من حارس المسارات ?mfa=required)
+  // فحص الجلسة الحالية عند فتح /staff/login
   useEffect(() => {
     let mounted = true;
     const init = async () => {
@@ -197,15 +242,65 @@ export default function StaffLoginPage() {
     const supabase = createClient();
     if (!supabase) return;
 
+    const normalizedEmail = email.trim().toLowerCase();
     setLoading(true);
     try {
+      // 1) Pre-check Anti-Takeover Lockout Guard (5 failed attempts -> 15 min lockout)
+      const checkRes = await fetch(resolveApiEndpoint("/api/staff/auth/guard"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "check", email: normalizedEmail }),
+      }).catch(() => null);
+
+      if (checkRes && checkRes.status === 429) {
+        const lockJson = (await checkRes.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setErrorMsg(
+          lockJson?.error ??
+            "تم قفل تسجيل الدخول مؤقتاً لمدة 15 دقيقة بعد محاولات فاشلة متكررة."
+        );
+        return;
+      }
+
       const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
         password,
       });
 
       if (error) {
-        setErrorMsg(translateAuthErrorAr(error));
+        // Record failure & trigger lockout alert on 5th attempt
+        const failRes = await fetch(resolveApiEndpoint("/api/staff/auth/guard"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "record_failure",
+            email: normalizedEmail,
+            reason: error.message,
+          }),
+        }).catch(() => null);
+
+        const failJson = failRes
+          ? ((await failRes.json().catch(() => null)) as {
+              locked?: boolean;
+              remainingAttempts?: number;
+            } | null)
+          : null;
+
+        if (failJson?.locked) {
+          setErrorMsg(
+            "تم قفل تسجيل الدخول لمدة 15 دقيقة بعد 5 محاولات فاشلة متكررة وتوثيق المحاولة أمنياً."
+          );
+        } else if (
+          typeof failJson?.remainingAttempts === "number" &&
+          failJson.remainingAttempts <= 2
+        ) {
+          setErrorMsg(
+            `${translateAuthErrorAr(error)} (متبقي ${failJson.remainingAttempts} محاولة قبل القفل المؤقت).`
+          );
+        } else {
+          setErrorMsg(translateAuthErrorAr(error));
+        }
         return;
       }
 
@@ -250,6 +345,23 @@ export default function StaffLoginPage() {
       if (verifyErr) {
         setErrorMsg("رمز المصادقة غير صحيح أو منتهي الصلاحية. تحقق من التطبيق وحاول مجدداً.");
         return;
+      }
+
+      // Record successful MFA-verified staff login + IP/User-Agent anomaly detection
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (accessToken) {
+        await fetch(resolveApiEndpoint("/api/staff/auth/guard"), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            action: "record_success",
+            email: sessionData.session?.user?.email ?? email.trim().toLowerCase(),
+          }),
+        }).catch(() => undefined);
       }
 
       const target = getStaffDashboardPath(resolvedRole) ?? "/staff/admin";

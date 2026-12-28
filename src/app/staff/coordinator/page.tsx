@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { FileSearch, FileSpreadsheet, Users } from "lucide-react";
+import { FileSearch, FileSpreadsheet, Megaphone, Users } from "lucide-react";
 import {
   StaffPortalShell,
   type StaffContextInfo,
@@ -17,6 +17,7 @@ import {
   type RosterStudentItem,
 } from "@/components/staff/CoordinatorRosterManager";
 import { AuditLogsPanel } from "@/components/staff/AuditLogsPanel";
+import { StaffAnnouncementsManager } from "@/components/staff/StaffAnnouncementsManager";
 import { staffFetch } from "@/lib/staff-api-client";
 
 interface RosterApiResponse {
@@ -38,9 +39,9 @@ const EMPTY_STATS: RosterStats = {
 };
 
 function CoordinatorDashboardContent({ info }: { info: StaffContextInfo }) {
-  const [activeTab, setActiveTab] = useState<"roster" | "import" | "audit">(
-    "roster"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "roster" | "import" | "announcements" | "audit"
+  >("roster");
   const [students, setStudents] = useState<RosterStudentItem[]>([]);
   const [stats, setStats] = useState<RosterStats>(EMPTY_STATS);
   const [programs, setPrograms] = useState<ProgramOption[]>([]);
@@ -142,6 +143,19 @@ function CoordinatorDashboardContent({ info }: { info: StaffContextInfo }) {
 
           <button
             type="button"
+            onClick={() => setActiveTab("announcements")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+              activeTab === "announcements"
+                ? "bg-[#D97706] dark:bg-[#F59E0B] text-white dark:text-[#0B1120]"
+                : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
+            }`}
+          >
+            <Megaphone className="w-4 h-4" />
+            <span>أخبار الاختبارات والإعلانات</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab("audit")}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
               activeTab === "audit"
@@ -199,6 +213,10 @@ function CoordinatorDashboardContent({ info }: { info: StaffContextInfo }) {
           onProgramChange={(pid) => setSelectedProgramId(pid)}
           onImportCommitted={() => void loadRoster(selectedProgramId)}
         />
+      )}
+
+      {activeTab === "announcements" && (
+        <StaffAnnouncementsManager role={info.role} />
       )}
 
       {activeTab === "audit" && <AuditLogsPanel />}

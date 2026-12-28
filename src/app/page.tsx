@@ -26,6 +26,7 @@ import {
 import { useUniFlow } from "@/context/UniFlowContext";
 import { PomodoroTimer } from "@/components/PomodoroTimer";
 import { AnnouncementsStrip } from "@/components/AnnouncementsStrip";
+import { StaffAnnouncementsFeed } from "@/components/StaffAnnouncementsFeed";
 import { BatchPollsCard } from "@/components/BatchPollsCard";
 import { ExamCountdownCard } from "@/components/ExamCountdownCard";
 import { PullToRefresh } from "@/components/PullToRefresh";
@@ -218,6 +219,7 @@ export default function DashboardPage() {
 
       {/* شريط الإعلانات الرسمية */}
       <AnnouncementsStrip />
+      <StaffAnnouncementsFeed compact />
 
       {/* تصويتات الدفعة النشطة */}
       <BatchPollsCard />

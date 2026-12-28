@@ -22,6 +22,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { resolveApiEndpoint } from "@/lib/capacitor-native";
 import { staffFetch } from "@/lib/staff-api-client";
+import { normalizeArabicSearch } from "@/lib/attendance-schedule";
 
 export interface LiveSessionResponse {
   session: {
@@ -79,7 +80,7 @@ const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
     cls: "bg-[#FEF3C7] text-[#92400E] dark:bg-[rgba(245,158,11,0.15)] dark:text-[#F59E0B] border-[#D97706]/30",
   },
   excused: {
-    label: "بعذر",
+    label: "مستأذن",
     cls: "bg-[#EFF6FF] text-[#1E40AF] dark:bg-[rgba(59,130,246,0.15)] dark:text-[#60A5FA] border-[#3B82F6]/30",
   },
   absent: {
@@ -315,18 +316,55 @@ export function LecturerLiveSessionView({
 
   const filteredRoster = useMemo(() => {
     const list = liveData?.roster ?? [];
-    const q = search.trim().toLowerCase();
+    const qNorm = normalizeArabicSearch(search);
     return list.filter((row) => {
       if (statusFilter !== "all" && row.status !== statusFilter) return false;
-      if (q) {
+      if (qNorm) {
         return (
-          row.academic_id.toLowerCase().includes(q) ||
-          row.full_name.toLowerCase().includes(q)
+          normalizeArabicSearch(row.academic_id).includes(qNorm) ||
+          normalizeArabicSearch(row.full_name).includes(qNorm)
         );
       }
       return true;
     });
   }, [liveData?.roster, search, statusFilter]);
+
+  const handleQuickMark = async (
+    row: { academic_id: string; full_name: string },
+    status: "present" | "late" | "excused" | "absent"
+  ) => {
+    const defaultReasons: Record<typeof status, string> = {
+      present: "تحضير يدوي سريع بواسطة أستاذ المادة داخل القاعة",
+      late: "تسجيل تأخر يدوي بواسطة أستاذ المادة",
+      excused: "استئذان مقبول (مستأذن) بواسطة أستاذ المادة",
+      absent: "تسجيل غياب يدوي بواسطة أستاذ المادة",
+    };
+    setSavingManual(true);
+    try {
+      const res = await staffFetch<{ ok: boolean; message: string }>(
+        `/api/staff/lecturer/sessions/${encodeURIComponent(sessionId)}/manual`,
+        {
+          method: "POST",
+          body: {
+            academicId: row.academic_id,
+            status,
+            reason: defaultReasons[status],
+          },
+        }
+      );
+      if (!res.ok) {
+        notify("error", res.error ?? "تعذر حفظ التحضير اليدوي.");
+        return;
+      }
+      notify(
+        "success",
+        `تم تحديث حالة ${row.full_name} إلى «${STATUS_BADGE[status]?.label ?? status}».`
+      );
+      await fetchLiveState();
+    } finally {
+      setSavingManual(false);
+    }
+  };
 
   if (loading && !liveData) {
     return (
@@ -556,7 +594,7 @@ export function LecturerLiveSessionView({
             </div>
             <div className="p-2.5 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] border border-[#3B82F6]/25">
               <p className="text-[10px] text-[#1E40AF] dark:text-[#60A5FA]">
-                بعذر
+                مستأذن
               </p>
               <p className="text-lg font-bold text-[#1E40AF] dark:text-[#60A5FA]">
                 {stats.excusedCount}
@@ -580,8 +618,8 @@ export function LecturerLiveSessionView({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="بحث بالاسم أو الرقم الأكاديمي..."
-                className="w-full ps-8 pe-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none"
+                placeholder="بحث فوري باسم الطالب (عربي) أو الرقم الأكاديمي..."
+                className="w-full ps-8 pe-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-xs outline-none focus:border-[#1E40AF]"
               />
             </div>
             <select
@@ -592,7 +630,7 @@ export function LecturerLiveSessionView({
               <option value="all">الكل ({stats.totalEnrolled})</option>
               <option value="present">حاضر ({stats.presentCount})</option>
               <option value="late">متأخر ({stats.lateCount})</option>
-              <option value="excused">بعذر ({stats.excusedCount})</option>
+              <option value="excused">مستأذن ({stats.excusedCount})</option>
               <option value="absent">غائب ({stats.absentCount})</option>
             </select>
           </div>
@@ -641,24 +679,53 @@ export function LecturerLiveSessionView({
                         )}
                       </td>
                       <td className="p-2.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setManualStudent({
-                              academic_id: row.academic_id,
-                              full_name: row.full_name,
-                              status: row.status,
-                            });
-                            setManualStatus(
-                              row.status === "absent" ? "present" : row.status
-                            );
-                            setManualReason(row.manual_reason ?? "");
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] hover:border-[#1E40AF] text-[11px] font-semibold"
-                        >
-                          <Edit3 className="w-3 h-3" />
-                          <span>تعديل</span>
-                        </button>
+                        <div className="flex flex-wrap items-center gap-1">
+                          {row.status !== "present" && (
+                            <button
+                              type="button"
+                              disabled={savingManual}
+                              onClick={() =>
+                                void handleQuickMark(row, "present")
+                              }
+                              className="px-2 py-1 rounded-lg bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold"
+                              title="تحضير حاضر بضغطة واحدة"
+                            >
+                              حاضر
+                            </button>
+                          )}
+                          {row.status !== "excused" && (
+                            <button
+                              type="button"
+                              disabled={savingManual}
+                              onClick={() =>
+                                void handleQuickMark(row, "excused")
+                              }
+                              className="px-2 py-1 rounded-lg bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.16)] text-[#1E40AF] dark:text-[#60A5FA] hover:opacity-90 text-[10px] font-bold"
+                              title="تحويل إلى مستأذن بضغطة واحدة"
+                            >
+                              مستأذن
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setManualStudent({
+                                academic_id: row.academic_id,
+                                full_name: row.full_name,
+                                status: row.status,
+                              });
+                              setManualStatus(
+                                row.status === "absent" ? "present" : row.status
+                              );
+                              setManualReason(row.manual_reason ?? "");
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] hover:border-[#1E40AF] text-[10px] font-semibold"
+                            title="تعديل الحالة مع كتابة سبب مخصص"
+                          >
+                            <Edit3 className="w-3 h-3" />
+                            <span>سبب</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -786,7 +853,7 @@ export function LecturerLiveSessionView({
                     [
                       ["present", "حاضر"],
                       ["late", "متأخر"],
-                      ["excused", "غائب بعذر"],
+                      ["excused", "مستأذن"],
                       ["absent", "غائب"],
                     ] as const
                   ).map(([val, lbl]) => (

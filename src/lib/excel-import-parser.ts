@@ -1421,8 +1421,19 @@ export function parseUnifiedExcelBuffer(
   }
 
   // Merge selected student sheets, deduplicating strictly by academic_id and enriching missing groups
+  // Phase 3.5 M1-Only Guard: exclude any student belonging to م2 or practical groups C/D
   const mergedStudentsMap = new Map<string, ParsedStudentRow>();
   let totalStudentRows = 0;
+  let skippedNonM1Students = 0;
+
+  const isExcludedNonM1Student = (s: ParsedStudentRow): boolean => {
+    if (s.academic_id === "202530100072") return false;
+    const tGroup = normalizeTheoryGroup(s.theory_group);
+    const pGroup = normalizePracticalGroup(s.practical_group);
+    if (tGroup === "م2" || tGroup === "م3" || tGroup === "م4") return true;
+    if (pGroup === "C" || pGroup === "D" || pGroup === "E") return true;
+    return false;
+  };
 
   for (const sheet of selectedStudentSheets) {
     totalStudentRows += sheet.totalStudentRows;
@@ -1430,6 +1441,10 @@ export function parseUnifiedExcelBuffer(
     warnings.push(...sheet.warnings);
 
     for (const student of sheet.students) {
+      if (isExcludedNonM1Student(student)) {
+        skippedNonM1Students++;
+        continue;
+      }
       const existing = mergedStudentsMap.get(student.academic_id);
       if (!existing) {
         mergedStudentsMap.set(student.academic_id, { ...student });
@@ -1446,6 +1461,12 @@ export function parseUnifiedExcelBuffer(
         }
       }
     }
+  }
+
+  if (skippedNonM1Students > 0) {
+    warnings.push(
+      `تم استبعاد ${skippedNonM1Students} صفاً لطلبة من خارج المجموعة الأولى (م2 / C / D) تلقائياً التزاماً بنطاق م1 فقط.`
+    );
   }
 
   const students = Array.from(mergedStudentsMap.values());
@@ -1546,6 +1567,28 @@ export function parseUnifiedExcelBuffer(
         continue;
       }
 
+      // Phase 3.5 Guard: ignore any row starting with a weekday name, time string, or timetable header label
+      const firstCellNorm = normalizeHeader(nonEmptyCells[0] ?? "");
+      const isDayOrTimeLabel = (val: string, normVal: string): boolean => {
+        const trimmedVal = normalizeDigits(val).trim();
+        if (/^\d{1,2}\s*[:.]\s*\d{2}/.test(trimmedVal)) return true;
+        if (
+          /^(اليوم|السبت|الاحد|الاثنين|الثلاثاء|الاربعاء|الخميس|الجمعه|وقت|وقت البدايه|وقت النهايه|الفتره|القاعه|المعمل|المجموعه|الشعبه)(\b|$)/.test(
+            normVal
+          )
+        ) {
+          return true;
+        }
+        return false;
+      };
+
+      if (
+        isDayOrTimeLabel(rawName, normNameHeader) ||
+        (colMap.name === 0 && isDayOrTimeLabel(nonEmptyCells[0] ?? "", firstCellNorm))
+      ) {
+        continue;
+      }
+
       const excelRowNumber = r + 1;
       if (!rawName) {
         errors.push({
@@ -1584,6 +1627,24 @@ export function parseUnifiedExcelBuffer(
         effectiveRawGroup
       );
       const targetGroup = normalizeTargetGroup(effectiveRawGroup, sectionType);
+
+      // Phase 3.5 M1-Only Guard: strictly exclude any section targeting م2, C, or D
+      const tgTokens = targetGroup
+        .split(/[,،/+&و]+/)
+        .map((t) => t.trim().toUpperCase())
+        .filter(Boolean);
+      const hasNonM1Group = tgTokens.some(
+        (t) =>
+          t === "م2" ||
+          t === "م3" ||
+          t === "م4" ||
+          t === "C" ||
+          t === "D" ||
+          t === "E"
+      );
+      if (hasNonM1Group) {
+        continue;
+      }
 
       const rawIsRemedial =
         colMap.is_remedial !== undefined

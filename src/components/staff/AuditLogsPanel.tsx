@@ -40,18 +40,38 @@ const ACTION_LABELS_AR: Record<string, string> = {
   staff_role_updated: "تعديل صلاحية عضو كادر",
   section_lecturer_assigned: "إسناد شعبة لعضو هيئة تدريس",
   attendance_session_opened: "فتح جلسة تحضير",
+  attendance_session_auto_opened: "فتح تلقائي لجلسة تحضير بالجدول",
+  attendance_session_override_opened: "فتح جلسة اختبار / محاضرة تعويضية",
   attendance_session_closed: "إغلاق جلسة تحضير",
+  section_auto_open_updated: "تحديث إعدادات الفتح التلقائي للشعبة",
   manual_attendance_marked: "تحضير يدوي لطالب",
   attendance_report_exported: "تصدير كشف حضور (Excel)",
   attendance_buddy_punching_blocked: "حظر تحضير بالإنابة (جهاز مكرر)",
   attendance_device_mismatch_blocked: "حظر تحضير من جهاز غير مطابق",
   attendance_invalid_qr_signature: "محاولة مسح QR بتوقيع غير صالح",
+  attendance_excuse_submitted: "تقديم عذر غياب من طالب",
+  attendance_excuse_approved: "قبول عذر غياب (تحويل لمستأذن)",
+  attendance_excuse_rejected: "رفض عذر غياب",
+  staff_announcement_created: "نشر خبر اختبار / إعلان رسمي",
+  staff_announcement_updated: "تحديث/تثبيت إعلان رسمي",
+  staff_announcement_deleted: "حذف إعلان رسمي",
+  staff_login_failed: "محاولة دخول فاشلة لبوابة الكادر",
+  staff_login_lockout: "قفل أمني لبوابة الكادر (5 محاولات)",
+  staff_new_device_or_ip_login: "دخول كادر من IP أو متصفح جديد",
+  emergency_kill_switch: "تجميد حساب وإنهاء الجلسات فوراً (Kill Switch)",
+  account_unsuspended: "فك تجميد حساب كادر",
+  suspended_access_blocked: "حظر وصول من حساب كادر مجمّد",
 };
 
 const SECURITY_ALERT_ACTIONS = new Set([
   "attendance_buddy_punching_blocked",
   "attendance_device_mismatch_blocked",
   "attendance_invalid_qr_signature",
+  "staff_login_failed",
+  "staff_login_lockout",
+  "staff_new_device_or_ip_login",
+  "emergency_kill_switch",
+  "suspended_access_blocked",
 ]);
 
 const ROLE_LABELS_AR: Record<string, string> = {

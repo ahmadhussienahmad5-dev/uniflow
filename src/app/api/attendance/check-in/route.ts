@@ -11,6 +11,7 @@ import {
   verifyQrPayload,
   verifyShortCode,
 } from "@/lib/attendance-qr";
+import { syncScheduledAttendanceSessions } from "@/lib/attendance-auto-sync";
 
 export async function OPTIONS(request: NextRequest) {
   return corsOptionsResponse(request);
@@ -194,6 +195,8 @@ export async function POST(request: NextRequest) {
   }
 
   const method = body.method === "code" ? "code" : "qr";
+  // Ensure auto-scheduled sessions are opened/closed right on time before verifying QR/code
+  await syncScheduledAttendanceSessions(adminClient);
   const nowMs = Date.now();
 
   let targetSession: {

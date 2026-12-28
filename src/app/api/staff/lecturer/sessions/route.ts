@@ -6,6 +6,11 @@ import {
   buildCurrentQrBundle,
   generateSessionSecretSeed,
 } from "@/lib/attendance-qr";
+import { syncScheduledAttendanceSessions } from "@/lib/attendance-auto-sync";
+import {
+  evaluateSectionWindow,
+  getAdenNowParts,
+} from "@/lib/attendance-schedule";
 
 export async function OPTIONS(request: NextRequest) {
   return corsOptionsResponse(request);
@@ -30,6 +35,10 @@ export async function GET(request: NextRequest) {
       { status: 400 }
     );
   }
+
+  await syncScheduledAttendanceSessions(adminClient, {
+    sectionIds: [sectionId],
+  });
 
   const { data: section, error: secErr } = await adminClient
     .from("course_sections")
@@ -56,7 +65,7 @@ export async function GET(request: NextRequest) {
   const { data: sessions, error: sessErr } = await adminClient
     .from("attendance_sessions")
     .select(
-      "id, section_id, title, session_date, status, is_open, duration_minutes, opened_at, expires_at, closed_at"
+      "id, section_id, title, session_date, status, is_open, is_auto_opened, is_override_session, duration_minutes, opened_at, expires_at, closed_at"
     )
     .eq("section_id", sectionId)
     .order("opened_at", { ascending: false })
@@ -104,7 +113,9 @@ export async function GET(request: NextRequest) {
 
   const nowMs = Date.now();
   const formatted = (sessions ?? []).map((s) => {
-    const expMs = s.expires_at ? new Date(s.expires_at as string).getTime() : null;
+    const expMs = s.expires_at
+      ? new Date(s.expires_at as string).getTime()
+      : null;
     const effectivelyOpen =
       Boolean(s.is_open) &&
       s.status !== "closed" &&
@@ -122,7 +133,9 @@ export async function GET(request: NextRequest) {
       session_date: s.session_date as string,
       status: effectivelyOpen ? "open" : "closed",
       is_open: effectivelyOpen,
-      duration_minutes: Number(s.duration_minutes ?? 15),
+      is_auto_opened: Boolean(s.is_auto_opened),
+      is_override_session: Boolean(s.is_override_session),
+      duration_minutes: Number(s.duration_minutes ?? 60),
       opened_at: s.opened_at as string,
       expires_at: (s.expires_at as string | null) ?? null,
       closed_at: (s.closed_at as string | null) ?? null,
@@ -135,7 +148,9 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/staff/lecturer/sessions
- * Opens a new live attendance session with a sealed per-session secret_seed in attendance_session_secrets.
+ * Opens a new live attendance session ONLY within the section's Asia/Aden lecture window
+ * ([start_time - 5 min, end_time] on day_of_week), unless super_admin explicitly invokes
+ * documented overrideMode ("وضع الاختبار / محاضرة تعويضية").
  */
 export async function POST(request: NextRequest) {
   const auth = await verifyStaffRequest(request, {
@@ -145,12 +160,20 @@ export async function POST(request: NextRequest) {
 
   const { adminClient, user, role } = auth;
 
-  let body: { sectionId?: string; title?: string; durationMinutes?: number };
+  let body: {
+    sectionId?: string;
+    title?: string;
+    durationMinutes?: number;
+    overrideMode?: boolean;
+    overrideReason?: string;
+  };
   try {
     body = (await request.json()) as {
       sectionId?: string;
       title?: string;
       durationMinutes?: number;
+      overrideMode?: boolean;
+      overrideReason?: string;
     };
   } catch {
     return jsonWithCors(
@@ -161,12 +184,8 @@ export async function POST(request: NextRequest) {
   }
 
   const sectionId = (body.sectionId ?? "").trim();
-  const title = (body.title ?? "").trim() || `محاضرة ${new Date().toISOString().slice(0, 10)}`;
-  const rawDuration = Number(body.durationMinutes ?? 15);
-  const durationMinutes =
-    Number.isFinite(rawDuration) && rawDuration >= 1 && rawDuration <= 240
-      ? Math.round(rawDuration)
-      : 15;
+  const overrideMode = Boolean(body.overrideMode);
+  const overrideReason = (body.overrideReason ?? "").trim();
 
   if (!sectionId) {
     return jsonWithCors(
@@ -178,7 +197,9 @@ export async function POST(request: NextRequest) {
 
   const { data: section, error: secErr } = await adminClient
     .from("course_sections")
-    .select("id, course_id, lecturer_user_id, section_type, target_group")
+    .select(
+      "id, course_id, lecturer_user_id, section_type, target_group, day_of_week, start_time, end_time, auto_close_minutes"
+    )
     .eq("id", sectionId)
     .maybeSingle();
 
@@ -198,24 +219,71 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const nowMs = Date.now();
+  const aden = getAdenNowParts(nowMs);
+  const windowStatus = evaluateSectionWindow(
+    {
+      day_of_week: (section.day_of_week as number | null) ?? null,
+      start_time: (section.start_time as string | null) ?? null,
+      end_time: (section.end_time as string | null) ?? null,
+    },
+    nowMs
+  );
+
+  // Enforce strict lecture-time window (only super_admin can override for testing / makeup lecture)
+  if (!windowStatus.isWithinLectureWindow) {
+    if (role !== "super_admin" || !overrideMode) {
+      return jsonWithCors(
+        request,
+        {
+          code: "OUTSIDE_LECTURE_WINDOW",
+          error: `خيار التحضير يظهر تلقائياً عند بداية المحاضرة فقط. الموعد القادم: ${windowStatus.nextLectureLabelAr}.`,
+          window_status: windowStatus,
+        },
+        { status: 403 }
+      );
+    }
+    if (overrideReason.length < 3) {
+      return jsonWithCors(
+        request,
+        {
+          code: "OVERRIDE_REASON_REQUIRED",
+          error:
+            "يرجى كتابة سبب فتح وضع الاختبار أو المحاضرة التعويضية (3 أحرف على الأقل) لتوثيقه في سجل التدقيق.",
+        },
+        { status: 400 }
+      );
+    }
+  }
+
+  const defaultClose = Number(section.auto_close_minutes) === 90 ? 90 : 60;
+  const rawDuration = Number(body.durationMinutes ?? defaultClose);
+  const durationMinutes =
+    Number.isFinite(rawDuration) && rawDuration >= 1 && rawDuration <= 240
+      ? Math.round(rawDuration)
+      : defaultClose;
+
+  const title = (body.title ?? "").trim() || `محاضرة ${aden.dateStr}`;
+
   const { data: courseInfo } = await adminClient
     .from("courses")
     .select("id, name, program_id")
     .eq("id", section.course_id)
     .maybeSingle();
 
-  const now = new Date();
-  const nowIso = now.toISOString();
+  const nowIso = new Date(nowMs).toISOString();
   const expiresAtIso = new Date(
-    now.getTime() + durationMinutes * 60 * 1000
+    nowMs + durationMinutes * 60 * 1000
   ).toISOString();
 
-  // Close any previously open session for this section to guarantee 1 active session at a time
+  // Close any previously open session for this section
   await adminClient
     .from("attendance_sessions")
     .update({ status: "closed", is_open: false, closed_at: nowIso })
     .eq("section_id", sectionId)
     .eq("is_open", true);
+
+  const isOverride = !windowStatus.isWithinLectureWindow && role === "super_admin" && overrideMode;
 
   const { data: createdSession, error: insertErr } = await adminClient
     .from("attendance_sessions")
@@ -223,15 +291,18 @@ export async function POST(request: NextRequest) {
       section_id: sectionId,
       lecturer_user_id: user.id,
       title,
-      session_date: nowIso.slice(0, 10),
+      session_date: aden.dateStr,
       duration_minutes: durationMinutes,
       status: "open",
       is_open: true,
+      is_auto_opened: false,
+      is_override_session: isOverride,
+      override_reason: isOverride ? overrideReason : null,
       opened_at: nowIso,
       expires_at: expiresAtIso,
     })
     .select(
-      "id, section_id, title, session_date, status, is_open, duration_minutes, opened_at, expires_at"
+      "id, section_id, title, session_date, status, is_open, is_auto_opened, is_override_session, duration_minutes, opened_at, expires_at"
     )
     .single();
 
@@ -261,7 +332,6 @@ export async function POST(request: NextRequest) {
     });
 
   if (secretErr) {
-    // Roll back orphan session if secret creation fails
     await adminClient.from("attendance_sessions").delete().eq("id", sessionId);
     return jsonWithCors(
       request,
@@ -277,7 +347,9 @@ export async function POST(request: NextRequest) {
   await writeAuditLog(adminClient, {
     actor_user_id: user.id,
     actor_role: role,
-    action: "attendance_session_opened",
+    action: isOverride
+      ? "attendance_session_override_opened"
+      : "attendance_session_opened",
     target_table: "attendance_sessions",
     target_id: sessionId,
     new_data: {
@@ -287,15 +359,19 @@ export async function POST(request: NextRequest) {
       title,
       duration_minutes: durationMinutes,
       expires_at: expiresAtIso,
+      is_override_session: isOverride,
+      reason: isOverride ? overrideReason : undefined,
     },
   });
 
-  const qr = buildCurrentQrBundle(sessionId, secretSeed, now.getTime());
+  const qr = buildCurrentQrBundle(sessionId, secretSeed, nowMs);
 
   return jsonWithCors(request, {
     ok: true,
     session: createdSession,
     qr,
-    message: "تم فتح جلسة التحضير وتوليد رمز QR الديناميكي بنجاح!",
+    message: isOverride
+      ? "تم فتح جلسة الاختبار / المحاضرة التعويضية وتوثيقها في سجل التدقيق!"
+      : "تم فتح جلسة التحضير وتوليد رمز QR الديناميكي بنجاح!",
   });
 }

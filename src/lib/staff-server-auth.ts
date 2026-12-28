@@ -13,9 +13,11 @@ import {
 import {
   createSupabaseAdminClient,
   inspectSupabaseServiceKey,
+  writeAuditLog,
 } from "@/lib/supabase-admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getClientIp } from "@/lib/rate-limit";
 
 export type StaffVerificationResult =
   | {
@@ -23,6 +25,7 @@ export type StaffVerificationResult =
       adminClient: SupabaseClient;
       user: User;
       role: StaffRole;
+      displayName: string;
       programId: string | null;
       aal: "aal1" | "aal2";
     }
@@ -36,6 +39,38 @@ interface JwtClaims {
   amr?: Array<{ method?: string } | string>;
   sub?: string;
   iss?: string;
+}
+
+const MUTATING_METHODS = new Set(["POST", "PATCH", "PUT", "DELETE"]);
+
+const TRUSTED_EXACT_ORIGINS = new Set([
+  "https://localhost",
+  "capacitor://localhost",
+  "http://localhost",
+  "http://localhost:3000",
+  "https://uniflow-blond.vercel.app",
+]);
+
+function isTrustedOrigin(origin: string, requestHost: string | null): boolean {
+  if (TRUSTED_EXACT_ORIGINS.has(origin)) return true;
+  if (
+    origin.startsWith("http://localhost:") ||
+    origin.startsWith("https://localhost:") ||
+    (origin.startsWith("https://uniflow") && origin.endsWith(".vercel.app"))
+  ) {
+    return true;
+  }
+  if (requestHost) {
+    try {
+      const parsed = new URL(origin);
+      if (parsed.host.toLowerCase() === requestHost.toLowerCase()) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 function decodeVerifiedJwtClaims(jwt: string): JwtClaims | null {
@@ -91,11 +126,13 @@ function createTokenBoundUserClient(accessToken: string): SupabaseClient | null 
 }
 
 /**
- * Zero-Trust Server Verification for all /api/staff/* endpoints:
- * 1. Validates server service_role configuration (detects anon/publishable misconfiguration).
- * 2. Authenticates via Authorization: Bearer <access_token> first, with SSR cookie fallback.
- * 3. Resolves MFA AAL2 from the verified JWT claims and/or token-bound/cookie Supabase client.
- * 4. Verifies user role from public.user_roles via adminClient (with explicit diagnostics on mismatch).
+ * Zero-Trust Server Verification for ALL /api/staff/* endpoints:
+ * 1. Validates server service_role configuration.
+ * 2. Enforces strict Origin validation on mutating (POST/PATCH/PUT/DELETE) staff requests.
+ * 3. Authenticates via Authorization: Bearer <access_token> first, with SSR cookie fallback.
+ * 4. Resolves MFA AAL2 from verified JWT claims and/or token-bound/cookie Supabase client.
+ * 5. Verifies role & checks is_suspended (instant Emergency Kill Switch enforcement even with active JWT).
+ * 6. Enforces MFA AAL2 strictly on all staff requests without exception.
  */
 export async function verifyStaffRequest(
   request: NextRequest,
@@ -156,6 +193,41 @@ export async function verifyStaffRequest(
     };
   }
 
+  // Strict Origin check on mutating requests (CSRF / Cross-Origin Takeover protection)
+  if (MUTATING_METHODS.has(request.method.toUpperCase())) {
+    const originHeader = request.headers.get("origin");
+    const hostHeader =
+      request.headers.get("x-forwarded-host") || request.headers.get("host");
+    if (originHeader && !isTrustedOrigin(originHeader, hostHeader)) {
+      const ip = getClientIp(request);
+      const ua = request.headers.get("user-agent") ?? "";
+      await adminClient
+        .from("staff_security_events")
+        .insert({
+          event_type: "origin_rejected",
+          severity: "critical",
+          ip_address: ip,
+          user_agent: ua.slice(0, 300),
+          reason: `طلب ${request.method} من مصدر غير موثوق: ${originHeader}`,
+          metadata: { origin: originHeader, host: hostHeader, path: request.nextUrl.pathname },
+        })
+        .then(() => undefined, () => undefined);
+
+      return {
+        ok: false,
+        response: jsonWithCors(
+          request,
+          {
+            code: "FORBIDDEN_ORIGIN",
+            reason: "UNTRUSTED_REQUEST_ORIGIN",
+            error: "تم رفض الطلب أمنياً: مصدر الطلب (Origin) غير مصرح به.",
+          },
+          { status: 403 }
+        ),
+      };
+    }
+  }
+
   const authHeader = request.headers.get("authorization") ?? "";
   const bearerToken = authHeader.toLowerCase().startsWith("bearer ")
     ? authHeader.slice(7).trim()
@@ -179,7 +251,6 @@ export async function verifyStaffRequest(
       userBoundClient = createTokenBoundUserClient(bearerToken);
     } else {
       bearerVerifyError = adminAuthErr?.message ?? "invalid_bearer_token";
-      // Cross-check with anon client in case SUPABASE_SERVICE_ROLE_KEY belongs to another project
       const tokenClient = createTokenBoundUserClient(bearerToken);
       if (tokenClient) {
         const { data: anonUserData, error: anonErr } =
@@ -253,7 +324,6 @@ export async function verifyStaffRequest(
     };
   }
 
-  // Additional MFA AAL2 verification via token-bound client if JWT claim didn't already show aal2
   if (aal !== "aal2" && userBoundClient) {
     try {
       const { data: aalData } =
@@ -262,16 +332,41 @@ export async function verifyStaffRequest(
         aal = "aal2";
       }
     } catch {
-      // Ignore if client cannot invoke getAuthenticatorAssuranceLevel without stored session
+      // ignore if token-bound client cannot read session AAL
     }
   }
 
-  // 3) Query public.user_roles via adminClient (service_role)
-  const { data: roleRow, error: roleErr } = await adminClient
+  // 3) Query public.user_roles via adminClient (including is_suspended & display_name)
+  // Fallback cleanly if is_suspended column is not yet migrated
+  type StaffRoleRow = {
+    user_id: string;
+    role: string;
+    program_id: string | null;
+    display_name?: string | null;
+    is_suspended?: boolean | null;
+    suspended_reason?: string | null;
+  };
+
+  let roleRow: StaffRoleRow | null = null;
+
+  const fullRoleQuery = await adminClient
     .from("user_roles")
-    .select("user_id, role, program_id")
+    .select("user_id, role, program_id, display_name, is_suspended, suspended_reason")
     .eq("user_id", user.id)
     .maybeSingle();
+
+  let roleErr = fullRoleQuery.error;
+  if (roleErr && roleErr.message?.includes("is_suspended")) {
+    const legacyQuery = await adminClient
+      .from("user_roles")
+      .select("user_id, role, program_id, display_name")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    roleErr = legacyQuery.error;
+    roleRow = (legacyQuery.data as StaffRoleRow | null) ?? null;
+  } else {
+    roleRow = (fullRoleQuery.data as StaffRoleRow | null) ?? null;
+  }
 
   if (roleErr) {
     return {
@@ -294,7 +389,6 @@ export async function verifyStaffRequest(
     };
   }
 
-  // If adminClient returned no row, cross-check with user-scoped client (RLS allows SELECT own row)
   if (!roleRow) {
     let userClientRole: string | null = null;
     if (userBoundClient) {
@@ -315,7 +409,7 @@ export async function verifyStaffRequest(
             code: "SERVICE_ROLE_RLS_MISMATCH",
             reason: "ADMIN_CLIENT_EMPTY_WHILE_USER_ROLE_EXISTS",
             error:
-              "خطأ في صلاحية مفتاح الخادم: تم العثور على دورك عبر جلسة المستخدم لكن عميل supabaseAdmin لم يرَ الصف (تحقق أن SUPABASE_SERVICE_ROLE_KEY في البيئة الحالية هو المفتاح السري لنفس مشروع Supabase).",
+              "خطأ في صلاحية مفتاح الخادم: تم العثور على دورك عبر جلسة المستخدم لكن عميل supabaseAdmin لم يرَ الصف.",
             details: {
               userId: user.id,
               userVisibleRole: userClientRole,
@@ -350,6 +444,53 @@ export async function verifyStaffRequest(
     };
   }
 
+  // 4) Instant Kill Switch check: block suspended staff accounts even if JWT is still valid!
+  if (roleRow.is_suspended === true) {
+    const ip = getClientIp(request);
+    const ua = request.headers.get("user-agent") ?? "";
+    await Promise.all([
+      adminClient
+        .from("staff_security_events")
+        .insert({
+          user_id: user.id,
+          email: user.email ?? null,
+          event_type: "suspended_access_blocked",
+          severity: "critical",
+          ip_address: ip,
+          user_agent: ua.slice(0, 300),
+          reason: roleRow.suspended_reason ?? "محاولة استخدام حساب كادر مجمّد أمنياً",
+          metadata: { path: request.nextUrl.pathname },
+        })
+        .then(() => undefined, () => undefined),
+      writeAuditLog(adminClient, {
+        actor_user_id: user.id,
+        actor_role: roleRow.role,
+        action: "suspended_access_blocked",
+        target_table: "user_roles",
+        target_id: user.id,
+        new_data: {
+          ip_address: ip,
+          path: request.nextUrl.pathname,
+          reason: roleRow.suspended_reason ?? "الحساب مجمّد أمنياً",
+        },
+      }),
+    ]);
+
+    return {
+      ok: false,
+      response: jsonWithCors(
+        request,
+        {
+          code: "ACCOUNT_SUSPENDED",
+          reason: "STAFF_ACCOUNT_SUSPENDED",
+          error:
+            "تم تجميد حسابك أمنياً وإلغاء صلاحية الوصول الفوري. يرجى التواصل مع المشرف الأعلى للنظام.",
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
   const normalizedRole = String(roleRow.role ?? "").trim().toLowerCase();
   const isAllowed =
     isStaffRole(normalizedRole) &&
@@ -378,6 +519,7 @@ export async function verifyStaffRequest(
     };
   }
 
+  // 5) Strict MFA AAL2 enforcement across ALL staff requests without exception
   if (requiresMfaForRole(normalizedRole) && aal !== "aal2") {
     return {
       ok: false,
@@ -400,11 +542,20 @@ export async function verifyStaffRequest(
     };
   }
 
+  const displayName =
+    (roleRow.display_name ?? "").trim() ||
+    (typeof user.user_metadata?.full_name === "string"
+      ? user.user_metadata.full_name.trim()
+      : "") ||
+    user.email?.split("@")[0] ||
+    "عضو كادر";
+
   return {
     ok: true,
     adminClient,
     user,
     role: normalizedRole,
+    displayName,
     programId: (roleRow.program_id as string | null) ?? null,
     aal,
   };
