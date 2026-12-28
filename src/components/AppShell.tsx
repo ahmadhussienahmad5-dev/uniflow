@@ -23,6 +23,7 @@ import {
   Moon,
   PanelRightClose,
   PanelRightOpen,
+  QrCode,
   Search,
   Settings,
   ShieldCheck,
@@ -49,6 +50,7 @@ const MOBILE_PRIMARY_TABS = [
 
 const DESKTOP_NAV_ITEMS = [
   { href: "/", label: "الرئيسية", fullLabel: "لوحة التحكم", icon: LayoutDashboard },
+  { href: "/attendance", label: "الحضور", fullLabel: "الحضور والغياب", icon: QrCode },
   { href: "/schedule", label: "الجدول", fullLabel: "الجدول الأسبوعي", icon: CalendarDays },
   { href: "/courses", label: "المواد", fullLabel: "المواد الدراسية", icon: BookOpen },
   { href: "/lectures", label: "المحاضرات", fullLabel: "المحاضرات والملاحظات", icon: CalendarClock },
@@ -117,6 +119,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const moreSheetItems = [
+    {
+      href: "/attendance",
+      label: "الحضور والغياب",
+      subtitle: "مسح QR وسجل الغياب",
+      icon: QrCode,
+      iconTone: "bg-[#EFF6FF] text-[#1E40AF] dark:bg-[rgba(59,130,246,0.14)] dark:text-[#3B82F6]",
+    },
     {
       href: "/courses",
       label: "المواد",

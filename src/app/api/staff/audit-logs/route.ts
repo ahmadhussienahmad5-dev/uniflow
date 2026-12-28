@@ -8,8 +8,9 @@ export async function OPTIONS(request: NextRequest) {
 
 /**
  * GET /api/staff/audit-logs
- * Returns recent append-only audit logs:
- * - super_admin: full view (up to 100 entries)
+ * Returns recent append-only audit logs with optional server-side filters
+ * (action, role, q):
+ * - super_admin: full view (up to 200 entries)
  * - coordinator: filtered strictly to their program_id
  */
 export async function GET(request: NextRequest) {
@@ -19,14 +20,27 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return auth.response;
 
   const { adminClient, role, programId } = auth;
+  const searchParams = request.nextUrl.searchParams;
+  const actionFilter = (searchParams.get("action") ?? "").trim();
+  const roleFilter = (searchParams.get("role") ?? "").trim();
+  const qFilter = (searchParams.get("q") ?? "").trim().toLowerCase();
 
-  const { data, error } = await adminClient
+  let query = adminClient
     .from("audit_logs")
     .select(
       "id, actor_user_id, actor_role, action, target_table, target_id, old_data, new_data, created_at"
     )
     .order("created_at", { ascending: false })
-    .limit(150);
+    .limit(role === "coordinator" ? 300 : 200);
+
+  if (actionFilter && actionFilter !== "all") {
+    query = query.eq("action", actionFilter);
+  }
+  if (roleFilter && roleFilter !== "all") {
+    query = query.eq("actor_role", roleFilter);
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     return jsonWithCors(
@@ -56,5 +70,21 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return jsonWithCors(request, { logs: logs.slice(0, 80) });
+  if (qFilter) {
+    logs = logs.filter((entry) => {
+      const hay = [
+        entry.action,
+        entry.actor_role ?? "",
+        entry.target_table,
+        entry.target_id ?? "",
+        entry.new_data ? JSON.stringify(entry.new_data) : "",
+        entry.old_data ? JSON.stringify(entry.old_data) : "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(qFilter);
+    });
+  }
+
+  return jsonWithCors(request, { logs: logs.slice(0, 150) });
 }
