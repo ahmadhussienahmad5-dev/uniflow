@@ -9,7 +9,7 @@ export async function OPTIONS(request: NextRequest) {
 
 /**
  * GET /api/staff/admin/sections
- * Lists course sections with course & term metadata for lecturer assignment.
+ * Lists all course sections with course, term, and enrollment counts for lecturer assignment.
  */
 export async function GET(request: NextRequest) {
   const auth = await verifyStaffRequest(request, {
@@ -22,40 +22,78 @@ export async function GET(request: NextRequest) {
   const programId =
     request.nextUrl.searchParams.get("programId")?.trim() || null;
 
-  let query = adminClient
+  let sectionsQuery = adminClient
     .from("course_sections")
     .select(
-      "id, course_id, term_id, section_type, target_group, lecturer_user_id, lecturer_name, room, day_of_week, start_time, end_time, courses(id, code, name, program_id, level), academic_terms(id, name, is_active)"
+      "id, course_id, term_id, section_type, target_group, lecturer_user_id, lecturer_name, room, day_of_week, start_time, end_time"
     )
     .order("day_of_week", { ascending: true, nullsFirst: false })
     .order("start_time", { ascending: true, nullsFirst: false });
 
   if (termId) {
-    query = query.eq("term_id", termId);
+    sectionsQuery = sectionsQuery.eq("term_id", termId);
   }
 
-  const { data, error } = await query;
-  if (error) {
+  const [sectionsRes, coursesRes, termsRes, enrollmentsRes] = await Promise.all([
+    sectionsQuery,
+    adminClient.from("courses").select("id, code, name, program_id, level"),
+    adminClient.from("academic_terms").select("id, name, is_active"),
+    adminClient.from("student_enrollments").select("section_id"),
+  ]);
+
+  if (sectionsRes.error) {
     return jsonWithCors(
       request,
       {
         code: "SECTIONS_QUERY_ERROR",
         reason: "COURSE_SECTIONS_QUERY_FAILED",
         error: "تعذر تحميل الشعب الدراسية.",
-        details: { dbCode: error.code ?? null, dbMessage: error.message },
+        details: {
+          dbCode: sectionsRes.error.code ?? null,
+          dbMessage: sectionsRes.error.message,
+        },
       },
       { status: 500 }
     );
   }
 
-  const sections = (data ?? [])
+  const courseById = new Map<
+    string,
+    { code: string; name: string; program_id: string | null; level: string | null }
+  >();
+  for (const c of coursesRes.data ?? []) {
+    courseById.set(c.id as string, {
+      code: (c.code as string) ?? "",
+      name: (c.name as string) ?? "",
+      program_id: (c.program_id as string | null) ?? null,
+      level: (c.level as string | null) ?? null,
+    });
+  }
+
+  const termById = new Map<string, { name: string; is_active: boolean }>();
+  for (const t of termsRes.data ?? []) {
+    termById.set(t.id as string, {
+      name: (t.name as string) ?? "",
+      is_active: Boolean(t.is_active),
+    });
+  }
+
+  const enrollmentsCountBySection = new Map<string, number>();
+  for (const e of enrollmentsRes.data ?? []) {
+    const sid = e.section_id as string;
+    enrollmentsCountBySection.set(
+      sid,
+      (enrollmentsCountBySection.get(sid) ?? 0) + 1
+    );
+  }
+
+  const sections = (sectionsRes.data ?? [])
     .map((row) => {
-      const course = Array.isArray(row.courses) ? row.courses[0] : row.courses;
-      const term = Array.isArray(row.academic_terms)
-        ? row.academic_terms[0]
-        : row.academic_terms;
+      const course = courseById.get(row.course_id as string);
+      const term = termById.get(row.term_id as string);
+      const sid = row.id as string;
       return {
-        id: row.id as string,
+        id: sid,
         course_id: row.course_id as string,
         term_id: row.term_id as string,
         section_type: row.section_type as string,
@@ -66,14 +104,24 @@ export async function GET(request: NextRequest) {
         day_of_week: (row.day_of_week as number | null) ?? null,
         start_time: (row.start_time as string | null) ?? null,
         end_time: (row.end_time as string | null) ?? null,
-        course_code: (course?.code as string) ?? "",
-        course_name: (course?.name as string) ?? "",
-        program_id: (course?.program_id as string | null) ?? null,
-        level: (course?.level as string | null) ?? null,
-        term_name: (term?.name as string) ?? "",
+        course_code: course?.code ?? "",
+        course_name: course?.name ?? "",
+        program_id: course?.program_id ?? null,
+        level: course?.level ?? null,
+        term_name: term?.name ?? "",
+        term_is_active: term?.is_active ?? false,
+        enrollments_count: enrollmentsCountBySection.get(sid) ?? 0,
       };
     })
-    .filter((s) => (!programId ? true : s.program_id === programId));
+    .filter((s) => (!programId ? true : s.program_id === programId))
+    .sort((a, b) => {
+      if (a.term_is_active !== b.term_is_active) {
+        return a.term_is_active ? -1 : 1;
+      }
+      const nameCmp = a.course_name.localeCompare(b.course_name, "ar");
+      if (nameCmp !== 0) return nameCmp;
+      return a.target_group.localeCompare(b.target_group, "ar");
+    });
 
   return jsonWithCors(request, { sections });
 }

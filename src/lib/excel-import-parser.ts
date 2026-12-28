@@ -468,35 +468,65 @@ function parseTimeRange(raw: string): { start: string | null; end: string | null
   return { start: formatSingleTime(cleaned), end: null };
 }
 
-function deriveCourseCode(courseName: string, index: number): string {
+function deriveCourseCode(
+  courseName: string,
+  index: number,
+  usedCodes?: Set<string>
+): string {
   const norm = buildNormalizedCourseKey(courseName);
   const knownMap: Array<[string, string]> = [
     ["تصميم الويب", "WEB101"],
     ["التصميم المنطقي", "DLD102"],
+    ["برمجه الحاسوب 1", "CS101"],
+    ["برمجه الحاسوب 2", "CS102"],
     ["برمجه الحاسوب", "CS102"],
+    ["الاحصاء والاحتمالات", "STAT201"],
     ["الاحصاء", "STAT201"],
+    ["الرياضيات 1", "MATH101"],
+    ["الرياضيات 2", "MATH102"],
     ["الرياضيات", "MATH102"],
     ["اساسيات تقنيه المعلومات", "IT101"],
+    ["اللغه العربيه 1", "ARB101"],
+    ["اللغه العربيه 2", "ARB102"],
     ["اللغه العربيه", "ARB102"],
+    ["اللغه الانجليزيه 1", "ENG101"],
+    ["اللغه الانجليزيه 2", "ENG102"],
     ["اللغه الانجليزيه", "ENG102"],
+    ["الثقافه الاسلاميه 1", "ISL101"],
+    ["الثقافه الاسلاميه 2", "ISL102"],
     ["الثقافه الاسلاميه", "ISL102"],
     ["مبادئ الاداره", "MGT101"],
     ["مهارات الحاسوب", "CS100"],
   ];
 
+  let baseCode = "";
   for (const [needle, code] of knownMap) {
-    if (norm.includes(needle)) return code;
+    if (norm.includes(needle)) {
+      baseCode = code;
+      break;
+    }
   }
 
-  const latinWords = courseName
-    .replace(/[^A-Za-z0-9]/g, "")
-    .toUpperCase()
-    .slice(0, 6);
-  if (latinWords.length >= 3) {
-    return latinWords;
+  if (!baseCode) {
+    const latinWords = courseName
+      .replace(/[^A-Za-z0-9]/g, "")
+      .toUpperCase()
+      .slice(0, 6);
+    baseCode =
+      latinWords.length >= 3
+        ? latinWords
+        : `CRS-${String(index + 1).padStart(2, "0")}`;
   }
 
-  return `CRS-${String(index + 1).padStart(2, "0")}`;
+  if (!usedCodes || !usedCodes.has(baseCode)) {
+    return baseCode;
+  }
+
+  let suffix = 2;
+  while (usedCodes.has(`${baseCode}-${suffix}`)) {
+    suffix++;
+  }
+  return `${baseCode}-${suffix}`;
 }
 
 const STUDENT_COLUMN_ALIASES: Record<string, string[]> = {
@@ -1469,6 +1499,7 @@ export function parseUnifiedExcelBuffer(
 
   // --- Parse Schedule / Courses Sheet (Deduplicated Canonical Courses & Clean Sections) ---
   const coursesByKey = new Map<string, ParsedCourseRow>();
+  const usedCourseCodes = new Set<string>();
   const sections: ParsedSectionRow[] = [];
   const seenSectionKeys = new Set<string>();
 
@@ -1579,15 +1610,26 @@ export function parseUnifiedExcelBuffer(
           : 25;
 
       // Unify courses strictly by normalized Arabic/English courseKey so theory & practical share ONE course
+      // AND guarantee every distinct canonical course receives a unique non-colliding code
       let courseRecord = coursesByKey.get(courseKey);
       if (!courseRecord) {
-        const courseCode = (
-          rawCode || deriveCourseCode(canonicalName, coursesByKey.size)
+        let candidateCode = (
+          rawCode || deriveCourseCode(canonicalName, coursesByKey.size, usedCourseCodes)
         )
           .trim()
           .toUpperCase();
+
+        if (usedCourseCodes.has(candidateCode)) {
+          let suffix = 2;
+          while (usedCourseCodes.has(`${candidateCode}-${suffix}`)) {
+            suffix++;
+          }
+          candidateCode = `${candidateCode}-${suffix}`;
+        }
+
+        usedCourseCodes.add(candidateCode);
         courseRecord = {
-          code: courseCode,
+          code: candidateCode,
           normalizedKey: courseKey,
           name: canonicalName,
           course_type: rawCourseType || "core",
@@ -1597,7 +1639,12 @@ export function parseUnifiedExcelBuffer(
         };
         coursesByKey.set(courseKey, courseRecord);
       } else if (rawCode && courseRecord.code.startsWith("CRS-")) {
-        courseRecord.code = rawCode.trim().toUpperCase();
+        const cleanedRawCode = rawCode.trim().toUpperCase();
+        if (!usedCourseCodes.has(cleanedRawCode)) {
+          usedCourseCodes.delete(courseRecord.code);
+          courseRecord.code = cleanedRawCode;
+          usedCourseCodes.add(cleanedRawCode);
+        }
       }
 
       const rawLecturer =

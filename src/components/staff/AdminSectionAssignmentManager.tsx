@@ -30,6 +30,8 @@ export interface CourseSectionItem {
   course_name: string;
   program_id: string | null;
   term_name: string;
+  term_is_active?: boolean;
+  enrollments_count?: number;
 }
 
 const SECTION_TYPE_AR: Record<string, string> = {
@@ -230,6 +232,11 @@ export function AdminSectionAssignmentManager({
                     <span className="px-2 py-0.5 rounded-md bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] text-[#92400E] dark:text-[#F59E0B] font-bold text-[10px]">
                       {sec.target_group || "الكل"}
                     </span>
+                    {typeof sec.enrollments_count === "number" && (
+                      <span className="ms-1.5 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold text-[10px]">
+                        {sec.enrollments_count} طالب
+                      </span>
+                    )}
                   </td>
                   <td className="p-3 text-[#475569] dark:text-[#94A3B8]">
                     {sec.day_of_week !== null
