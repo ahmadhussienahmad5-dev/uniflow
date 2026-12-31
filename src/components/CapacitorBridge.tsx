@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
@@ -8,11 +8,20 @@ import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { openExternalUrl } from "@/lib/capacitor-native";
+import { isStaffMode } from "@/lib/app-mode";
+import {
+  bootstrapNativeStudentNotifications,
+  syncLectureNotifications,
+} from "@/lib/notifications";
+import { staffFetch } from "@/lib/staff-api-client";
+import type { OfficialTimetablePayload } from "@/hooks/useOfficialTimetable";
+import type { WeeklyScheduleItem } from "@/types/uniflow";
 
 export function CapacitorBridge() {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, isLoading } = useUniFlow();
+  const { theme, isLoading, userId, studentGroup } = useUniFlow();
+  const notifBootstrappedForUserRef = useRef<string | null>(null);
 
   // إخفاء شاشة البداية بسلاسة فور جاهزية الواجهة
   useEffect(() => {
@@ -21,6 +30,52 @@ export function CapacitorBridge() {
       SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => undefined);
     }
   }, [isLoading]);
+
+  // تهيئة قنوات الإشعارات وطلب إذن Android 13+ ومزامنة تذكيرات الجدول الرسمي عند دخول الطالب
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || isStaffMode() || !userId) return;
+    if (notifBootstrappedForUserRef.current === userId) return;
+    notifBootstrappedForUserRef.current = userId;
+
+    let active = true;
+    const initNotifications = async () => {
+      const granted = await bootstrapNativeStudentNotifications();
+      if (!active || !granted) return;
+
+      const res = await staffFetch<OfficialTimetablePayload>(
+        "/api/student/timetable"
+      );
+      if (!active || !res.ok || !res.data || res.data.sections.length === 0) {
+        return;
+      }
+
+      const mappedSchedule: WeeklyScheduleItem[] = res.data.sections.map(
+        (sec) => ({
+          id: sec.id,
+          day_of_week: sec.day_of_week,
+          start_time: sec.start_time,
+          end_time: sec.end_time,
+          subject_name: sec.course_name,
+          session_type: sec.session_type,
+          group_name: sec.group_name,
+          room: sec.room_name,
+          lecturer: sec.instructor_name,
+          notes: "",
+          created_at: "",
+        })
+      );
+
+      await syncLectureNotifications(
+        mappedSchedule,
+        res.data.studentGroup || studentGroup
+      );
+    };
+
+    void initNotifications();
+    return () => {
+      active = false;
+    };
+  }, [studentGroup, userId]);
 
   // مزامنة شريط الحالة مع الوضع الليلي والنهاري للتطبيق (Android + PWA)
   useEffect(() => {

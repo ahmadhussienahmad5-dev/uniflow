@@ -42,11 +42,8 @@
     <!-- Minimal base permission required for HTTPS communication -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Strip high-risk / unnecessary permissions merged from third-party libraries to minimize Play Protect flags -->
+    <!-- Strip high-risk / unnecessary permissions globally to minimize Play Protect flags -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" tools:node="remove" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
 </manifest>

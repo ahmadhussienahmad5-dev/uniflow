@@ -39,6 +39,7 @@ const config: CapacitorConfig = {
       overlaysWebView: false,
     },
     LocalNotifications: {
+      smallIcon: "ic_stat_uniflow",
       iconColor: "#1E40AF",
     },
   },

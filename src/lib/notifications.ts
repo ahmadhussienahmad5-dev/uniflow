@@ -14,6 +14,7 @@ const LECTURE_ID_MAX = 199_999;
 const LECTURES_CHANNEL_ID = "uniflow-lectures";
 const BROADCASTS_CHANNEL_ID = "uniflow-broadcasts";
 const CHAT_CHANNEL_ID = "uniflow-chat";
+const ANDROID_SMALL_ICON = "ic_stat_uniflow";
 
 export interface NotificationPrefs {
   enabled: boolean;
@@ -133,6 +134,10 @@ export async function requestNotificationPermissions(): Promise<boolean> {
   if (isNative()) {
     try {
       await ensureNotificationChannels();
+      const current = await LocalNotifications.checkPermissions();
+      if (current.display === "granted") {
+        return true;
+      }
       const status = await LocalNotifications.requestPermissions();
       return status.display === "granted";
     } catch {
@@ -146,6 +151,29 @@ export async function requestNotificationPermissions(): Promise<boolean> {
   try {
     const result = await Notification.requestPermission();
     return result === "granted";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Ensures Android notification channels exist (importance: 4) and checks/requests
+ * Android 13+ POST_NOTIFICATIONS runtime permission when entering the native Student app.
+ */
+export async function bootstrapNativeStudentNotifications(): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    await ensureNotificationChannels();
+    const current = await LocalNotifications.checkPermissions();
+    if (current.display === "granted") return true;
+    if (
+      current.display === "prompt" ||
+      current.display === "prompt-with-rationale"
+    ) {
+      const requested = await LocalNotifications.requestPermissions();
+      return requested.display === "granted";
+    }
+    return false;
   } catch {
     return false;
   }
@@ -174,6 +202,7 @@ export async function sendImmediateNotification(params: {
             id,
             title: params.title,
             body: params.body,
+            smallIcon: ANDROID_SMALL_ICON,
             channelId:
               params.channel === "lectures"
                 ? LECTURES_CHANNEL_ID
@@ -227,6 +256,7 @@ export async function sendChatLocalNotification(params: {
             id,
             title: params.title,
             body: params.body,
+            smallIcon: ANDROID_SMALL_ICON,
             channelId: CHAT_CHANNEL_ID,
             schedule: {
               at: new Date(Date.now() + 250),
@@ -397,6 +427,7 @@ export async function syncLectureNotifications(
           id: nextId++,
           title: "⏰ تذكير قبل المحاضرة (10 دقائق)",
           body: `تبدأ محاضرة ${item.subject_name} خلال 10 دقائق${roomLabel}`,
+          smallIcon: ANDROID_SMALL_ICON,
           channelId: LECTURES_CHANNEL_ID,
           schedule: {
             on: {
@@ -418,6 +449,7 @@ export async function syncLectureNotifications(
           id: nextId++,
           title: `🔔 بدأت الآن محاضرة ${item.subject_name}${roomLabel}`,
           body: `${item.session_type}${lecturerLabel}`,
+          smallIcon: ANDROID_SMALL_ICON,
           channelId: LECTURES_CHANNEL_ID,
           schedule: {
             on: {
@@ -439,6 +471,7 @@ export async function syncLectureNotifications(
           id: nextId++,
           title: `✅ انتهت محاضرة ${item.subject_name}`,
           body: `انتهى وقت المحاضرة (${item.end_time.slice(0, 5)})${roomLabel}`,
+          smallIcon: ANDROID_SMALL_ICON,
           channelId: LECTURES_CHANNEL_ID,
           schedule: {
             on: {
