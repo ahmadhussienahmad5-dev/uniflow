@@ -8,6 +8,7 @@ import {
   Edit3,
   KeyRound,
   RefreshCw,
+  RotateCcw,
   Search,
   Smartphone,
   Unlink,
@@ -77,6 +78,10 @@ export function CoordinatorRosterManager({
     null
   );
   const [resetReason, setResetReason] = useState("");
+
+  // Reset password modal state
+  const [resetPasswordTarget, setResetPasswordTarget] =
+    useState<RosterStudentItem | null>(null);
 
   // Generated code one-time modal
   const [generatedCodeModal, setGeneratedCodeModal] = useState<{
@@ -231,6 +236,36 @@ export function CoordinatorRosterManager({
       showToast(
         "success",
         res.data?.message ?? "تم فك ارتباط الجهاز وتوثيق السبب."
+      );
+      onRefresh();
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    if (!resetPasswordTarget) return;
+    setBusyAction(true);
+    try {
+      const res = await staffFetch<{ ok: boolean; message: string }>(
+        "/api/staff/coordinator/roster",
+        {
+          method: "PATCH",
+          body: {
+            action: "reset_password",
+            academicId: resetPasswordTarget.academic_id,
+          },
+        }
+      );
+      if (!res.ok) {
+        showToast("error", res.error ?? "تعذر إعادة تعيين كلمة مرور الطالب.");
+        return;
+      }
+      setResetPasswordTarget(null);
+      showToast(
+        "success",
+        res.data?.message ??
+          "تمت إعادة تعيين كلمة مرور الطالب إلى رقمه الأكاديمي بنجاح."
       );
       onRefresh();
     } finally {
@@ -498,6 +533,17 @@ export function CoordinatorRosterManager({
                           <span>مجموعة</span>
                         </button>
 
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => setResetPasswordTarget(student)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#1E40AF]/30 dark:border-[#3B82F6]/30 bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#60A5FA] text-[11px] font-semibold hover:opacity-90 transition-opacity"
+                          title="إعادة تعيين كلمة المرور إلى الرقم الأكاديمي"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>إعادة كلمة المرور</span>
+                        </button>
+
                         {!student.is_activated && (
                           <button
                             type="button"
@@ -697,6 +743,68 @@ export function CoordinatorRosterManager({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* نافذة تأكيد إعادة تعيين كلمة المرور إلى الرقم الأكاديمي */}
+      {resetPasswordTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          onClick={() => setResetPasswordTarget(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-[#1E40AF]/35 dark:border-[#3B82F6]/35 bg-white dark:bg-[#131C31] p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#1E40AF] dark:text-[#60A5FA]">
+                إعادة تعيين كلمة المرور (Reset Password)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setResetPasswordTarget(null)}
+                className="p-1.5 rounded-lg hover:bg-[#F5F7FA] dark:hover:bg-[#0B1120]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-xs space-y-1">
+              <p className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                {resetPasswordTarget.full_name}
+              </p>
+              <p className="font-mono text-[#475569] dark:text-[#94A3B8]">
+                الرقم الأكاديمي: {resetPasswordTarget.academic_id}
+              </p>
+            </div>
+
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+              سيتم إعادة تعيين كلمة مرور هذا الطالب لتطابق رقمه الأكاديمي (
+              <span dir="ltr" className="font-mono font-bold">
+                {resetPasswordTarget.academic_id}
+              </span>
+              ) مع تفعيل <code className="font-mono">must_change_password</code>{" "}
+              لإجباره على تعيين كلمة مرور جديدة فور دخوله القادم، وسيُوثَّق الإجراء في سجل التدقيق.
+            </p>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setResetPasswordTarget(null)}
+                className="px-4 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-xs font-semibold"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={() => void handleResetPassword()}
+                className="px-4 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-bold disabled:opacity-50"
+              >
+                {busyAction ? "جارٍ إعادة التعيين..." : "تأكيد إعادة التعيين"}
+              </button>
+            </div>
           </div>
         </div>
       )}

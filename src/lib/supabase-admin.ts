@@ -1,4 +1,8 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  createClient,
+  type SupabaseClient,
+  type User,
+} from "@supabase/supabase-js";
 
 function assertServerOnly(): void {
   if (typeof window !== "undefined") {
@@ -168,4 +172,39 @@ export async function writeAuditLog(
   if (error) {
     console.error("[audit_logs] Failed to write audit entry:", error.message);
   }
+}
+
+/**
+ * Finds an existing Supabase Auth user by email (case-insensitive) via paginated Admin API.
+ * Server-only helper shared across student auto-activation and staff password reset flows.
+ */
+export async function findAuthUserByEmail(
+  adminClient: SupabaseClient,
+  email: string
+): Promise<User | null> {
+  assertServerOnly();
+  const target = email.trim().toLowerCase();
+  const perPage = 1000;
+
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await adminClient.auth.admin.listUsers({
+      page,
+      perPage,
+    });
+    if (error || !data?.users) {
+      console.error("[supabase-admin] listUsers failed:", error?.message);
+      return null;
+    }
+
+    const match = data.users.find(
+      (user) => (user.email ?? "").trim().toLowerCase() === target
+    );
+    if (match) return match;
+
+    if (data.users.length < perPage) {
+      break;
+    }
+  }
+
+  return null;
 }

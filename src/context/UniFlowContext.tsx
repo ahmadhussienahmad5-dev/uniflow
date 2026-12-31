@@ -111,6 +111,8 @@ interface DemoStoreState {
 interface UniFlowContextValue {
   userEmail: string | null;
   userId: string | null;
+  academicId: string | null;
+  mustChangePassword: boolean;
   userProfile: Profile | null;
   allProfiles: Profile[];
   isAdmin: boolean;
@@ -319,6 +321,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
 
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [academicId, setAcademicId] = useState<string | null>(null);
+  const [mustChangePassword, setMustChangePassword] = useState<boolean>(false);
   const [userProfile, setUserProfile] = useState<Profile | null>(null);
   const [allProfiles, setAllProfiles] = useState<Profile[]>([]);
   const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
@@ -697,6 +701,14 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
 
       if (localSessionUser) {
         await setExplicitSignOutFlag(false);
+        const localMeta = (localSessionUser.user_metadata ?? {}) as {
+          academic_id?: string;
+          must_change_password?: boolean;
+        };
+        setMustChangePassword(localMeta.must_change_password === true);
+        if (typeof localMeta.academic_id === "string" && localMeta.academic_id) {
+          setAcademicId(localMeta.academic_id);
+        }
       }
 
       const { hydrated, hasUser: hasCachedUser } = explicitlySignedOut
@@ -742,6 +754,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       if (!user) {
         setUserId(null);
         setUserEmail(null);
+        setAcademicId(null);
+        setMustChangePassword(false);
         setUserProfile(null);
         setAllProfiles([]);
         return;
@@ -751,6 +765,16 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       setIsDemoMode(false);
       setUserId(user.id);
       setUserEmail(user.email ?? null);
+      const userMeta = (user.user_metadata ?? {}) as {
+        academic_id?: string;
+        must_change_password?: boolean;
+      };
+      setMustChangePassword(userMeta.must_change_password === true);
+      setAcademicId(
+        typeof userMeta.academic_id === "string" && userMeta.academic_id
+          ? userMeta.academic_id
+          : null
+      );
 
       const { data: existingProfile } = await supabase
         .from("profiles")
@@ -3305,6 +3329,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
       // نبقي على بيانات الأوفلاين المخبأة (IndexedDB) سليمة دون حذفها
       setUserId(null);
       setUserEmail(null);
+      setAcademicId(null);
+      setMustChangePassword(false);
       setUserProfile(null);
       setAllProfiles([]);
       const targetLogin =
@@ -3320,6 +3346,8 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
   const value: UniFlowContextValue = {
     userEmail,
     userId,
+    academicId,
+    mustChangePassword,
     userProfile,
     allProfiles,
     isAdmin,

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -10,10 +9,10 @@ import {
   CheckCircle2,
   GraduationCap,
   IdCard,
+  Info,
   KeyRound,
   Lock,
   Moon,
-  Sparkles,
   Sun,
   WifiOff,
 } from "lucide-react";
@@ -24,7 +23,6 @@ import {
   cleanAcademicId,
   isAcademicId,
   parseStudentIdentifier,
-  STUDENT_UNIVERSITY_DOMAIN,
   translateAuthErrorAr,
 } from "@/lib/attendance-auth";
 import { getOrCreateDeviceId } from "@/lib/device-id";
@@ -34,21 +32,27 @@ import { resolveApiEndpoint } from "@/lib/capacitor-native";
 export default function LoginPage() {
   const router = useRouter();
   const pathname = usePathname();
-  const { theme, toggleTheme, refreshAll, userId, isLoading } = useUniFlow();
+  const {
+    theme,
+    toggleTheme,
+    refreshAll,
+    userId,
+    mustChangePassword,
+    isLoading,
+  } = useUniFlow();
   const supabaseReady = isSupabaseConfigured();
 
   useEffect(() => {
     if (!isLoading && userId && pathname === "/login") {
-      router.replace("/");
+      router.replace(mustChangePassword ? "/change-password" : "/");
     }
-  }, [isLoading, pathname, router, userId]);
+  }, [isLoading, mustChangePassword, pathname, router, userId]);
 
   const [mode, setMode] = useState<"signin" | "forgot">("signin");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [unactivatedId, setUnactivatedId] = useState<string | null>(null);
   const [isOfflineError, setIsOfflineError] = useState(false);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
@@ -57,15 +61,11 @@ export default function LoginPage() {
     mode === "signin" &&
     !identifier.includes("@") &&
     isAcademicId(cleanedDigits);
-  const activateHref = looksLikeAcademicId
-    ? `/activate?id=${encodeURIComponent(cleanedDigits)}`
-    : "/activate";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setInfoMsg(null);
-    setUnactivatedId(null);
     setIsOfflineError(false);
 
     if (!supabaseReady) {
@@ -87,7 +87,7 @@ export default function LoginPage() {
     if (mode === "forgot") {
       const parsedForgot = parseStudentIdentifier(identifier);
       if (!parsedForgot) {
-        setErrorMsg("يرجى إدخال الرقم الأكاديمي (12 رقماً) أو البريد الإلكتروني أولاً.");
+        setErrorMsg("يرجى إدخال بريد إلكتروني صحيح أولاً.");
         return;
       }
       setLoading(true);
@@ -113,7 +113,7 @@ export default function LoginPage() {
       return;
     }
 
-    // --- تسجيل الدخول (بوابة الطلاب: يدعم الرقم الأكاديمي 12 رقماً أو البريد الإلكتروني) ---
+    // --- تسجيل الدخول الموحّد للطلاب (يدعم التفعيل التلقائي لأول دخول بالرقم الأكاديمي + توافق حسابات Gmail) ---
     const parsed = parseStudentIdentifier(identifier);
     if (!parsed) {
       setErrorMsg(
@@ -146,6 +146,7 @@ export default function LoginPage() {
             ok?: boolean;
             code?: string;
             error?: string;
+            mustChangePassword?: boolean;
             session?: { access_token: string; refresh_token: string };
           };
 
@@ -160,17 +161,8 @@ export default function LoginPage() {
             }
             await setExplicitSignOutFlag(false);
             await refreshAll();
-            router.push("/");
+            router.replace(payload.mustChangePassword ? "/change-password" : "/");
             router.refresh();
-            return;
-          }
-
-          if (res.status === 403 && payload.code === "ACCOUNT_NOT_ACTIVATED") {
-            setUnactivatedId(parsed.academicId);
-            setErrorMsg(
-              payload.error ??
-                "حسابك غير مفعّل بعد. يرجى تفعيل الحساب لأول مرة أولاً."
-            );
             return;
           }
 
@@ -193,31 +185,31 @@ export default function LoginPage() {
         }
 
         if (fallbackToDirectEmail) {
-          const { error } = await supabase.auth.signInWithPassword({
-            email: parsed.email,
-            password,
-          });
+          const { data: fallbackData, error } =
+            await supabase.auth.signInWithPassword({
+              email: parsed.email,
+              password,
+            });
           if (error) {
-            const msgLower = (error.message ?? "").toLowerCase();
-            if (msgLower.includes("email not confirmed")) {
-              setUnactivatedId(parsed.academicId);
-            }
             setErrorMsg(translateAuthErrorAr(error));
             return;
           }
+          const needsChange =
+            fallbackData.user?.user_metadata?.must_change_password === true;
           await setExplicitSignOutFlag(false);
           await refreshAll();
-          router.push("/");
+          router.replace(needsChange ? "/change-password" : "/");
           router.refresh();
         }
         return;
       }
 
-      // تسجيل الدخول بالبريد الإلكتروني مباشرة (يحافظ على توافق حسابات Gmail الحالية)
-      const { error } = await supabase.auth.signInWithPassword({
-        email: parsed.email,
-        password,
-      });
+      // تسجيل الدخول بالبريد الإلكتروني مباشرة (يحافظ على توافق حسابات Gmail القائمة)
+      const { data: emailSignInData, error } =
+        await supabase.auth.signInWithPassword({
+          email: parsed.email,
+          password,
+        });
 
       if (error) {
         const msgLower = (error.message ?? "").toLowerCase();
@@ -232,9 +224,11 @@ export default function LoginPage() {
         return;
       }
 
+      const needsChange =
+        emailSignInData.user?.user_metadata?.must_change_password === true;
       await setExplicitSignOutFlag(false);
       await refreshAll();
-      router.push("/");
+      router.replace(needsChange ? "/change-password" : "/");
       router.refresh();
     } catch (err) {
       if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -288,50 +282,26 @@ export default function LoginPage() {
           </button>
         </div>
 
-        {/* بطاقة تسجيل الدخول */}
+        {/* بطاقة تسجيل الدخول الموحّدة */}
         <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-6 sm:p-7">
           <div className="mb-5">
             <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-              {mode === "signin" ? "تسجيل الدخول لحسابك" : "استعادة كلمة السر"}
+              {mode === "signin" ? "تسجيل الدخول" : "استعادة كلمة السر"}
             </h2>
             <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1">
               {mode === "forgot"
-                ? "أدخل بريدك الإلكتروني المربوط بحسابك وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة."
-                : "سجّل الدخول بالرقم الأكاديمي (12 رقماً) أو ببريدك الإلكتروني."}
+                ? "أدخل بريدك الإلكتروني المربوط بحسابك لإرسال رابط استعادة كلمة السر."
+                : "أدخل رقمك الأكاديمي (12 رقماً) وكلمة المرور للدخول إلى حسابك."}
             </p>
           </div>
 
-          {/* تبديل تسجيل الدخول / تفعيل حساب جديد لأول مرة */}
-          {mode !== "forgot" ? (
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] mb-5">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("signin");
-                  setErrorMsg(null);
-                  setInfoMsg(null);
-                  setUnactivatedId(null);
-                  setIsOfflineError(false);
-                }}
-                className="py-2 rounded-lg text-xs font-semibold transition-colors bg-white dark:bg-[#131C31] text-[#1E40AF] dark:text-[#3B82F6] border border-[#E2E8F0] dark:border-[#1E293B]"
-              >
-                تسجيل الدخول
-              </button>
-              <Link
-                href={activateHref}
-                className="py-2 rounded-lg text-xs font-semibold transition-colors text-center text-[#92400E] dark:text-[#F59E0B] hover:bg-white/70 dark:hover:bg-[#131C31]/70"
-              >
-                حساب جديد (تفعيل)
-              </Link>
-            </div>
-          ) : (
+          {mode === "forgot" && (
             <button
               type="button"
               onClick={() => {
                 setMode("signin");
                 setErrorMsg(null);
                 setInfoMsg(null);
-                setUnactivatedId(null);
                 setIsOfflineError(false);
               }}
               className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E40AF] hover:text-[#1E3A8A] dark:text-[#3B82F6] dark:hover:text-[#2563EB]"
@@ -343,29 +313,18 @@ export default function LoginPage() {
 
           {errorMsg && (
             <div
-              className={`mb-4 p-3 rounded-xl border text-xs flex flex-col gap-2 ${
+              className={`mb-4 p-3 rounded-xl border text-xs flex items-start gap-2 leading-relaxed ${
                 isOfflineError
                   ? "bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] border-[#D97706]/30 dark:border-[#F59E0B]/30 text-[#92400E] dark:text-[#F59E0B]"
                   : "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-300"
               }`}
             >
-              <div className="flex items-start gap-2">
-                {isOfflineError ? (
-                  <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />
-                ) : (
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                )}
-                <span className="leading-relaxed">{errorMsg}</span>
-              </div>
-              {unactivatedId && (
-                <Link
-                  href={`/activate?id=${encodeURIComponent(unactivatedId)}`}
-                  className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1E40AF] dark:bg-[#3B82F6] text-white font-semibold text-[11px] hover:opacity-90 transition-opacity"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>الانتقال لتفعيل الحساب الآن</span>
-                </Link>
+              {isOfflineError ? (
+                <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               )}
+              <span>{errorMsg}</span>
             </div>
           )}
 
@@ -379,35 +338,35 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === "forgot" && (
               <div className="p-3 rounded-xl bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.14)] border border-[#D97706]/30 dark:border-[#F59E0B]/30 text-[11px] text-[#92400E] dark:text-[#F59E0B] leading-relaxed">
-                ملاحظة لطلاب المستوى الأول: إذا لم يكن لديك وصول إلى البريد الجامعي، يرجى مراجعة منسق التخصص لإصدار كود تفعيل مؤقت جديد بدلاً من استعادة كلمة السر عبر البريد.
+                إذا نسيت كلمة المرور ولم يكن لديك بريد إلكتروني مربوط بحسابك، تواصل مع منسق التخصص لإعادة تعيين كلمة مرورك إلى رقمك الأكاديمي فوراً.
               </div>
             )}
 
             <div>
               <label className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
-                الرقم الأكاديمي (12 رقماً) أو البريد الإلكتروني
+                {mode === "signin"
+                  ? "الرقم الأكاديمي (12 رقماً)"
+                  : "البريد الإلكتروني"}
               </label>
               <div className="relative">
                 <IdCard className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  inputMode="email"
+                  inputMode={mode === "signin" ? "text" : "email"}
                   autoComplete="username"
                   required
                   dir="ltr"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="202530100072 أو student@gmail.com"
+                  placeholder={
+                    mode === "signin" ? "202530100072" : "student@gmail.com"
+                  }
                   className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] transition-colors text-left"
                 />
               </div>
               {looksLikeAcademicId && (
                 <p className="text-[11px] text-[#1E40AF] dark:text-[#60A5FA] mt-1.5 font-medium">
-                  سيتم التحقق تلقائياً عبر البريد الجامعي{" "}
-                  <span dir="ltr" className="font-mono">
-                    {cleanedDigits}@{STUDENT_UNIVERSITY_DOMAIN}
-                  </span>{" "}
-                  أو البريد المرتبط بحسابك.
+                  رقم أكاديمي صالح ({cleanedDigits}) — جاهز للدخول المباشر.
                 </p>
               )}
             </div>
@@ -418,20 +377,17 @@ export default function LoginPage() {
                   <label className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
                     كلمة المرور
                   </label>
-                  {mode === "signin" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMode("forgot");
-                        setErrorMsg(null);
-                        setInfoMsg(null);
-                        setUnactivatedId(null);
-                      }}
-                      className="text-[11px] font-semibold text-[#1E40AF] hover:text-[#1E3A8A] dark:text-[#3B82F6] dark:hover:text-[#2563EB] transition-colors"
-                    >
-                      نسيت كلمة السر؟
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("forgot");
+                      setErrorMsg(null);
+                      setInfoMsg(null);
+                    }}
+                    className="text-[11px] font-semibold text-[#1E40AF] hover:text-[#1E3A8A] dark:text-[#3B82F6] dark:hover:text-[#2563EB] transition-colors"
+                  >
+                    نسيت كلمة السر؟
+                  </button>
                 </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2" />
@@ -450,6 +406,15 @@ export default function LoginPage() {
               </div>
             )}
 
+            {mode === "signin" && (
+              <div className="p-3 rounded-xl border border-[#D97706]/30 dark:border-[#F59E0B]/30 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.14)] text-[#92400E] dark:text-[#F59E0B] text-xs flex items-start gap-2 leading-relaxed">
+                <Info className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  للدخول لأول مرة: اكتب رقمك الأكاديمي في خانة الرقم الأكاديمي وفي خانة كلمة المرور معاً، وسيُطلب منك تغييرها فوراً.
+                </span>
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={loading}
@@ -458,30 +423,14 @@ export default function LoginPage() {
               {mode === "forgot" && <KeyRound className="w-4 h-4" />}
               <span>
                 {loading
-                  ? "جارٍ المعالجة..."
+                  ? "جارٍ تسجيل الدخول..."
                   : mode === "signin"
-                    ? "دخول إلى UniFlow"
+                    ? "تسجيل الدخول"
                     : "إرسال رابط استعادة كلمة السر"}
               </span>
               {mode !== "forgot" && <ArrowLeft className="w-4 h-4" />}
             </button>
           </form>
-
-          {/* رابط تفعيل الحساب لأول مرة بكود المنسق */}
-          {mode === "signin" && (
-            <div className="mt-5 pt-4 border-t border-[#E2E8F0] dark:border-[#1E293B] space-y-2">
-              <Link
-                href={activateHref}
-                className="w-full py-2.5 px-4 rounded-xl border border-[#D97706]/35 dark:border-[#F59E0B]/35 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.14)] hover:opacity-90 text-[#92400E] dark:text-[#F59E0B] text-xs font-bold flex items-center justify-center gap-2 transition-opacity"
-              >
-                <Sparkles className="w-4 h-4 shrink-0" />
-                <span>تفعيل الحساب الجامعي لأول مرة (بكود المنسق)</span>
-              </Link>
-              <p className="text-[11px] text-center text-[#475569] dark:text-[#94A3B8]">
-                لطلاب المستوى الأول: التفعيل يتم مباشرةً بالرقم الأكاديمي وكود المنسق المؤقت دون الحاجة للبريد الجامعي.
-              </p>
-            </div>
-          )}
 
           {!supabaseReady && (
             <div className="mt-5 pt-5 border-t border-[#E2E8F0] dark:border-[#1E293B] space-y-3">

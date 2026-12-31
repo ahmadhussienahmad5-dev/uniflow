@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import LoginPage from "@/app/login/page";
+import ChangePasswordPage from "@/app/change-password/page";
 import StaffLoginPage from "@/app/staff/login/page";
 import { NotificationBell } from "./NotificationBell";
 import { AppUpdateBanner } from "./AppUpdateBanner";
@@ -85,6 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setCommandPaletteOpen,
     userId,
     userEmail,
+    mustChangePassword,
     userProfile,
     isAdmin,
     studentGroup,
@@ -133,6 +135,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (
     pathname === "/login" ||
+    pathname === "/change-password" ||
+    pathname.startsWith("/change-password/") ||
     pathname === "/activate" ||
     pathname.startsWith("/activate/") ||
     pathname.startsWith("/staff") ||
@@ -164,6 +168,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // بوابة تسجيل الدخول الإجبارية (للويب وCapacitor Android)
   if (!userId) {
     return <LoginPage />;
+  }
+
+  // بوابة تغيير كلمة المرور الإجبارية بعد الدخول الأول أو إعادة التعيين
+  if (mustChangePassword) {
+    return <ChangePasswordPage />;
   }
 
   const moreSheetItems = [

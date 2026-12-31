@@ -221,7 +221,20 @@ export async function updateSession(request: NextRequest) {
     return redirectTo(request, "/login");
   }
 
-  if (user && (pathname === "/login" || pathname === "/activate")) {
+  const mustChangePassword =
+    user?.user_metadata?.must_change_password === true;
+
+  if (user && mustChangePassword && pathname !== "/change-password") {
+    return redirectTo(request, "/change-password");
+  }
+
+  if (
+    user &&
+    !mustChangePassword &&
+    (pathname === "/login" ||
+      pathname === "/activate" ||
+      pathname === "/change-password")
+  ) {
     return redirectTo(request, "/");
   }
 

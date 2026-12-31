@@ -2,14 +2,18 @@ import crypto from "node:crypto";
 import { NextRequest } from "next/server";
 import { corsOptionsResponse, jsonWithCors } from "@/lib/cors";
 import { verifyStaffRequest } from "@/lib/staff-server-auth";
-import { writeAuditLog } from "@/lib/supabase-admin";
+import { findAuthUserByEmail, writeAuditLog } from "@/lib/supabase-admin";
 import { hashActivationCode } from "@/lib/activation-code";
 import {
   normalizePracticalGroup,
   normalizeTheoryGroup,
   doesStudentMatchSection,
 } from "@/lib/excel-import-parser";
-import { ACADEMIC_ID_REGEX, cleanAcademicId } from "@/lib/attendance-auth";
+import {
+  ACADEMIC_ID_REGEX,
+  buildUniversityEmail,
+  cleanAcademicId,
+} from "@/lib/attendance-auth";
 
 const SAFE_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -187,6 +191,10 @@ type RosterActionBody =
       action: "reset_device";
       academicId: string;
       reason: string;
+    }
+  | {
+      action: "reset_password";
+      academicId: string;
     };
 
 /**
@@ -224,7 +232,7 @@ export async function PATCH(request: NextRequest) {
   const { data: student, error: fetchErr } = await adminClient
     .from("students_roster")
     .select(
-      "academic_id, full_name, program_id, level, theory_group, practical_group, is_activated, bound_device_id"
+      "academic_id, full_name, program_id, level, theory_group, practical_group, user_id, is_activated, bound_device_id"
     )
     .eq("academic_id", academicId)
     .maybeSingle();
@@ -452,6 +460,142 @@ export async function PATCH(request: NextRequest) {
     return jsonWithCors(request, {
       ok: true,
       message: "تم فك ارتباط الجهاز وتوثيق السبب في سجل التدقيق بنجاح.",
+    });
+  }
+
+  if (body.action === "reset_password") {
+    const universityEmail = buildUniversityEmail(academicId);
+    const studentGroup = student.practical_group === "B" ? "B" : "A";
+    const baseUserMetadata: Record<string, unknown> = {
+      full_name: student.full_name,
+      academic_id: academicId,
+      student_group: studentGroup,
+      must_change_password: true,
+    };
+
+    let targetUserId: string | null = (student.user_id as string | null) ?? null;
+
+    if (targetUserId) {
+      const { data: existingLinked, error: linkedErr } =
+        await adminClient.auth.admin.getUserById(targetUserId);
+      if (linkedErr || !existingLinked?.user) {
+        targetUserId = null;
+      } else {
+        const { error: updateErr } =
+          await adminClient.auth.admin.updateUserById(targetUserId, {
+            password: academicId,
+            email_confirm: true,
+            user_metadata: {
+              ...((existingLinked.user.user_metadata as
+                | Record<string, unknown>
+                | undefined) ?? {}),
+              ...baseUserMetadata,
+            },
+          });
+        if (updateErr) {
+          console.error(
+            "[coordinator/roster] reset_password updateUserById failed:",
+            updateErr.message
+          );
+          return jsonWithCors(
+            request,
+            { error: "تعذر إعادة تعيين كلمة مرور الطالب." },
+            { status: 500 }
+          );
+        }
+      }
+    }
+
+    if (!targetUserId) {
+      const existingByEmail = await findAuthUserByEmail(
+        adminClient,
+        universityEmail
+      );
+      if (existingByEmail) {
+        const { error: updateErr } =
+          await adminClient.auth.admin.updateUserById(existingByEmail.id, {
+            password: academicId,
+            email_confirm: true,
+            user_metadata: {
+              ...((existingByEmail.user_metadata as
+                | Record<string, unknown>
+                | undefined) ?? {}),
+              ...baseUserMetadata,
+            },
+          });
+        if (updateErr) {
+          return jsonWithCors(
+            request,
+            { error: "تعذر إعادة تعيين كلمة مرور الحساب القائم للطالب." },
+            { status: 500 }
+          );
+        }
+        targetUserId = existingByEmail.id;
+      } else {
+        const { data: created, error: createErr } =
+          await adminClient.auth.admin.createUser({
+            email: universityEmail,
+            password: academicId,
+            email_confirm: true,
+            user_metadata: baseUserMetadata,
+          });
+        if (createErr || !created.user) {
+          console.error(
+            "[coordinator/roster] reset_password createUser failed:",
+            createErr?.message
+          );
+          return jsonWithCors(
+            request,
+            { error: "تعذر إنشاء/إعادة تعيين حساب الطالب." },
+            { status: 500 }
+          );
+        }
+        targetUserId = created.user.id;
+      }
+    }
+
+    await adminClient
+      .from("students_roster")
+      .update({
+        user_id: targetUserId,
+        is_activated: true,
+        activation_code_hash: null,
+      })
+      .eq("academic_id", academicId);
+
+    await adminClient.from("user_roles").upsert(
+      {
+        user_id: targetUserId,
+        role: "student",
+        program_id: student.program_id ?? null,
+      },
+      { onConflict: "user_id", ignoreDuplicates: true }
+    );
+
+    const nowIso = new Date().toISOString();
+    await writeAuditLog(adminClient, {
+      actor_user_id: user.id,
+      actor_role: role,
+      action: "student_password_reset_to_academic_id",
+      target_table: "students_roster",
+      target_id: academicId,
+      old_data: {
+        program_id: student.program_id,
+        had_linked_account: Boolean(student.user_id),
+        was_activated: Boolean(student.is_activated),
+      },
+      new_data: {
+        program_id: student.program_id,
+        user_id: targetUserId,
+        must_change_password: true,
+        reset_at: nowIso,
+      },
+    });
+
+    return jsonWithCors(request, {
+      ok: true,
+      message:
+        "تمت إعادة تعيين كلمة مرور الطالب إلى رقمه الأكاديمي، وسيُطلب منه تغييرها فور تسجيل الدخول القادم.",
     });
   }
 
