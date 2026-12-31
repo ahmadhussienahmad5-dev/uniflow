@@ -1,4 +1,4 @@
-name: Build Android APK (UniFlow)
+name: Build Android APKs (UniFlow Student & Staff)
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
 
 jobs:
   build-android:
-    name: Build UniFlow Android APK
+    name: Build Signed Student & Staff APKs
     runs-on: ubuntu-latest
 
     steps:
@@ -27,45 +27,54 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Verify required Supabase Secrets
+      - name: Verify required Supabase & Keystore Secrets
         env:
           SECRET_URL: ${{ secrets.VITE_SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SECRET_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$SECRET_URL" ] || [ -z "$SECRET_ANON_KEY" ]; then
-            echo "::error::Missing required GitHub Secrets: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must both be configured in Repository Settings -> Secrets and variables -> Actions."
+            echo "::error::Missing required GitHub Secrets: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY."
+            exit 1
+          fi
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Missing required Android Release Keystore secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)."
             exit 1
           fi
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build web bundle (dist/)
+      - name: Grant execute permission to Gradle wrapper
+        run: chmod +x android/gradlew
+
+      - name: Decode Android Release Keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > android/app/release-keystore.jks
+          mkdir -p release-artifacts
+
+      # =====================================================================
+      # 1. Build & Sign Student APK (UniFlow - com.uniflow.app)
+      # =====================================================================
+      - name: Build Student Web Bundle (NEXT_PUBLIC_APP_MODE=student)
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL || secrets.VITE_APP_URL || '' }}
-        run: npm run build
-
-      - name: Sync web assets with Capacitor Android
-        run: npx cap sync android
-
-      - name: Grant execute permission to Gradle wrapper
-        run: chmod +x android/gradlew
-
-      - name: Decode Android keystore
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          NEXT_PUBLIC_APP_MODE: student
+          APP_MODE: student
+          NEXT_PUBLIC_APP_URL: https://uniflow-blond.vercel.app
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::error::Missing required GitHub Secret: ANDROID_KEYSTORE_BASE64."
-            exit 1
-          fi
-          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > android/app/release-keystore.jks
+          npm run build:capacitor
+          npx cap sync android
 
-      - name: Build signed Release APK
+      - name: Assemble Signed Student Release APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android/app/release-keystore.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -73,18 +82,53 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "::error::Missing required signing secrets (ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)."
-            exit 1
-          fi
           cd android
-          ./gradlew assembleRelease
+          ./gradlew assembleStudentRelease
+          cp app/build/outputs/apk/student/release/app-student-release.apk ../release-artifacts/UniFlow-Student-Release.apk
 
-      - name: Upload UniFlow-Release-APK Artifact
+      # =====================================================================
+      # 2. Build & Sign Staff APK (UniFlow Staff - com.uniflow.staff)
+      # =====================================================================
+      - name: Build Staff Web Bundle (NEXT_PUBLIC_APP_MODE=staff)
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_APP_MODE: staff
+          APP_MODE: staff
+          NEXT_PUBLIC_APP_URL: https://uniflow-staff.vercel.app
+        run: |
+          npm run build:capacitor:staff
+          npx cap sync android
+
+      - name: Assemble Signed Staff Release APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android/app/release-keystore.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          cd android
+          ./gradlew assembleStaffRelease
+          cp app/build/outputs/apk/staff/release/app-staff-release.apk ../release-artifacts/UniFlow-Staff-Release.apk
+
+      # =====================================================================
+      # 3. Upload Both Signed APK Artifacts
+      # =====================================================================
+      - name: Upload UniFlow-Student-Release.apk
         uses: actions/upload-artifact@v4
         with:
-          name: UniFlow-Release-APK
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: UniFlow-Student-Release.apk
+          path: release-artifacts/UniFlow-Student-Release.apk
+          retention-days: 30
+
+      - name: Upload UniFlow-Staff-Release.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: UniFlow-Staff-Release.apk
+          path: release-artifacts/UniFlow-Staff-Release.apk
           retention-days: 30
 
       - name: Clean up temporary keystore

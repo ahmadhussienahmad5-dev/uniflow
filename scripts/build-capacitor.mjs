@@ -17,6 +17,12 @@ const requestedStaff =
   (process.env.NEXT_PUBLIC_APP_MODE ?? "").trim().toLowerCase() === "staff";
 
 const capacitorAppMode = requestedStaff ? "staff" : "student";
+const defaultProductionUrl = requestedStaff
+  ? "https://uniflow-staff.vercel.app"
+  : "https://uniflow-blond.vercel.app";
+const effectiveAppUrl = (
+  process.env.NEXT_PUBLIC_APP_URL || defaultProductionUrl
+).trim();
 
 const apiDir = path.join(rootDir, "src", "app", "api");
 const proxyFile = path.join(rootDir, "src", "proxy.ts");
@@ -57,6 +63,7 @@ try {
       CAPACITOR_BUILD: "1",
       NEXT_PUBLIC_APP_MODE: capacitorAppMode,
       APP_MODE: capacitorAppMode,
+      NEXT_PUBLIC_APP_URL: effectiveAppUrl,
     },
   });
 

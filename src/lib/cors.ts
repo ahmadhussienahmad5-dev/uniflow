@@ -6,6 +6,7 @@ const ALLOWED_ORIGINS = new Set([
   "http://localhost",
   "http://localhost:3000",
   "https://uniflow-blond.vercel.app",
+  "https://uniflow-staff.vercel.app",
 ]);
 
 function resolveAllowedOrigin(origin: string | null): string {

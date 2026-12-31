@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
 import LoginPage from "@/app/login/page";
+import StaffLoginPage from "@/app/staff/login/page";
 import { NotificationBell } from "./NotificationBell";
 import { AppUpdateBanner } from "./AppUpdateBanner";
 import { isStaffMode, isStudentMode } from "@/lib/app-mode";
@@ -139,6 +140,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/reset-password")
   ) {
     return <>{children}</>;
+  }
+
+  // في نسخة الكادر المستقلة (UniFlow Staff APK / Web): فتح بوابة دخول الكادر مباشرة على المسار الجذري
+  if (isStaffMode()) {
+    return <StaffLoginPage />;
   }
 
   // بوابة التحقق الأولية: لا يتم عرض أي شريط أو محتوى رئيسي قبل التحقق من الجلسة

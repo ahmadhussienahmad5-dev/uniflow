@@ -1,11 +1,30 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
+const appMode = (
+  process.env.NEXT_PUBLIC_APP_MODE ||
+  process.env.CAPACITOR_APP_MODE ||
+  "student"
+)
+  .trim()
+  .toLowerCase();
+
+const isStaffMode = appMode === "staff";
+
+const productionHost = isStaffMode
+  ? "uniflow-staff.vercel.app"
+  : "uniflow-blond.vercel.app";
+
 const config: CapacitorConfig = {
-  appId: "com.uniflow.app",
-  appName: "UniFlow",
+  appId: isStaffMode ? "com.uniflow.staff" : "com.uniflow.app",
+  appName: isStaffMode ? "UniFlow Staff" : "UniFlow",
   webDir: "dist",
   server: {
     androidScheme: "https",
+    cleartext: false,
+    allowNavigation: [
+      productionHost,
+      "modenltwxxrwpowitusz.supabase.co",
+    ],
   },
   plugins: {
     SplashScreen: {

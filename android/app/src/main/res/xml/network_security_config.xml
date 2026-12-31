@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Deny cleartext (HTTP) traffic globally; allow HTTPS with system CAs only -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- Explicitly enforce HTTPS-only for UniFlow production & Supabase backends -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">uniflow-blond.vercel.app</domain>
+        <domain includeSubdomains="false">uniflow-staff.vercel.app</domain>
+        <domain includeSubdomains="false">modenltwxxrwpowitusz.supabase.co</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Staff flavor strictly requires INTERNET only (no camera permission) to minimize Play Protect sensitivity -->
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+</manifest>

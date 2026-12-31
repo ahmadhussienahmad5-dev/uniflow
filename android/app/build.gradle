@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "com.uniflow.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode ((System.getenv("ANDROID_VERSION_CODE") ?: null)?.toInteger() ?: 2)
-        versionName "1.2.0"
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode ((System.getenv("ANDROID_VERSION_CODE") ?: null)?.toInteger() ?: 10)
+        versionName "2.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,6 +23,27 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+
+    flavorDimensions += "appMode"
+    productFlavors {
+        student {
+            dimension = "appMode"
+            applicationId = "com.uniflow.app"
+            resValue "string", "app_name", "UniFlow"
+            resValue "string", "title_activity_main", "UniFlow"
+            resValue "string", "package_name", "com.uniflow.app"
+            resValue "string", "custom_url_scheme", "com.uniflow.app"
+        }
+        staff {
+            dimension = "appMode"
+            applicationId = "com.uniflow.staff"
+            resValue "string", "app_name", "UniFlow Staff"
+            resValue "string", "title_activity_main", "UniFlow Staff"
+            resValue "string", "package_name", "com.uniflow.staff"
+            resValue "string", "custom_url_scheme", "com.uniflow.staff"
+        }
+    }
+
     signingConfigs {
         release {
             def envKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
@@ -34,6 +56,10 @@ android {
                 keyAlias envKeyAlias
                 keyPassword envKeyPassword
             }
+            // Enforce full APK Signature Schemes v1 + v2 + v3 (AGP 9 DSL) for Play Protect compatibility
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
     buildTypes {
