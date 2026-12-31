@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -8,17 +9,29 @@ import {
   ArrowRight,
   CheckCircle2,
   GraduationCap,
+  IdCard,
   KeyRound,
   Lock,
-  Mail,
   Moon,
+  Sparkles,
   Sun,
   User,
+  WifiOff,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { DEMO_PREVIEW_COOKIE, isSupabaseConfigured } from "@/lib/supabase/config";
 import { useUniFlow } from "@/context/UniFlowContext";
 import { validateQuadrupleName } from "@/lib/validation";
+import {
+  cleanAcademicId,
+  isAcademicId,
+  parseStudentIdentifier,
+  STUDENT_UNIVERSITY_DOMAIN,
+  translateAuthErrorAr,
+} from "@/lib/attendance-auth";
+import { getOrCreateDeviceId } from "@/lib/device-id";
+import { setExplicitSignOutFlag } from "@/lib/supabase-storage";
+import { resolveApiEndpoint } from "@/lib/capacitor-native";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -33,21 +46,39 @@ export default function LoginPage() {
   }, [isLoading, pathname, router, userId]);
 
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [studentGroup, setStudentGroup] = useState<"A" | "B">("A");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [unactivatedId, setUnactivatedId] = useState<string | null>(null);
+  const [isOfflineError, setIsOfflineError] = useState(false);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  const cleanedDigits = cleanAcademicId(identifier);
+  const looksLikeAcademicId =
+    mode === "signin" &&
+    !identifier.includes("@") &&
+    isAcademicId(cleanedDigits);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setInfoMsg(null);
+    setUnactivatedId(null);
+    setIsOfflineError(false);
 
     if (!supabaseReady) {
       setErrorMsg("لم يتم ربط مفاتيح Supabase في ملف .env.local بعد.");
+      return;
+    }
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setIsOfflineError(true);
+      setErrorMsg(
+        "لا يوجد اتصال بالإنترنت حالياً. تحقق من الشبكة ثم حاول تسجيل الدخول مرة أخرى."
+      );
       return;
     }
 
@@ -63,23 +94,33 @@ export default function LoginPage() {
         return;
       }
 
+      const parsedSignup = parseStudentIdentifier(identifier);
+      if (!parsedSignup) {
+        setErrorMsg("يرجى إدخال بريد إلكتروني صحيح أو رقم أكاديمي من 12 رقماً.");
+        return;
+      }
+
       setLoading(true);
       try {
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: parsedSignup.email,
           password,
           options: {
             data: {
               full_name: nameCheck.normalized,
               student_group: studentGroup,
+              ...(parsedSignup.academicId
+                ? { academic_id: parsedSignup.academicId }
+                : {}),
             },
           },
         });
         if (error) {
-          setErrorMsg(error.message || "تعذر إنشاء الحساب.");
+          setErrorMsg(translateAuthErrorAr(error));
           return;
         }
         if (data.session) {
+          await setExplicitSignOutFlag(false);
           await refreshAll();
           router.push("/");
           router.refresh();
@@ -89,6 +130,8 @@ export default function LoginPage() {
           );
           setMode("signin");
         }
+      } catch (err) {
+        setErrorMsg(translateAuthErrorAr(err));
       } finally {
         setLoading(false);
       }
@@ -96,42 +139,164 @@ export default function LoginPage() {
     }
 
     if (mode === "forgot") {
-      const targetEmail = email.trim();
-      if (!targetEmail) {
-        setErrorMsg("يرجى إدخال البريد الإلكتروني أولاً.");
+      const parsedForgot = parseStudentIdentifier(identifier);
+      if (!parsedForgot) {
+        setErrorMsg("يرجى إدخال الرقم الأكاديمي (12 رقماً) أو البريد الإلكتروني أولاً.");
         return;
       }
       setLoading(true);
       try {
-        const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
-          redirectTo: "https://uniflow-blond.vercel.app/reset-password",
-        });
+        const { error } = await supabase.auth.resetPasswordForEmail(
+          parsedForgot.email,
+          {
+            redirectTo: "https://uniflow-blond.vercel.app/reset-password",
+          }
+        );
         if (error) {
-          setErrorMsg(error.message || "تعذر إرسال رابط استعادة كلمة السر.");
+          setErrorMsg(translateAuthErrorAr(error));
           return;
         }
         setInfoMsg(
           "تم إرسال رابط استعادة كلمة السر بنجاح! يرجى تفقد بريدك الإلكتروني ومجلد الرسائل غير المرغوب فيها (Spam) لفتح الرابط."
         );
+      } catch (err) {
+        setErrorMsg(translateAuthErrorAr(err));
       } finally {
         setLoading(false);
       }
       return;
     }
 
+    // --- تسجيل الدخول (بوابة الطلاب: يدعم الرقم الأكاديمي 12 رقماً أو البريد الإلكتروني) ---
+    const parsed = parseStudentIdentifier(identifier);
+    if (!parsed) {
+      setErrorMsg(
+        "يرجى إدخال رقم أكاديمي صحيح مكوّن من 12 رقماً، أو بريد إلكتروني صالح."
+      );
+      return;
+    }
+
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (error) {
-        setErrorMsg("تعذر تسجيل الدخول: تأكد من البريد الإلكتروني وكلمة المرور.");
+      if (parsed.kind === "academic_id" && parsed.academicId) {
+        const deviceId = await getOrCreateDeviceId();
+        let fallbackToDirectEmail = false;
+
+        try {
+          const res = await fetch(
+            resolveApiEndpoint("/api/auth/academic-login"),
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                academicId: parsed.academicId,
+                password,
+                deviceId,
+              }),
+            }
+          );
+
+          const payload = (await res.json().catch(() => ({}))) as {
+            ok?: boolean;
+            code?: string;
+            error?: string;
+            session?: { access_token: string; refresh_token: string };
+          };
+
+          if (res.ok && payload.ok && payload.session) {
+            const { error: setSessionError } = await supabase.auth.setSession({
+              access_token: payload.session.access_token,
+              refresh_token: payload.session.refresh_token,
+            });
+            if (setSessionError) {
+              setErrorMsg(translateAuthErrorAr(setSessionError));
+              return;
+            }
+            await setExplicitSignOutFlag(false);
+            await refreshAll();
+            router.push("/");
+            router.refresh();
+            return;
+          }
+
+          if (res.status === 403 && payload.code === "ACCOUNT_NOT_ACTIVATED") {
+            setUnactivatedId(parsed.academicId);
+            setErrorMsg(
+              payload.error ??
+                "حسابك غير مفعّل بعد. يرجى تفعيل الحساب لأول مرة أولاً."
+            );
+            return;
+          }
+
+          if (res.status === 503 && payload.code === "SERVER_UNCONFIGURED") {
+            fallbackToDirectEmail = true;
+          } else if (res.status === 401 || res.status === 429 || res.status === 400) {
+            setErrorMsg(
+              payload.error ??
+                "كلمة المرور أو الرقم الأكاديمي غير صحيح. تأكد من بياناتك وحاول مجدداً."
+            );
+            return;
+          } else {
+            fallbackToDirectEmail = true;
+          }
+        } catch {
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            setIsOfflineError(true);
+            setErrorMsg(translateAuthErrorAr(new Error("network offline")));
+            return;
+          }
+          fallbackToDirectEmail = true;
+        }
+
+        if (fallbackToDirectEmail) {
+          const { error } = await supabase.auth.signInWithPassword({
+            email: parsed.email,
+            password,
+          });
+          if (error) {
+            const msgLower = (error.message ?? "").toLowerCase();
+            if (msgLower.includes("email not confirmed")) {
+              setUnactivatedId(parsed.academicId);
+            }
+            setErrorMsg(translateAuthErrorAr(error));
+            return;
+          }
+          await setExplicitSignOutFlag(false);
+          await refreshAll();
+          router.push("/");
+          router.refresh();
+        }
         return;
       }
+
+      // تسجيل الدخول بالبريد الإلكتروني مباشرة (يحافظ على توافق حسابات Gmail الحالية)
+      const { error } = await supabase.auth.signInWithPassword({
+        email: parsed.email,
+        password,
+      });
+
+      if (error) {
+        const msgLower = (error.message ?? "").toLowerCase();
+        if (
+          msgLower.includes("fetch") ||
+          msgLower.includes("network") ||
+          error.name === "AuthRetryableFetchError"
+        ) {
+          setIsOfflineError(true);
+        }
+        setErrorMsg(translateAuthErrorAr(error));
+        return;
+      }
+
+      await setExplicitSignOutFlag(false);
       await refreshAll();
       router.push("/");
       router.refresh();
+    } catch (err) {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setIsOfflineError(true);
+      }
+      setErrorMsg(translateAuthErrorAr(err));
     } finally {
       setLoading(false);
     }
@@ -140,6 +305,7 @@ export default function LoginPage() {
   const handleEnterDemoPreview = async () => {
     if (supabaseReady) return;
     document.cookie = `${DEMO_PREVIEW_COOKIE}=1; path=/; max-age=86400; SameSite=Lax`;
+    await setExplicitSignOutFlag(false);
     await refreshAll();
     router.push("/");
     router.refresh();
@@ -155,9 +321,11 @@ export default function LoginPage() {
               <GraduationCap className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">UniFlow</h1>
+              <h1 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+                UniFlow
+              </h1>
               <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                منصة إدارة الحياة الجامعية
+                بوابة الطلاب • إدارة الحياة الجامعية
               </p>
             </div>
           </div>
@@ -188,8 +356,8 @@ export default function LoginPage() {
             </h2>
             <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1">
               {mode === "forgot"
-                ? "أدخل بريدك الإلكتروني وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة."
-                : "بياناتك محمية ومشفّرة عبر Supabase RLS ولا يراها غيرك."}
+                ? "أدخل الرقم الأكاديمي أو البريد الإلكتروني وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة."
+                : "سجّل الدخول بالرقم الأكاديمي (12 رقماً) أو ببريدك الإلكتروني."}
             </p>
           </div>
 
@@ -202,6 +370,8 @@ export default function LoginPage() {
                   setMode("signin");
                   setErrorMsg(null);
                   setInfoMsg(null);
+                  setUnactivatedId(null);
+                  setIsOfflineError(false);
                 }}
                 className={`py-2 rounded-lg text-xs font-semibold transition-colors ${
                   mode === "signin"
@@ -217,6 +387,8 @@ export default function LoginPage() {
                   setMode("signup");
                   setErrorMsg(null);
                   setInfoMsg(null);
+                  setUnactivatedId(null);
+                  setIsOfflineError(false);
                 }}
                 className={`py-2 rounded-lg text-xs font-semibold transition-colors ${
                   mode === "signup"
@@ -234,6 +406,8 @@ export default function LoginPage() {
                 setMode("signin");
                 setErrorMsg(null);
                 setInfoMsg(null);
+                setUnactivatedId(null);
+                setIsOfflineError(false);
               }}
               className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E40AF] hover:text-[#1E3A8A] dark:text-[#3B82F6] dark:hover:text-[#2563EB]"
             >
@@ -243,9 +417,30 @@ export default function LoginPage() {
           )}
 
           {errorMsg && (
-            <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
+            <div
+              className={`mb-4 p-3 rounded-xl border text-xs flex flex-col gap-2 ${
+                isOfflineError
+                  ? "bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.15)] border-[#D97706]/30 dark:border-[#F59E0B]/30 text-[#92400E] dark:text-[#F59E0B]"
+                  : "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-300"
+              }`}
+            >
+              <div className="flex items-start gap-2">
+                {isOfflineError ? (
+                  <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                )}
+                <span className="leading-relaxed">{errorMsg}</span>
+              </div>
+              {unactivatedId && (
+                <Link
+                  href={`/activate?id=${encodeURIComponent(unactivatedId)}`}
+                  className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1E40AF] dark:bg-[#3B82F6] text-white font-semibold text-[11px] hover:opacity-90 transition-opacity"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>الانتقال لتفعيل الحساب الآن</span>
+                </Link>
+              )}
             </div>
           )}
 
@@ -313,20 +508,31 @@ export default function LoginPage() {
 
             <div>
               <label className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
-                البريد الإلكتروني الجامعي أو الشخصي
+                الرقم الأكاديمي (12 رقماً) أو البريد الإلكتروني
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2" />
+                <IdCard className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2" />
                 <input
-                  type="email"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="username"
                   required
                   dir="ltr"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="student@university.edu"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder="202530100072 أو student@gmail.com"
                   className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] transition-colors text-left"
                 />
               </div>
+              {looksLikeAcademicId && (
+                <p className="text-[11px] text-[#1E40AF] dark:text-[#60A5FA] mt-1.5 font-medium">
+                  سيتم التحقق تلقائياً عبر البريد الجامعي{" "}
+                  <span dir="ltr" className="font-mono">
+                    {cleanedDigits}@{STUDENT_UNIVERSITY_DOMAIN}
+                  </span>{" "}
+                  أو البريد المرتبط بحسابك.
+                </p>
+              )}
             </div>
 
             {mode !== "forgot" && (
@@ -342,6 +548,7 @@ export default function LoginPage() {
                         setMode("forgot");
                         setErrorMsg(null);
                         setInfoMsg(null);
+                        setUnactivatedId(null);
                       }}
                       className="text-[11px] font-semibold text-[#1E40AF] hover:text-[#1E3A8A] dark:text-[#3B82F6] dark:hover:text-[#2563EB] transition-colors"
                     >
@@ -353,6 +560,9 @@ export default function LoginPage() {
                   <Lock className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="password"
+                    autoComplete={
+                      mode === "signin" ? "current-password" : "new-password"
+                    }
                     required
                     minLength={6}
                     dir="ltr"
@@ -383,6 +593,19 @@ export default function LoginPage() {
               {mode !== "forgot" && <ArrowLeft className="w-4 h-4" />}
             </button>
           </form>
+
+          {/* رابط تفعيل الحساب الهجين لأول مرة */}
+          {mode === "signin" && (
+            <div className="mt-5 pt-4 border-t border-[#E2E8F0] dark:border-[#1E293B]">
+              <Link
+                href="/activate"
+                className="w-full py-2.5 px-4 rounded-xl border border-[#D97706]/35 dark:border-[#F59E0B]/35 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.14)] hover:opacity-90 text-[#92400E] dark:text-[#F59E0B] text-xs font-bold flex items-center justify-center gap-2 transition-opacity"
+              >
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span>تفعيل الحساب الجامعي لأول مرة (بالرقم الأكاديمي)</span>
+              </Link>
+            </div>
+          )}
 
           {!supabaseReady && (
             <div className="mt-5 pt-5 border-t border-[#E2E8F0] dark:border-[#1E293B] space-y-3">

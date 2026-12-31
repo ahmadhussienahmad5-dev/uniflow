@@ -10,6 +10,14 @@ if (process.env.VERCEL === "1" || process.env.SKIP_CAPACITOR_DIST === "1") {
   process.exit(0);
 }
 
+const cliArgs = process.argv.slice(2);
+const requestedStaff =
+  cliArgs.includes("--staff") ||
+  (process.env.CAPACITOR_APP_MODE ?? "").trim().toLowerCase() === "staff" ||
+  (process.env.NEXT_PUBLIC_APP_MODE ?? "").trim().toLowerCase() === "staff";
+
+const capacitorAppMode = requestedStaff ? "staff" : "student";
+
 const apiDir = path.join(rootDir, "src", "app", "api");
 const proxyFile = path.join(rootDir, "src", "proxy.ts");
 const backupDir = path.join(rootDir, ".cap-backup");
@@ -38,13 +46,17 @@ try {
     movedProxy = true;
   }
 
-  console.log("[capacitor-dist] Building static export bundle for Capacitor (dist/)...");
+  console.log(
+    `[capacitor-dist] Building static export bundle for Capacitor (dist/) with NEXT_PUBLIC_APP_MODE=${capacitorAppMode}...`
+  );
   const result = spawnSync(process.execPath, [nextBin, "build"], {
     cwd: rootDir,
     stdio: "inherit",
     env: {
       ...process.env,
       CAPACITOR_BUILD: "1",
+      NEXT_PUBLIC_APP_MODE: capacitorAppMode,
+      APP_MODE: capacitorAppMode,
     },
   });
 
@@ -60,7 +72,9 @@ try {
   fs.rmSync(distDir, { recursive: true, force: true });
   fs.cpSync(outDir, distDir, { recursive: true });
   fs.rmSync(outDir, { recursive: true, force: true });
-  console.log("[capacitor-dist] Static web assets ready in dist/.");
+  console.log(
+    `[capacitor-dist] Static web assets ready in dist/ (mode=${capacitorAppMode}).`
+  );
 } finally {
   if (movedApi && fs.existsSync(backupApiDir)) {
     fs.renameSync(backupApiDir, apiDir);

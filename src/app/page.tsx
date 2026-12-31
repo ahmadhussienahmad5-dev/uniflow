@@ -26,6 +26,9 @@ import {
 import { useUniFlow } from "@/context/UniFlowContext";
 import { PomodoroTimer } from "@/components/PomodoroTimer";
 import { AnnouncementsStrip } from "@/components/AnnouncementsStrip";
+import { StaffAnnouncementsFeed } from "@/components/StaffAnnouncementsFeed";
+import { HomeLiveAttendanceCard } from "@/components/HomeLiveAttendanceCard";
+import { isStudentMode } from "@/lib/app-mode";
 import { BatchPollsCard } from "@/components/BatchPollsCard";
 import { ExamCountdownCard } from "@/components/ExamCountdownCard";
 import { PullToRefresh } from "@/components/PullToRefresh";
@@ -213,11 +216,15 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* بطاقة التحضير السريع (مسح QR وقت المحاضرة) + المساعد الذكي */}
+      <HomeLiveAttendanceCard />
+
       {/* بطاقة المحاضرة الحالية / القادمة الذكية */}
       <SmartCurrentLectureCard now={now} />
 
       {/* شريط الإعلانات الرسمية */}
       <AnnouncementsStrip />
+      <StaffAnnouncementsFeed compact />
 
       {/* تصويتات الدفعة النشطة */}
       <BatchPollsCard />
@@ -244,7 +251,7 @@ export default function DashboardPage() {
             { href: "/chat", label: "الدردشة", icon: MessageSquare, tone: "text-[#1E40AF] dark:text-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] border-[#1E40AF]/20 dark:border-[#3B82F6]/25", badge: unreadChatCount },
             { href: "/assistant", label: "المساعد الذكي", icon: Bot, tone: "text-[#1E40AF] dark:text-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] border-[#1E40AF]/20 dark:border-[#3B82F6]/25" },
             { href: "/settings", label: "الإعدادات", icon: Settings, tone: "text-[#475569] dark:text-[#94A3B8] bg-[#F5F7FA] dark:bg-[#0B1120] border-[#E2E8F0] dark:border-[#1E293B]" },
-            ...(isAdmin
+            ...(isAdmin && !isStudentMode()
               ? [{ href: "/admin", label: "لوحة المسؤول", icon: ShieldCheck, tone: "text-[#1E40AF] dark:text-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] border-[#1E40AF]/30 dark:border-[#3B82F6]/30" }]
               : []),
           ].map((card) => {

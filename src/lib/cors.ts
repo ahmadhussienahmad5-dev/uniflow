@@ -13,7 +13,8 @@ function resolveAllowedOrigin(origin: string | null): string {
   if (ALLOWED_ORIGINS.has(origin)) return origin;
   if (
     origin.startsWith("http://localhost:") ||
-    origin.startsWith("https://localhost:")
+    origin.startsWith("https://localhost:") ||
+    (origin.startsWith("https://uniflow") && origin.endsWith(".vercel.app"))
   ) {
     return origin;
   }
@@ -27,7 +28,7 @@ export function getCorsHeaders(request: Request): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Credentials": "true",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
     "Access-Control-Allow-Headers":
       "Content-Type, Authorization, x-gemini-api-key",
     Vary: "Origin",

@@ -11,10 +11,12 @@ import {
   Radio,
 } from "lucide-react";
 import { useUniFlow } from "@/context/UniFlowContext";
+import { useOfficialTimetable } from "@/hooks/useOfficialTimetable";
 import {
   findSmartWeeklyScheduleStatus,
   formatTime12Ar,
 } from "@/lib/utils";
+import type { WeeklyScheduleItem } from "@/types/uniflow";
 
 function formatDurationAr(totalMinutes: number): string {
   const safe = Math.max(1, Math.round(totalMinutes));
@@ -31,10 +33,33 @@ function formatDurationAr(totalMinutes: number): string {
 
 export function SmartCurrentLectureCard({ now }: { now: Date }) {
   const { weeklySchedule, studentGroup } = useUniFlow();
+  const { sections: officialSections, studentGroupFromRoster } =
+    useOfficialTimetable();
+
+  const effectiveGroup = studentGroupFromRoster ?? studentGroup;
+
+  const effectiveSchedule = useMemo<WeeklyScheduleItem[]>(() => {
+    if (officialSections.length > 0) {
+      return officialSections.map((sec) => ({
+        id: sec.id,
+        day_of_week: sec.day_of_week,
+        start_time: sec.start_time,
+        end_time: sec.end_time,
+        subject_name: sec.course_name,
+        session_type: sec.session_type,
+        group_name: sec.group_name,
+        room: sec.room_name,
+        lecturer: sec.instructor_name,
+        notes: "",
+        created_at: "",
+      }));
+    }
+    return weeklySchedule;
+  }, [officialSections, weeklySchedule]);
 
   const smartStatus = useMemo(
-    () => findSmartWeeklyScheduleStatus(weeklySchedule, studentGroup, now),
-    [now, studentGroup, weeklySchedule]
+    () => findSmartWeeklyScheduleStatus(effectiveSchedule, effectiveGroup, now),
+    [effectiveGroup, effectiveSchedule, now]
   );
 
   if (smartStatus.status === "empty") {
@@ -76,7 +101,7 @@ export function SmartCurrentLectureCard({ now }: { now: Date }) {
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                  جارية الآن • مجموعة {studentGroup}
+                  جارية الآن • مجموعة {effectiveGroup}
                 </span>
                 <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                   {formatTime12Ar(item.start_time)} - {formatTime12Ar(item.end_time)}

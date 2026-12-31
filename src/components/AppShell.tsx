@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -23,6 +23,7 @@ import {
   Moon,
   PanelRightClose,
   PanelRightOpen,
+  QrCode,
   Search,
   Settings,
   ShieldCheck,
@@ -34,21 +35,36 @@ import { useUniFlow } from "@/context/UniFlowContext";
 import LoginPage from "@/app/login/page";
 import { NotificationBell } from "./NotificationBell";
 import { AppUpdateBanner } from "./AppUpdateBanner";
+import { isStaffMode, isStudentMode } from "@/lib/app-mode";
+import { staffFetch } from "@/lib/staff-api-client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 const CommandPalette = dynamic(
   () => import("./CommandPalette").then((m) => m.CommandPalette),
   { ssr: false }
 );
 
-const MOBILE_PRIMARY_TABS = [
+const MOBILE_PRIMARY_TABS: Array<{
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  hasUnreadBadge?: boolean;
+  isAttendanceCenter?: boolean;
+}> = [
   { href: "/", label: "الرئيسية", icon: LayoutDashboard },
   { href: "/schedule", label: "الجدول", icon: CalendarDays },
+  {
+    href: "/attendance",
+    label: "التحضير",
+    icon: QrCode,
+    isAttendanceCenter: true,
+  },
   { href: "/chat", label: "الدردشة", icon: MessageSquare, hasUnreadBadge: true },
-  { href: "/assistant", label: "المساعد", icon: Bot },
 ];
 
 const DESKTOP_NAV_ITEMS = [
   { href: "/", label: "الرئيسية", fullLabel: "لوحة التحكم", icon: LayoutDashboard },
+  { href: "/attendance", label: "الحضور", fullLabel: "الحضور والغياب", icon: QrCode },
   { href: "/schedule", label: "الجدول", fullLabel: "الجدول الأسبوعي", icon: CalendarDays },
   { href: "/courses", label: "المواد", fullLabel: "المواد الدراسية", icon: BookOpen },
   { href: "/lectures", label: "المحاضرات", fullLabel: "المحاضرات والملاحظات", icon: CalendarClock },
@@ -85,9 +101,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useUniFlow();
   const [collapsed, setCollapsed] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const [hasOpenAttendance, setHasOpenAttendance] = useState(false);
+  const hideAdminLinks = isStudentMode();
+
+  // Check if any enrolled section currently has an open attendance session (drives pulsing green badge)
+  useEffect(() => {
+    if (!userId || !isSupabaseConfigured() || isStaffMode()) return;
+    let active = true;
+
+    const checkLiveAttendance = async () => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) return;
+      const res = await staffFetch<{ hasOpenAttendanceSession?: boolean }>(
+        "/api/student/timetable"
+      );
+      if (active && res.ok && res.data) {
+        setHasOpenAttendance(Boolean(res.data.hasOpenAttendanceSession));
+      }
+    };
+
+    void checkLiveAttendance();
+    const interval = window.setInterval(() => {
+      void checkLiveAttendance();
+    }, 45_000);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [userId]);
 
   if (
     pathname === "/login" ||
+    pathname === "/activate" ||
+    pathname.startsWith("/activate/") ||
+    pathname.startsWith("/staff") ||
     pathname.startsWith("/auth") ||
     pathname.startsWith("/reset-password")
   ) {
@@ -114,6 +161,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const moreSheetItems = [
+    {
+      href: "/assistant",
+      label: "المساعد الذكي",
+      subtitle: "شرح، ملخصات واختبارات ذكية",
+      icon: Bot,
+      iconTone: "bg-[#FEF3C7] text-[#92400E] dark:bg-[rgba(245,158,11,0.15)] dark:text-[#F59E0B]",
+    },
     {
       href: "/courses",
       label: "المواد",
@@ -163,7 +217,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: Settings,
       iconTone: "bg-slate-100 text-[#475569] dark:bg-slate-800 dark:text-[#94A3B8]",
     },
-    ...(isAdmin
+    ...(isAdmin && !hideAdminLinks
       ? [
           {
             href: "/admin",
@@ -249,6 +303,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             const active =
               item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
             const showChatBadge = item.href === "/chat" && unreadChatCount > 0;
+            const showAttendanceDot =
+              item.href === "/attendance" && hasOpenAttendance;
             return (
               <Link
                 key={item.href}
@@ -266,6 +322,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Icon className="w-4 h-4 shrink-0" />
                   {!collapsed && <span className="truncate">{item.fullLabel}</span>}
                 </span>
+                {showAttendanceDot && (
+                  <span
+                    className={`${
+                      collapsed ? "absolute top-1.5 end-1.5" : ""
+                    } relative flex h-2.5 w-2.5`}
+                    title="جلسة تحضير مفتوحة الآن"
+                  >
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+                  </span>
+                )}
                 {showChatBadge && (
                   <span
                     className={`${
@@ -279,7 +346,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
 
-          {isAdmin && (
+          {isAdmin && !hideAdminLinks && (
             <Link
               href="/admin"
               title="لوحة المسؤول"
@@ -554,6 +621,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           const active =
             item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
           const showBadge = Boolean(item.hasUnreadBadge && unreadChatCount > 0);
+          const isCenterQr = Boolean(item.isAttendanceCenter);
           return (
             <Link
               key={item.href}
@@ -562,7 +630,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className={`relative flex-1 h-full flex flex-col items-center justify-center gap-1 transition-colors ${
                 active
                   ? "text-[#1E40AF] dark:text-[#3B82F6]"
-                  : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
+                  : isCenterQr && hasOpenAttendance
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
               }`}
             >
               {active && (
@@ -571,15 +641,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className="absolute top-0 inset-x-3 h-[2px] bg-[#1E40AF] dark:bg-[#3B82F6] rounded-b-full"
                 />
               )}
-              <div className="relative">
+              <div
+                className={`relative flex items-center justify-center ${
+                  isCenterQr
+                    ? `w-9 h-9 -mt-2 rounded-2xl shadow-sm border ${
+                        hasOpenAttendance
+                          ? "bg-emerald-600 border-emerald-500 text-white"
+                          : active
+                            ? "bg-[#1E40AF] dark:bg-[#3B82F6] border-[#1E40AF] dark:border-[#3B82F6] text-white"
+                            : "bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.16)] border-[#BFDBFE] dark:border-[#3B82F6]/35 text-[#1E40AF] dark:text-[#60A5FA]"
+                      }`
+                    : ""
+                }`}
+              >
                 <Icon className="w-5 h-5 shrink-0" />
+                {isCenterQr && hasOpenAttendance && (
+                  <span
+                    className="absolute -top-1 -end-1 flex h-3 w-3"
+                    aria-label="جلسة تحضير مفتوحة الآن"
+                  >
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-white dark:border-[#131C31]" />
+                  </span>
+                )}
                 {showBadge && (
                   <span className="absolute -top-1.5 -end-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">
                     {unreadChatCount > 99 ? "99+" : unreadChatCount}
                   </span>
                 )}
               </div>
-              <span className="text-[11px] font-semibold leading-none">
+              <span
+                className={`text-[11px] leading-none ${
+                  isCenterQr ? "font-extrabold" : "font-semibold"
+                }`}
+              >
                 {item.label}
               </span>
             </Link>
