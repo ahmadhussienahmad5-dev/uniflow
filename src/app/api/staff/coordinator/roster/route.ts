@@ -439,6 +439,20 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
+    // إنهاء الجلسات النشطة للطالب عالمياً لمنع استمرار الجلسة على الجهاز القديم
+    let globalSignOutOk: boolean | null = null;
+    if (student.user_id) {
+      try {
+        const { error: signOutErr } = await adminClient.auth.admin.signOut(
+          student.user_id as string,
+          "global"
+        );
+        globalSignOutOk = !signOutErr;
+      } catch {
+        globalSignOutOk = false;
+      }
+    }
+
     await writeAuditLog(adminClient, {
       actor_user_id: user.id,
       actor_role: role,
@@ -454,12 +468,14 @@ export async function PATCH(request: NextRequest) {
         bound_device_id: null,
         reason,
         reset_at: nowIso,
+        global_signout_ok: globalSignOutOk,
       },
     });
 
     return jsonWithCors(request, {
       ok: true,
-      message: "تم فك ارتباط الجهاز وتوثيق السبب في سجل التدقيق بنجاح.",
+      message:
+        "تم فك ارتباط الجهاز وإنهاء الجلسات السابقة وتوثيق السبب في سجل التدقيق بنجاح.",
     });
   }
 

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { corsOptionsResponse, jsonWithCors } from "@/lib/cors";
 import {
   ACADEMIC_ID_REGEX,
@@ -15,31 +15,145 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 12;
+const DEVICE_ID_REGEX = /^[A-Za-z0-9._:-]{8,128}$/;
 
 export async function OPTIONS(request: NextRequest) {
   return corsOptionsResponse(request);
 }
 
+interface DeviceLockCheckResult {
+  ok: true;
+  needsBind: boolean;
+}
+
+interface DeviceLockCheckFailure {
+  ok: false;
+  code: "DEVICE_OWNED_BY_OTHER_STUDENT" | "ACCOUNT_BOUND_TO_OTHER_DEVICE";
+  error: string;
+}
+
 /**
- * Authenticates a student by 12-digit academic ID with seamless first-time auto-activation:
- * 1) Verifies `academic_id` exists in `students_roster`.
- * 2) Attempts standard Supabase Auth sign-in (`<academic_id>@student.ust.edu.ye` or legacy linked email).
- * 3) If `!roster.is_activated` and entered password matches `academic_id`:
- *    - Creates or updates the `auth.users` account with `email_confirm: true` and `must_change_password: true`
- *      (handling pre-existing unactivated accounts & race conditions cleanly without sending any SMTP email).
- *    - Links & activates `students_roster`, assigns `student` role in `user_roles`, logs to `audit_logs`,
- *      and signs the student in immediately.
- * 4) If already activated and password is wrong, returns a clear wrong-password message.
+ * Enforces Strict Bidirectional Single-Device Lock on `students_roster.bound_device_id`:
+ * (a) If `deviceId` is already bound to another active student -> reject HTTP 403.
+ * (b) If student's `bound_device_id` is NULL -> allow & mark `needsBind = true`.
+ * (c) If student's `bound_device_id` differs from `deviceId` -> reject HTTP 403.
+ */
+async function evaluateStrictDeviceLock(
+  adminClient: SupabaseClient,
+  params: {
+    academicId: string;
+    rosterBoundDeviceId: string | null;
+    programId: string | null;
+    actorUserId: string | null;
+    deviceId: string;
+    deviceLabel: string | null;
+    ip: string;
+  }
+): Promise<DeviceLockCheckResult | DeviceLockCheckFailure> {
+  const {
+    academicId,
+    rosterBoundDeviceId,
+    programId,
+    actorUserId,
+    deviceId,
+    deviceLabel,
+    ip,
+  } = params;
+
+  // ج) إذا كان الحساب مرتبطاً بجهاز مختلف عن الجهاز الحالي -> رفض فوري
+  if (rosterBoundDeviceId && rosterBoundDeviceId !== deviceId) {
+    await writeAuditLog(adminClient, {
+      actor_user_id: actorUserId,
+      actor_role: "student",
+      action: "student_login_device_mismatch_blocked",
+      target_table: "students_roster",
+      target_id: academicId,
+      old_data: {
+        program_id: programId,
+        bound_device_preview: `••••${rosterBoundDeviceId.slice(-6)}`,
+      },
+      new_data: {
+        program_id: programId,
+        attempted_device_preview: `••••${deviceId.slice(-6)}`,
+        device_label: deviceLabel,
+        ip,
+      },
+    });
+    return {
+      ok: false,
+      code: "ACCOUNT_BOUND_TO_OTHER_DEVICE",
+      error:
+        "هذا الحساب مرتبط بجهاز آخر بالفعل. لأسباب أمنية لا يمكن الدخول من جهازين؛ إذا غيّرت جهازك تواصل مع المنسق لفك الارتباط.",
+    };
+  }
+
+  // أ) إذا كان الجهاز الحالي مرتبطاً بالفعل بطالب آخر نشط في students_roster -> رفض فوري
+  const { data: otherOwner } = await adminClient
+    .from("students_roster")
+    .select("academic_id")
+    .eq("bound_device_id", deviceId)
+    .eq("is_activated", true)
+    .neq("academic_id", academicId)
+    .limit(1)
+    .maybeSingle();
+
+  if (otherOwner) {
+    await writeAuditLog(adminClient, {
+      actor_user_id: actorUserId,
+      actor_role: "student",
+      action: "student_login_device_conflict_blocked",
+      target_table: "students_roster",
+      target_id: academicId,
+      old_data: {
+        program_id: programId,
+      },
+      new_data: {
+        program_id: programId,
+        conflicting_academic_id: otherOwner.academic_id,
+        attempted_device_preview: `••••${deviceId.slice(-6)}`,
+        device_label: deviceLabel,
+        ip,
+      },
+    });
+    return {
+      ok: false,
+      code: "DEVICE_OWNED_BY_OTHER_STUDENT",
+      error:
+        "هذا الجهاز مرتبط بحساب طالب آخر بالفعل. لا يمكن تشغيل أكثر من حساب على نفس الجهاز.",
+    };
+  }
+
+  // ب) إذا كان حساب الطالب غير مرتبط بجهاز بعد (NULL) -> ربط تلقائي
+  return {
+    ok: true,
+    needsBind: !rosterBoundDeviceId,
+  };
+}
+
+/**
+ * Authenticates a student by 12-digit academic ID with:
+ * - Strict Bidirectional Single-Device Login Lock (`students_roster.bound_device_id`)
+ * - Seamless first-time auto-activation (`academic_id` as initial password -> `must_change_password = true`)
  */
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
 
-  let body: { academicId?: string; password?: string; deviceId?: string };
+  let body: {
+    academicId?: string;
+    password?: string;
+    deviceId?: string;
+    device_id?: string;
+    deviceLabel?: string;
+    device_label?: string;
+  };
   try {
     body = (await request.json()) as {
       academicId?: string;
       password?: string;
       deviceId?: string;
+      device_id?: string;
+      deviceLabel?: string;
+      device_label?: string;
     };
   } catch {
     return jsonWithCors(
@@ -51,13 +165,28 @@ export async function POST(request: NextRequest) {
 
   const academicId = cleanAcademicId(body.academicId ?? "");
   const password = (body.password ?? "").trim();
-  const deviceId = (body.deviceId ?? "").trim();
+  const deviceId = (body.deviceId ?? body.device_id ?? "").trim();
+  const rawLabel = (body.deviceLabel ?? body.device_label ?? "").trim();
+  const deviceLabel = rawLabel ? rawLabel.slice(0, 120) : null;
 
   if (!ACADEMIC_ID_REGEX.test(academicId) || !password) {
     return jsonWithCors(
       request,
       { error: "يرجى إدخال الرقم الأكاديمي (12 رقماً) وكلمة المرور." },
       { status: 400 }
+    );
+  }
+
+  // رفض أي طلب دخول طالب بدون معرّف جهاز صالح (حماية الجهاز الواحد)
+  if (!DEVICE_ID_REGEX.test(deviceId)) {
+    return jsonWithCors(
+      request,
+      {
+        code: "DEVICE_ID_REQUIRED",
+        error:
+          "يرجى تحديث تطبيق UniFlow إلى آخر إصدار لتفعيل حماية الجهاز الواحد.",
+      },
+      { status: 426 }
     );
   }
 
@@ -105,7 +234,10 @@ export async function POST(request: NextRequest) {
     .maybeSingle();
 
   if (rosterErr) {
-    console.error("[academic-login] students_roster query failed:", rosterErr.message);
+    console.error(
+      "[academic-login] students_roster query failed:",
+      rosterErr.message
+    );
     return jsonWithCors(
       request,
       { error: "حدث خطأ أثناء التحقق من كشف الطلبة. يرجى المحاولة مجدداً." },
@@ -155,8 +287,27 @@ export async function POST(request: NextRequest) {
 
   if (!initialSignInError && initialSignInData.session) {
     const signedInUser = initialSignInData.user;
-    const rosterUpdates: Record<string, unknown> = {};
 
+    // فرض قفل الجهاز الواحد ثنائي الاتجاه قبل إعادة الجلسة للطالب
+    const deviceLock = await evaluateStrictDeviceLock(adminClient, {
+      academicId,
+      rosterBoundDeviceId: (roster.bound_device_id as string | null) ?? null,
+      programId: (roster.program_id as string | null) ?? null,
+      actorUserId: signedInUser?.id ?? null,
+      deviceId,
+      deviceLabel,
+      ip,
+    });
+
+    if (!deviceLock.ok) {
+      return jsonWithCors(
+        request,
+        { code: deviceLock.code, error: deviceLock.error },
+        { status: 403 }
+      );
+    }
+
+    const rosterUpdates: Record<string, unknown> = {};
     if (!roster.is_activated) {
       rosterUpdates.is_activated = true;
       rosterUpdates.activation_code_hash = null;
@@ -164,7 +315,7 @@ export async function POST(request: NextRequest) {
     if (!roster.user_id && signedInUser?.id) {
       rosterUpdates.user_id = signedInUser.id;
     }
-    if (!roster.bound_device_id && deviceId.length >= 8) {
+    if (deviceLock.needsBind) {
       rosterUpdates.bound_device_id = deviceId;
     }
 
@@ -174,7 +325,7 @@ export async function POST(request: NextRequest) {
         .update(rosterUpdates)
         .eq("academic_id", academicId);
 
-      if (!roster.bound_device_id && deviceId.length >= 8) {
+      if (deviceLock.needsBind) {
         await writeAuditLog(adminClient, {
           actor_user_id: signedInUser?.id ?? null,
           actor_role: "student",
@@ -187,6 +338,7 @@ export async function POST(request: NextRequest) {
           },
           new_data: {
             bound_device_id: deviceId,
+            device_label: deviceLabel,
             program_id: roster.program_id ?? null,
           },
         });
@@ -232,6 +384,25 @@ export async function POST(request: NextRequest) {
             "للدخول لأول مرة: اكتب رقمك الأكاديمي في خانة الرقم الأكاديمي وفي خانة كلمة المرور معاً.",
         },
         { status: 401 }
+      );
+    }
+
+    // فرض قفل الجهاز الواحد ثنائي الاتجاه قبل إنشاء أو تفعيل الحساب
+    const deviceLock = await evaluateStrictDeviceLock(adminClient, {
+      academicId,
+      rosterBoundDeviceId: (roster.bound_device_id as string | null) ?? null,
+      programId: (roster.program_id as string | null) ?? null,
+      actorUserId: (roster.user_id as string | null) ?? null,
+      deviceId,
+      deviceLabel,
+      ip,
+    });
+
+    if (!deviceLock.ok) {
+      return jsonWithCors(
+        request,
+        { code: deviceLock.code, error: deviceLock.error },
+        { status: 403 }
       );
     }
 
@@ -316,8 +487,9 @@ export async function POST(request: NextRequest) {
         const { data: updatedExisting, error: updateExistingErr } =
           await updateExistingAuthUser(
             existingByEmail.id,
-            (existingByEmail.user_metadata as Record<string, unknown> | undefined) ??
-              {}
+            (existingByEmail.user_metadata as
+              | Record<string, unknown>
+              | undefined) ?? {}
           );
 
         if (updateExistingErr || !updatedExisting.user) {
@@ -367,8 +539,9 @@ export async function POST(request: NextRequest) {
               const { data: raceUpdated, error: raceUpdateErr } =
                 await updateExistingAuthUser(
                   raceExisting.id,
-                  (raceExisting.user_metadata as Record<string, unknown> | undefined) ??
-                    {}
+                  (raceExisting.user_metadata as
+                    | Record<string, unknown>
+                    | undefined) ?? {}
                 );
               if (!raceUpdateErr && raceUpdated.user) {
                 authUserId = raceUpdated.user.id;
@@ -398,16 +571,16 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // ربط وتفعيل سجل الطالب في students_roster
+    // ربط وتفعيل سجل الطالب مع حفظ device_id
     const { error: rosterUpdateErr } = await adminClient
       .from("students_roster")
       .update({
         user_id: authUserId,
         is_activated: true,
         activation_code_hash: null,
-        ...(!roster.bound_device_id && deviceId.length >= 8
-          ? { bound_device_id: deviceId }
-          : {}),
+        bound_device_id: deviceLock.needsBind
+          ? deviceId
+          : (roster.bound_device_id as string),
       })
       .eq("academic_id", academicId);
 
@@ -450,10 +623,10 @@ export async function POST(request: NextRequest) {
         user_id: authUserId,
         is_activated: true,
         must_change_password: true,
-        bound_device_id:
-          !roster.bound_device_id && deviceId.length >= 8
-            ? deviceId
-            : roster.bound_device_id ?? null,
+        bound_device_id: deviceLock.needsBind
+          ? deviceId
+          : (roster.bound_device_id as string),
+        device_label: deviceLabel,
         program_id: roster.program_id ?? null,
         recovered_existing_auth_user: recoveredExistingAuthUser,
       },

@@ -17,6 +17,13 @@ import {
   isExplicitlySignedOut,
   setExplicitSignOutFlag,
 } from "@/lib/supabase-storage";
+import {
+  getDeviceLabel,
+  getOrCreateDeviceId,
+  setDeviceLockNotice,
+} from "@/lib/device-id";
+import { isStaffMode } from "@/lib/app-mode";
+import { resolveApiEndpoint } from "@/lib/capacitor-native";
 import { createSampleDataset } from "@/lib/seed-data";
 import {
   clearAiSettings,
@@ -761,6 +768,58 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      // فحص قفل الجهاز الواحد الصارم للجلسات النشطة (لحسابات الطلاب فقط؛ لا يمس بوابة /staff)
+      const isStaffRoute =
+        typeof window !== "undefined" &&
+        window.location.pathname.startsWith("/staff");
+      if (!isStaffMode() && !isStaffRoute) {
+        try {
+          const { data: activeSess } = await supabase.auth.getSession();
+          const accessToken = activeSess.session?.access_token;
+          if (accessToken) {
+            const [deviceId, deviceLabel] = await Promise.all([
+              getOrCreateDeviceId(),
+              getDeviceLabel(),
+            ]);
+            const verifyRes = await fetch(
+              resolveApiEndpoint("/api/auth/verify-device"),
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${accessToken}`,
+                },
+                body: JSON.stringify({ deviceId, deviceLabel }),
+              }
+            );
+            if (verifyRes.status === 403 || verifyRes.status === 426) {
+              const verifyPayload = (await verifyRes
+                .json()
+                .catch(() => ({}))) as { error?: string };
+              setDeviceLockNotice(
+                verifyPayload.error ??
+                  "تم تسجيل خروجك تلقائياً لأن هذا الحساب مرتبط بجهاز آخر. إذا غيّرت جهازك تواصل مع المنسق لفك الارتباط."
+              );
+              await setExplicitSignOutFlag(true);
+              await supabase.auth
+                .signOut({ scope: "local" })
+                .catch(() => undefined);
+              await clearSupabaseAuthStorage().catch(() => undefined);
+              setUserId(null);
+              setUserEmail(null);
+              setAcademicId(null);
+              setMustChangePassword(false);
+              setUserProfile(null);
+              setAllProfiles([]);
+              router.replace("/login");
+              return;
+            }
+          }
+        } catch {
+          // عند انقطاع الشبكة العارض لا نقطع الجلسة المحلية لضمان عمل وضع الأوفلاين
+        }
+      }
+
       await setExplicitSignOutFlag(false);
       setIsDemoMode(false);
       setUserId(user.id);
@@ -1022,7 +1081,7 @@ export function UniFlowProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [saveDemoStore, supabase, supabaseReady]);
+  }, [router, saveDemoStore, supabase, supabaseReady]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

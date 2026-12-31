@@ -20,13 +20,22 @@ import { createClient } from "@/lib/supabase/client";
 import { DEMO_PREVIEW_COOKIE, isSupabaseConfigured } from "@/lib/supabase/config";
 import { useUniFlow } from "@/context/UniFlowContext";
 import {
+  ACADEMIC_ID_REGEX,
   cleanAcademicId,
   isAcademicId,
   parseStudentIdentifier,
+  STUDENT_UNIVERSITY_DOMAIN,
   translateAuthErrorAr,
 } from "@/lib/attendance-auth";
-import { getOrCreateDeviceId } from "@/lib/device-id";
-import { setExplicitSignOutFlag } from "@/lib/supabase-storage";
+import {
+  consumeDeviceLockNotice,
+  getDeviceLabel,
+  getOrCreateDeviceId,
+} from "@/lib/device-id";
+import {
+  clearSupabaseAuthStorage,
+  setExplicitSignOutFlag,
+} from "@/lib/supabase-storage";
 import { resolveApiEndpoint } from "@/lib/capacitor-native";
 
 export default function LoginPage() {
@@ -52,7 +61,9 @@ export default function LoginPage() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(() =>
+    consumeDeviceLockNotice()
+  );
   const [isOfflineError, setIsOfflineError] = useState(false);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
@@ -124,8 +135,26 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      if (parsed.kind === "academic_id" && parsed.academicId) {
-        const deviceId = await getOrCreateDeviceId();
+      const [deviceId, deviceLabel] = await Promise.all([
+        getOrCreateDeviceId(),
+        getDeviceLabel(),
+      ]);
+
+      // توجيه البريد الجامعي `<12digits>@student.ust.edu.ye` أيضاً عبر academic-login لمنع أي تجاوز لقفل الجهاز
+      const inferredAcademicIdFromEmail =
+        parsed.kind === "email" &&
+        parsed.email.endsWith(`@${STUDENT_UNIVERSITY_DOMAIN}`)
+          ? cleanAcademicId(parsed.email.split("@")[0] ?? "")
+          : null;
+      const targetAcademicId =
+        parsed.kind === "academic_id"
+          ? parsed.academicId
+          : inferredAcademicIdFromEmail &&
+              ACADEMIC_ID_REGEX.test(inferredAcademicIdFromEmail)
+            ? inferredAcademicIdFromEmail
+            : null;
+
+      if (targetAcademicId) {
         let fallbackToDirectEmail = false;
 
         try {
@@ -135,9 +164,10 @@ export default function LoginPage() {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                academicId: parsed.academicId,
+                academicId: targetAcademicId,
                 password,
                 deviceId,
+                deviceLabel,
               }),
             }
           );
@@ -204,7 +234,7 @@ export default function LoginPage() {
         return;
       }
 
-      // تسجيل الدخول بالبريد الإلكتروني مباشرة (يحافظ على توافق حسابات Gmail القائمة)
+      // تسجيل الدخول بالبريد الإلكتروني مباشرة (حسابات Gmail القائمة) مع فرض تحقق قفل الجهاز
       const { data: emailSignInData, error } =
         await supabase.auth.signInWithPassword({
           email: parsed.email,
@@ -222,6 +252,42 @@ export default function LoginPage() {
         }
         setErrorMsg(translateAuthErrorAr(error));
         return;
+      }
+
+      const accessToken = emailSignInData.session?.access_token;
+      if (accessToken) {
+        try {
+          const verifyRes = await fetch(
+            resolveApiEndpoint("/api/auth/verify-device"),
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${accessToken}`,
+              },
+              body: JSON.stringify({
+                deviceId,
+                deviceLabel,
+                isFreshSignIn: true,
+              }),
+            }
+          );
+          if (verifyRes.status === 403 || verifyRes.status === 426) {
+            const verifyPayload = (await verifyRes.json().catch(() => ({}))) as {
+              error?: string;
+            };
+            await setExplicitSignOutFlag(true);
+            await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+            await clearSupabaseAuthStorage().catch(() => undefined);
+            setErrorMsg(
+              verifyPayload.error ??
+                "هذا الحساب مرتبط بجهاز آخر بالفعل. لأسباب أمنية لا يمكن الدخول من جهازين؛ إذا غيّرت جهازك تواصل مع المنسق لفك الارتباط."
+            );
+            return;
+          }
+        } catch {
+          // Allow login if verify-device is transiently unreachable
+        }
       }
 
       const needsChange =

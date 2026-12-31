@@ -508,15 +508,21 @@ export function CoordinatorRosterManager({
                     </td>
                     <td className="p-3">
                       {student.has_bound_device ? (
-                        <span
-                          dir="ltr"
-                          className="font-mono text-[11px] text-[#0F172A] dark:text-[#F8FAFC]"
-                        >
-                          {student.bound_device_preview}
-                        </span>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="inline-flex items-center gap-1 self-start px-2 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#60A5FA] font-bold text-[10px]">
+                            <Smartphone className="w-3 h-3" />
+                            مرتبط بجهاز
+                          </span>
+                          <span
+                            dir="ltr"
+                            className="font-mono text-[10px] text-[#475569] dark:text-[#94A3B8]"
+                          >
+                            {student.bound_device_preview}
+                          </span>
+                        </div>
                       ) : (
-                        <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                          غير مربوط
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-500/10 text-[#475569] dark:text-[#94A3B8] font-semibold text-[10px]">
+                          غير مرتبط
                         </span>
                       )}
                     </td>
@@ -568,7 +574,7 @@ export function CoordinatorRosterManager({
                           title="فك ارتباط الجهاز"
                         >
                           <Unlink className="w-3 h-3" />
-                          <span>فك الجهاز</span>
+                          <span>فك ارتباط الجهاز</span>
                         </button>
                       </div>
                     </td>
@@ -707,6 +713,9 @@ export function CoordinatorRosterManager({
               <p className="font-mono text-[#475569] dark:text-[#94A3B8]">
                 {resetTarget.academic_id} • الجهاز الحالي:{" "}
                 {resetTarget.bound_device_preview}
+              </p>
+              <p className="text-[11px] text-rose-700 dark:text-rose-300 pt-1">
+                سيتم تفريغ الجهاز المرتبط وإنهاء الجلسات النشطة للطالب فوراً، ليتمكن من تسجيل الدخول والربط على جهازه الجديد.
               </p>
             </div>
 

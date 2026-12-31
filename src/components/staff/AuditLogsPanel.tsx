@@ -33,7 +33,11 @@ const ACTION_LABELS_AR: Record<string, string> = {
   student_password_changed: "تغيير كلمة مرور طالب",
   student_password_reset_to_academic_id: "إعادة تعيين كلمة مرور طالب لرقمه الأكاديمي",
   student_device_bound_on_login: "ربط جهاز طالب عند الدخول",
+  student_device_bound_on_session_verify: "ربط جهاز طالب عند التحقق من الجلسة",
   student_device_bound_on_checkin: "ربط جهاز طالب عند أول تحضير",
+  student_login_device_mismatch_blocked: "حظر دخول طالب من جهاز ثانٍ غير معتمد",
+  student_login_device_conflict_blocked: "حظر دخول على جهاز مرتبط بطالب آخر",
+  student_session_device_mismatch_revoked: "إنهاء جلسة طالب تلقائياً لاختلاف الجهاز",
   academic_term_created: "إضافة فصل دراسي",
   academic_term_updated: "تحديث فصل دراسي",
   academic_term_activated: "تفعيل الفصل الدراسي النشط",
@@ -67,6 +71,9 @@ const ACTION_LABELS_AR: Record<string, string> = {
 };
 
 const SECURITY_ALERT_ACTIONS = new Set([
+  "student_login_device_mismatch_blocked",
+  "student_login_device_conflict_blocked",
+  "student_session_device_mismatch_revoked",
   "attendance_buddy_punching_blocked",
   "attendance_device_mismatch_blocked",
   "attendance_invalid_qr_signature",
