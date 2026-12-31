@@ -160,6 +160,15 @@ export function translateAuthErrorAr(
   }
 
   if (
+    msg.includes("email rate limit") ||
+    code === "over_email_send_rate_limit" ||
+    code === "email_send_rate_limit" ||
+    msg.includes("for security purposes, you can only request this")
+  ) {
+    return "تم تجاوز الحد المسموح لإرسال رسائل البريد حالياً. يرجى التفعيل مباشرةً عبر «كود المنسق المؤقت» دون الحاجة للبريد الإلكتروني.";
+  }
+
+  if (
     msg.includes("too many requests") ||
     err.status === 429 ||
     msg.includes("rate limit")
@@ -168,16 +177,62 @@ export function translateAuthErrorAr(
   }
 
   if (
+    msg.includes("user already registered") ||
+    msg.includes("already been registered") ||
+    code === "user_already_exists" ||
+    code === "email_exists"
+  ) {
+    return "هذا البريد أو الرقم الأكاديمي مسجّل مسبقاً. إذا لم يكتمل تفعيل حسابك بعد، استخدم «تفعيل الحساب بكود المنسق المؤقت»، وإلا سجّل الدخول مباشرةً.";
+  }
+
+  if (
+    msg.includes("signup is disabled") ||
+    msg.includes("signups not allowed") ||
+    code === "signup_disabled"
+  ) {
+    return "إنشاء الحساب المباشر بالبريد غير مفعّل؛ يرجى تفعيل حسابك عبر «تفعيل الحساب لأول مرة» باستخدام الرقم الأكاديمي وكود المنسق.";
+  }
+
+  if (
+    msg.includes("invalid email") ||
+    msg.includes("unable to validate email") ||
+    code === "email_address_invalid"
+  ) {
+    return "صيغة البريد الإلكتروني غير صالحة. أدخل رقمك الأكاديمي (12 رقماً) أو بريداً إلكترونياً صحيحاً.";
+  }
+
+  if (msg.includes("user not found") || code === "user_not_found") {
+    return "لا يوجد حساب مفعّل بهذه البيانات. إذا كانت هذه أول مرة لك، اضغط على «تفعيل الحساب لأول مرة» وأدخل كود المنسق.";
+  }
+
+  if (msg.includes("banned") || code === "user_banned") {
+    return "تم إيقاف هذا الحساب مؤقتاً. يرجى التواصل مع منسق التخصص.";
+  }
+
+  if (
     msg.includes("token has expired") ||
     msg.includes("otp") ||
     code === "otp_expired"
   ) {
-    return "رمز التحقق غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً وحاول مجدداً.";
+    return "رمز التحقق غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً أو فعّل حسابك عبر «كود المنسق المؤقت».";
   }
 
-  if (msg.includes("password should be at least")) {
-    return "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل وتحتوي على أحرف وأرقام.";
+  if (
+    msg.includes("password should be at least") ||
+    code === "weak_password"
+  ) {
+    return "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل وتحتوي على حروف إنجليزية وأرقام معاً.";
   }
 
-  return "تعذر إتمام عملية المصادقة. تأكد من صحة البيانات واتصالك بالإنترنت.";
+  if (msg.includes("different from the old password") || code === "same_password") {
+    return "كلمة المرور الجديدة مطابقة لكلمة المرور الحالية. يرجى اختيار كلمة مرور مختلفة.";
+  }
+
+  if (err.message && err.message.trim().length > 0) {
+    const detail = err.message.trim();
+    const statusLabel = err.status ? ` (HTTP ${err.status})` : "";
+    return `فشلت عملية المصادقة${statusLabel}: ${detail}`;
+  }
+
+  return "تعذر إتمام عملية المصادقة بسبب خطأ غير متوقع في الخادم. يرجى المحاولة مجدداً.";
 }

@@ -104,13 +104,13 @@ export async function POST(request: NextRequest) {
     rosterBoundDeviceId = roster.bound_device_id ?? null;
     rosterProgramId = roster.program_id ?? null;
 
-    if (!roster.is_activated && !roster.user_id) {
+    if (!roster.is_activated) {
       return jsonWithCors(
         request,
         {
           code: "ACCOUNT_NOT_ACTIVATED",
           error:
-            "حسابك غير مفعّل بعد. يرجى الضغط على «تفعيل الحساب لأول مرة» لإكمال التفعيل.",
+            "حسابك غير مفعّل بعد. يرجى الضغط على «تفعيل الحساب لأول مرة» وإدخال كود المنسق المؤقت.",
         },
         { status: 403 }
       );
@@ -157,8 +157,9 @@ export async function POST(request: NextRequest) {
       request,
       {
         code: "INVALID_CREDENTIALS",
-        error:
-          "كلمة المرور أو الرقم الأكاديمي غير صحيح. تأكد من بياناتك وحاول مجدداً.",
+        error: rosterFound
+          ? "كلمة المرور غير صحيحة. تأكد من إدخالها بشكل صحيح وحاول مجدداً."
+          : "الرقم الأكاديمي غير مسجّل أو كلمة المرور غير صحيحة. تأكد من الرقم الأكاديمي (12 رقماً) أو راجع منسق التخصص.",
       },
       { status: 401 }
     );

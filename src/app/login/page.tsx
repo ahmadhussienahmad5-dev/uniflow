@@ -15,13 +15,11 @@ import {
   Moon,
   Sparkles,
   Sun,
-  User,
   WifiOff,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { DEMO_PREVIEW_COOKIE, isSupabaseConfigured } from "@/lib/supabase/config";
 import { useUniFlow } from "@/context/UniFlowContext";
-import { validateQuadrupleName } from "@/lib/validation";
 import {
   cleanAcademicId,
   isAcademicId,
@@ -45,11 +43,9 @@ export default function LoginPage() {
     }
   }, [isLoading, pathname, router, userId]);
 
-  const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
+  const [mode, setMode] = useState<"signin" | "forgot">("signin");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [studentGroup, setStudentGroup] = useState<"A" | "B">("A");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [unactivatedId, setUnactivatedId] = useState<string | null>(null);
@@ -61,6 +57,9 @@ export default function LoginPage() {
     mode === "signin" &&
     !identifier.includes("@") &&
     isAcademicId(cleanedDigits);
+  const activateHref = looksLikeAcademicId
+    ? `/activate?id=${encodeURIComponent(cleanedDigits)}`
+    : "/activate";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,59 +83,6 @@ export default function LoginPage() {
 
     const supabase = createClient();
     if (!supabase) return;
-
-    if (mode === "signup") {
-      const nameCheck = validateQuadrupleName(fullName);
-      if (!nameCheck.valid) {
-        setErrorMsg(
-          nameCheck.error ?? "يرجى كتابة الاسم الرباعي كاملاً (4 أسماء على الأقل)"
-        );
-        return;
-      }
-
-      const parsedSignup = parseStudentIdentifier(identifier);
-      if (!parsedSignup) {
-        setErrorMsg("يرجى إدخال بريد إلكتروني صحيح أو رقم أكاديمي من 12 رقماً.");
-        return;
-      }
-
-      setLoading(true);
-      try {
-        const { data, error } = await supabase.auth.signUp({
-          email: parsedSignup.email,
-          password,
-          options: {
-            data: {
-              full_name: nameCheck.normalized,
-              student_group: studentGroup,
-              ...(parsedSignup.academicId
-                ? { academic_id: parsedSignup.academicId }
-                : {}),
-            },
-          },
-        });
-        if (error) {
-          setErrorMsg(translateAuthErrorAr(error));
-          return;
-        }
-        if (data.session) {
-          await setExplicitSignOutFlag(false);
-          await refreshAll();
-          router.push("/");
-          router.refresh();
-        } else {
-          setInfoMsg(
-            "تم إنشاء الحساب! راجع بريدك الإلكتروني لتأكيد الحساب ثم سجّل الدخول."
-          );
-          setMode("signin");
-        }
-      } catch (err) {
-        setErrorMsg(translateAuthErrorAr(err));
-      } finally {
-        setLoading(false);
-      }
-      return;
-    }
 
     if (mode === "forgot") {
       const parsedForgot = parseStudentIdentifier(identifier);
@@ -230,14 +176,12 @@ export default function LoginPage() {
 
           if (res.status === 503 && payload.code === "SERVER_UNCONFIGURED") {
             fallbackToDirectEmail = true;
-          } else if (res.status === 401 || res.status === 429 || res.status === 400) {
+          } else {
             setErrorMsg(
               payload.error ??
-                "كلمة المرور أو الرقم الأكاديمي غير صحيح. تأكد من بياناتك وحاول مجدداً."
+                `تعذر تسجيل الدخول عبر الخادم (HTTP ${res.status}). يرجى التحقق من البيانات والمحاولة مجدداً.`
             );
             return;
-          } else {
-            fallbackToDirectEmail = true;
           }
         } catch {
           if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -348,20 +292,16 @@ export default function LoginPage() {
         <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131C31] p-6 sm:p-7">
           <div className="mb-5">
             <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-              {mode === "signin"
-                ? "تسجيل الدخول لحسابك"
-                : mode === "signup"
-                  ? "إنشاء حساب طالب جديد"
-                  : "استعادة كلمة السر"}
+              {mode === "signin" ? "تسجيل الدخول لحسابك" : "استعادة كلمة السر"}
             </h2>
             <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1">
               {mode === "forgot"
-                ? "أدخل الرقم الأكاديمي أو البريد الإلكتروني وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة."
+                ? "أدخل بريدك الإلكتروني المربوط بحسابك وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة."
                 : "سجّل الدخول بالرقم الأكاديمي (12 رقماً) أو ببريدك الإلكتروني."}
             </p>
           </div>
 
-          {/* تبديل تسجيل الدخول / حساب جديد */}
+          {/* تبديل تسجيل الدخول / تفعيل حساب جديد لأول مرة */}
           {mode !== "forgot" ? (
             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] mb-5">
               <button
@@ -373,31 +313,16 @@ export default function LoginPage() {
                   setUnactivatedId(null);
                   setIsOfflineError(false);
                 }}
-                className={`py-2 rounded-lg text-xs font-semibold transition-colors ${
-                  mode === "signin"
-                    ? "bg-white dark:bg-[#131C31] text-[#1E40AF] dark:text-[#3B82F6] border border-[#E2E8F0] dark:border-[#1E293B]"
-                    : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
-                }`}
+                className="py-2 rounded-lg text-xs font-semibold transition-colors bg-white dark:bg-[#131C31] text-[#1E40AF] dark:text-[#3B82F6] border border-[#E2E8F0] dark:border-[#1E293B]"
               >
                 تسجيل الدخول
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("signup");
-                  setErrorMsg(null);
-                  setInfoMsg(null);
-                  setUnactivatedId(null);
-                  setIsOfflineError(false);
-                }}
-                className={`py-2 rounded-lg text-xs font-semibold transition-colors ${
-                  mode === "signup"
-                    ? "bg-white dark:bg-[#131C31] text-[#1E40AF] dark:text-[#3B82F6] border border-[#E2E8F0] dark:border-[#1E293B]"
-                    : "text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
-                }`}
+              <Link
+                href={activateHref}
+                className="py-2 rounded-lg text-xs font-semibold transition-colors text-center text-[#92400E] dark:text-[#F59E0B] hover:bg-white/70 dark:hover:bg-[#131C31]/70"
               >
-                حساب جديد
-              </button>
+                حساب جديد (تفعيل)
+              </Link>
             </div>
           ) : (
             <button
@@ -452,58 +377,10 @@ export default function LoginPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === "signup" && (
-              <>
-                <div>
-                  <label className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
-                    الاسم الرباعي الكامل
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="مثال: أحمد محمد عبد الله الحسن"
-                      className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F5F7FA] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] text-sm outline-none focus:border-[#1E40AF] dark:focus:border-[#3B82F6] transition-colors"
-                    />
-                  </div>
-                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-1">
-                    اكتب 4 أسماء على الأقل (مثال: عبد الله محمد علي صالح) بدون أرقام أو رموز.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
-                    المجموعة الدراسية
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setStudentGroup("A")}
-                      className={`py-2 rounded-xl border text-xs font-bold transition-colors ${
-                        studentGroup === "A"
-                          ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
-                          : "border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
-                      }`}
-                    >
-                      مجموعة A
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setStudentGroup("B")}
-                      className={`py-2 rounded-xl border text-xs font-bold transition-colors ${
-                        studentGroup === "B"
-                          ? "border-[#1E40AF] dark:border-[#3B82F6] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.14)] text-[#1E40AF] dark:text-[#3B82F6]"
-                          : "border-[#E2E8F0] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]"
-                      }`}
-                    >
-                      مجموعة B
-                    </button>
-                  </div>
-                </div>
-              </>
+            {mode === "forgot" && (
+              <div className="p-3 rounded-xl bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.14)] border border-[#D97706]/30 dark:border-[#F59E0B]/30 text-[11px] text-[#92400E] dark:text-[#F59E0B] leading-relaxed">
+                ملاحظة لطلاب المستوى الأول: إذا لم يكن لديك وصول إلى البريد الجامعي، يرجى مراجعة منسق التخصص لإصدار كود تفعيل مؤقت جديد بدلاً من استعادة كلمة السر عبر البريد.
+              </div>
             )}
 
             <div>
@@ -560,9 +437,7 @@ export default function LoginPage() {
                   <Lock className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute start-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="password"
-                    autoComplete={
-                      mode === "signin" ? "current-password" : "new-password"
-                    }
+                    autoComplete="current-password"
                     required
                     minLength={6}
                     dir="ltr"
@@ -586,24 +461,25 @@ export default function LoginPage() {
                   ? "جارٍ المعالجة..."
                   : mode === "signin"
                     ? "دخول إلى UniFlow"
-                    : mode === "signup"
-                      ? "إنشاء الحساب"
-                      : "إرسال رابط استعادة كلمة السر"}
+                    : "إرسال رابط استعادة كلمة السر"}
               </span>
               {mode !== "forgot" && <ArrowLeft className="w-4 h-4" />}
             </button>
           </form>
 
-          {/* رابط تفعيل الحساب الهجين لأول مرة */}
+          {/* رابط تفعيل الحساب لأول مرة بكود المنسق */}
           {mode === "signin" && (
-            <div className="mt-5 pt-4 border-t border-[#E2E8F0] dark:border-[#1E293B]">
+            <div className="mt-5 pt-4 border-t border-[#E2E8F0] dark:border-[#1E293B] space-y-2">
               <Link
-                href="/activate"
+                href={activateHref}
                 className="w-full py-2.5 px-4 rounded-xl border border-[#D97706]/35 dark:border-[#F59E0B]/35 bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.14)] hover:opacity-90 text-[#92400E] dark:text-[#F59E0B] text-xs font-bold flex items-center justify-center gap-2 transition-opacity"
               >
                 <Sparkles className="w-4 h-4 shrink-0" />
-                <span>تفعيل الحساب الجامعي لأول مرة (بالرقم الأكاديمي)</span>
+                <span>تفعيل الحساب الجامعي لأول مرة (بكود المنسق)</span>
               </Link>
+              <p className="text-[11px] text-center text-[#475569] dark:text-[#94A3B8]">
+                لطلاب المستوى الأول: التفعيل يتم مباشرةً بالرقم الأكاديمي وكود المنسق المؤقت دون الحاجة للبريد الجامعي.
+              </p>
             </div>
           )}
 

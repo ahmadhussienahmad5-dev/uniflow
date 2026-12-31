@@ -40,7 +40,7 @@ export default function ActivateAccountPage() {
   const supabaseReady = isSupabaseConfigured();
 
   const [step, setStep] = useState<ActivationStep>("check");
-  const [method, setMethod] = useState<ActivationMethod>("otp");
+  const [method, setMethod] = useState<ActivationMethod>("code");
 
   const [academicId, setAcademicId] = useState(() => {
     if (typeof window === "undefined") return "";
@@ -124,7 +124,7 @@ export default function ActivateAccountPage() {
       }
 
       setHasCoordinatorCode(Boolean(data.hasCoordinatorCode));
-      setMethod(data.hasCoordinatorCode ? "code" : "otp");
+      setMethod("code");
       setStep("activate");
     } catch (err) {
       setErrorMsg(translateAuthErrorAr(err));
@@ -134,13 +134,15 @@ export default function ActivateAccountPage() {
   };
 
   const validatePasswords = (): string | null => {
-    if (password.length < 8) {
+    const cleanPassword = password.trim();
+    const cleanConfirm = confirmPassword.trim();
+    if (cleanPassword.length < 8) {
       return "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.";
     }
-    if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    if (!/[A-Za-z]/.test(cleanPassword) || !/\d/.test(cleanPassword)) {
       return "يجب أن تحتوي كلمة المرور على حروف إنجليزية وأرقام معاً.";
     }
-    if (password !== confirmPassword) {
+    if (cleanPassword !== cleanConfirm) {
       return "كلمتا المرور غير متطابقتين.";
     }
     return null;
@@ -214,8 +216,9 @@ export default function ActivateAccountPage() {
         return;
       }
 
+      const cleanPassword = password.trim();
       const { error: pwdUpdateErr } = await supabase.auth.updateUser({
-        password,
+        password: cleanPassword,
       });
       if (pwdUpdateErr) {
         setErrorMsg(translateAuthErrorAr(pwdUpdateErr));
@@ -279,6 +282,7 @@ export default function ActivateAccountPage() {
       return;
     }
 
+    const cleanPassword = password.trim();
     setLoading(true);
     try {
       const deviceId = await getOrCreateDeviceId();
@@ -290,7 +294,7 @@ export default function ActivateAccountPage() {
           body: JSON.stringify({
             academicId: normalizedId,
             activationCode: trimmedCode,
-            password,
+            password: cleanPassword,
             recoveryEmail: recoveryEmail.trim() || undefined,
             deviceId,
           }),
@@ -306,7 +310,8 @@ export default function ActivateAccountPage() {
 
       if (!res.ok || !payload.ok) {
         setErrorMsg(
-          payload.error ?? "تعذر تفعيل الحساب. تحقق من الكود وحاول مرة أخرى."
+          payload.error ??
+            `تعذر تفعيل الحساب (HTTP ${res.status}). تحقق من الكود وحاول مرة أخرى.`
         );
         return;
       }
@@ -316,7 +321,7 @@ export default function ActivateAccountPage() {
       if (supabase && payload.email) {
         const { error: signInErr } = await supabase.auth.signInWithPassword({
           email: payload.email,
-          password,
+          password: cleanPassword,
         });
         if (!signInErr) {
           await setExplicitSignOutFlag(false);
@@ -325,6 +330,12 @@ export default function ActivateAccountPage() {
           router.refresh();
           return;
         }
+        setAlreadyActivated(true);
+        setInfoMsg(
+          "تم تفعيل حسابك بنجاح! لكن تعذر تسجيل الدخول التلقائي؛ اضغط على «تسجيل الدخول الآن» للدخول برقمك الأكاديمي وكلمة المرور الجديدة."
+        );
+        setErrorMsg(translateAuthErrorAr(signInErr));
+        return;
       }
 
       setInfoMsg(
@@ -397,7 +408,7 @@ export default function ActivateAccountPage() {
             <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1 leading-relaxed">
               {step === "check"
                 ? "أدخل رقمك الأكاديمي المكوّن من 12 رقماً للتحقق من أهليتك في كشوفات الكلية دون كشف أي بيانات شخصية."
-                : "فعّل حسابك عبر البريد الجامعي (OTP) أو عبر كود التفعيل المؤقت الصادر من منسق التخصص."}
+                : "أدخل كود التفعيل المؤقت الصادر من منسق التخصص لتفعيل حسابك فوراً بدون الحاجة للبريد الجامعي، أو استخدم خيار OTP إن كان بريدك الجامعي مفعّلاً لديك."}
             </p>
           </div>
 
@@ -481,23 +492,8 @@ export default function ActivateAccountPage() {
                 </button>
               </div>
 
-              {/* اختيار طريقة التفعيل الهجين */}
+              {/* اختيار طريقة التفعيل الهجين — كود المنسق أولاً بشكل افتراضي */}
               <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F5F7FA] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMethod("otp");
-                    setErrorMsg(null);
-                    setInfoMsg(null);
-                  }}
-                  className={`py-2 px-2 rounded-lg text-xs font-semibold transition-colors ${
-                    method === "otp"
-                      ? "bg-white dark:bg-[#131C31] text-[#1E40AF] dark:text-[#3B82F6] border border-[#E2E8F0] dark:border-[#1E293B]"
-                      : "text-[#475569] dark:text-[#94A3B8]"
-                  }`}
-                >
-                  البريد الجامعي (OTP)
-                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -513,10 +509,42 @@ export default function ActivateAccountPage() {
                 >
                   كود المنسق المؤقت
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMethod("otp");
+                    setErrorMsg(null);
+                    setInfoMsg(null);
+                  }}
+                  className={`py-2 px-2 rounded-lg text-xs font-semibold transition-colors ${
+                    method === "otp"
+                      ? "bg-white dark:bg-[#131C31] text-[#1E40AF] dark:text-[#3B82F6] border border-[#E2E8F0] dark:border-[#1E293B]"
+                      : "text-[#475569] dark:text-[#94A3B8]"
+                  }`}
+                >
+                  البريد الجامعي (OTP)
+                </button>
               </div>
 
               {method === "otp" ? (
                 <div className="space-y-4">
+                  <div className="p-3 rounded-xl bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.14)] border border-[#D97706]/30 dark:border-[#F59E0B]/30 text-[11px] text-[#92400E] dark:text-[#F59E0B] leading-relaxed flex flex-col gap-2">
+                    <span>
+                      ملاحظة لطلاب المستوى الأول: إذا لم يكن لديك وصول إلى البريد الجامعي بعد، استخدم خيار «كود المنسق المؤقت» للتفعيل الفوري دون الحاجة للبريد الإلكتروني.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMethod("code");
+                        setErrorMsg(null);
+                        setInfoMsg(null);
+                      }}
+                      className="self-start text-[11px] font-bold underline"
+                    >
+                      الانتقال إلى التفعيل بكود المنسق المؤقت
+                    </button>
+                  </div>
+
                   <div className="p-3 rounded-xl bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.12)] border border-[#BFDBFE] dark:border-[#3B82F6]/30 text-xs text-[#1E40AF] dark:text-[#93C5FD] leading-relaxed">
                     سيُرسل رمز التحقق إلى بريدك الجامعي الرسمي:{" "}
                     <span dir="ltr" className="font-mono font-bold block mt-1">
@@ -621,7 +649,7 @@ export default function ActivateAccountPage() {
                 <form onSubmit={handleActivateWithCode} className="space-y-3.5">
                   {!hasCoordinatorCode && (
                     <div className="p-3 rounded-xl bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.14)] border border-[#D97706]/30 dark:border-[#F59E0B]/30 text-[11px] text-[#92400E] dark:text-[#F59E0B] leading-relaxed">
-                      ملاحظة: إذا لم تستلم كود تفعيل مؤقت من منسق التخصص بعد، يمكنك استخدام خيار البريد الجامعي (OTP) أو مراجعة المنسق لإصدار كود.
+                      ملاحظة: لم يتم إصدار كود تفعيل مؤقت لهذا الرقم بعد. يرجى التواصل مع منسق التخصص لإصدار كود من 6 خانات وتفعيل حسابك فوراً بدون بريد جامعي.
                     </div>
                   )}
 
